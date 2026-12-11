@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "Notification": {
+      "title": "Notification",
+      "description": "Global and user-specific notification alerts for students, mentors, and administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique notification identifier." },
+        "recipient_id": { "type": "string", "description": "Target recipient user ID or 'ALL' for broadcasts." },
+        "recipient_role": {
+          "type": "string",
+          "enum": ["STUDENT", "MENTOR", "BDE", "ADMIN", "SUPER_ADMIN", "ALL"],
+          "description": "Role of intended recipient."
+        },
+        "title": { "type": "string", "description": "Headline of the alert." },
+        "message": { "type": "string", "description": "Detailed text content of the alert." },
+        "type": {
+          "type": "string",
+          "enum": [
+            "STUDENT_PROGRESS",
+            "MENTOR_FEEDBACK",
+            "ADMIN_ANNOUNCEMENT",
+            "ASSIGNMENT",
+            "MEETING",
+            "COURSE_UPDATE",
+            "ACADEMIC",
+            "PAYMENT",
+            "SYSTEM",
+            "LEAD_ASSIGNED",
+            "PENDING_REVIEW",
+            "OFFER_LETTER"
+          ],
+          "description": "Category of the notification."
+        },
+        "link": { "type": "string", "description": "Action URL or internal route." },
+        "is_read": { "type": "boolean", "description": "Whether the notification was read." },
+        "priority": {
+          "type": "string",
+          "enum": ["NORMAL", "HIGH", "URGENT"],
+          "description": "Priority tier of the alert."
+        },
+        "created_at": { "type": "string", "format": "date-time", "description": "ISO timestamp of creation." },
+        "metadata": { "type": "string", "description": "Optional serialized JSON metadata." }
+      },
+      "required": ["id", "recipient_id", "title", "message", "type", "is_read", "created_at"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Real-time learning activities, module completions, submissions, and deadlines.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique activity identifier." },
+        "user_id": { "type": "string", "description": "ID of user who completed activity." },
+        "user_name": { "type": "string", "description": "Display name of student or mentor." },
+        "user_role": { "type": "string", "description": "Role of the user." },
+        "activity_type": {
+          "type": "string",
+          "enum": [
+            "MODULE_COMPLETED",
+            "ASSIGNMENT_SUBMITTED",
+            "QUIZ_PASSED",
+            "LEETCODE_SOLVED",
+            "MEETING_SCHEDULED",
+            "DEADLINE_ALERT",
+            "STREAK_MILESTONE"
+          ],
+          "description": "Type of event recorded."
+        },
+        "title": { "type": "string", "description": "Short title describing the achievement or event." },
+        "description": { "type": "string", "description": "Details about progress or deadline." },
+        "course_id": { "type": "string", "description": "Associated course ID." },
+        "xp_awarded": { "type": "number", "description": "XP points earned." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "ISO timestamp." }
+      },
+      "required": ["id", "user_id", "user_name", "activity_type", "title", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access information.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique user ID." },
+        "deplorix_id": { "type": "string", "description": "Student or staff DeploriX ID." },
+        "name": { "type": "string", "description": "Full name." },
+        "email": { "type": "string", "description": "Email address." },
+        "role": {
+          "type": "string",
+          "enum": ["STUDENT", "MENTOR", "BDE", "ADMIN", "SUPER_ADMIN"],
+          "description": "RBAC user role."
+        },
+        "avatar": { "type": "string", "description": "Avatar image URL." }
+      },
+      "required": ["id", "deplorix_id", "name", "email", "role"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Tax and enrollment billing invoices issued exclusively by Super Admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique invoice ID." },
+        "invoice_number": { "type": "string", "description": "Formal serial code." },
+        "student_name": { "type": "string", "description": "Student full name." },
+        "course_title": { "type": "string", "description": "Enrolled course." },
+        "amount": { "type": "number", "description": "Subtotal before tax." },
+        "tax": { "type": "number", "description": "GST amount." },
+        "total": { "type": "number", "description": "Final payable amount." },
+        "status": { "type": "string", "enum": ["PAID", "VOID", "PENDING", "OVERDUE"], "description": "Payment status." },
+        "issued_at": { "type": "string", "format": "date-time", "description": "Timestamp issued." }
+      },
+      "required": ["id", "invoice_number", "student_name", "total", "status"]
+    },
+    "BackupLog": {
+      "title": "BackupLog",
+      "description": "Data redundancy and disaster recovery export/import audit log entries.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique backup log ID." },
+        "operation": { "type": "string", "enum": ["EXPORT", "IMPORT"], "description": "Operation type." },
+        "entity_type": { "type": "string", "description": "Users, Courses, or All." },
+        "format": { "type": "string", "enum": ["JSON", "CSV"], "description": "Data format." },
+        "records_count": { "type": "number", "description": "Count of records processed." },
+        "performed_by": { "type": "string", "description": "Super admin or admin user." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Timestamp." }
+      },
+      "required": ["id", "operation", "entity_type", "format", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Collection of global and direct notifications for students, mentors, and staff."
+    },
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Real-time activity events feed tracking student progress, completions, and deadlines."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and RBAC role assignments."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Tax and enrollment billing invoices restricted to Super Admin creation."
+    },
+    "/backups/{backupId}": {
+      "schema": "BackupLog",
+      "description": "Audit and metadata log for administrator data backups."
+    }
+  }
+}

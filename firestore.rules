@@ -1,0 +1,317 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
+    // GLOBAL HARDENED PRIMITIVES
+    // ==========================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'kiran.roomadda@gmail.com';
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDocRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        (userDocExists() && userDocRole() == 'SUPER_ADMIN')
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        (userDocExists() && userDocRole() in ['ADMIN', 'SUPER_ADMIN'])
+      );
+    }
+
+    // ==========================================
+    // VALIDATION BLUEPRINTS
+    // ==========================================
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'deplorix_id', 'name', 'email', 'role'])
+        && data.keys().hasOnly(['id', 'deplorix_id', 'name', 'email', 'role', 'avatar', 'updatedAt'])
+        && isValidId(data.id)
+        && data.deplorix_id is string && data.deplorix_id.size() > 0 && data.deplorix_id.size() <= 64
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role in ['STUDENT', 'MENTOR', 'BDE', 'ADMIN', 'SUPER_ADMIN']
+        && (!data.keys().hasAny(['avatar']) || (data.avatar is string && data.avatar.size() <= 1024))
+        && (!data.keys().hasAny(['updatedAt']) || data.updatedAt is timestamp);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'recipient_id', 'title', 'message', 'type', 'is_read', 'created_at'])
+        && data.keys().hasOnly([
+          'id', 'recipient_id', 'recipient_role', 'title', 'message',
+          'type', 'link', 'is_read', 'priority', 'created_at', 'sender_name', 'metadata'
+        ])
+        && isValidId(data.id)
+        && data.recipient_id is string && data.recipient_id.size() > 0 && data.recipient_id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 2000
+        && data.type in [
+          'STUDENT_PROGRESS', 'MENTOR_FEEDBACK', 'ADMIN_ANNOUNCEMENT',
+          'ASSIGNMENT', 'MEETING', 'COURSE_UPDATE', 'ACADEMIC',
+          'PAYMENT', 'SYSTEM', 'LEAD_ASSIGNED', 'PENDING_REVIEW', 'OFFER_LETTER'
+        ]
+        && data.is_read is bool
+        && data.created_at is string && data.created_at.size() >= 10 && data.created_at.size() <= 64
+        && (!data.keys().hasAny(['recipient_role']) || data.recipient_role in ['STUDENT', 'MENTOR', 'BDE', 'ADMIN', 'SUPER_ADMIN', 'ALL'])
+        && (!data.keys().hasAny(['link']) || (data.link is string && data.link.size() <= 512))
+        && (!data.keys().hasAny(['priority']) || data.priority in ['NORMAL', 'HIGH', 'URGENT'])
+        && (!data.keys().hasAny(['sender_name']) || (data.sender_name is string && data.sender_name.size() <= 120))
+        && (!data.keys().hasAny(['metadata']) || (data.metadata is string && data.metadata.size() <= 2048));
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'user_id', 'user_name', 'activity_type', 'title', 'timestamp'])
+        && data.keys().hasOnly([
+          'id', 'user_id', 'user_name', 'user_role', 'activity_type',
+          'title', 'description', 'course_id', 'xp_awarded', 'timestamp'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.user_id)
+        && data.user_name is string && data.user_name.size() > 0 && data.user_name.size() <= 120
+        && data.activity_type in [
+          'MODULE_COMPLETED', 'ASSIGNMENT_SUBMITTED', 'QUIZ_PASSED',
+          'LEETCODE_SOLVED', 'MEETING_SCHEDULED', 'DEADLINE_ALERT', 'STREAK_MILESTONE'
+        ]
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 64
+        && (!data.keys().hasAny(['user_role']) || (data.user_role is string && data.user_role.size() <= 40))
+        && (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 1000))
+        && (!data.keys().hasAny(['course_id']) || (data.course_id is string && data.course_id.size() <= 128))
+        && (!data.keys().hasAny(['xp_awarded']) || (data.xp_awarded is number && data.xp_awarded >= 0 && data.xp_awarded <= 10000));
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['id', 'invoice_number', 'student_id', 'student_name', 'total', 'status'])
+        && data.keys().hasOnly([
+          'id', 'invoice_number', 'student_id', 'student_name',
+          'course_title', 'amount', 'tax', 'total', 'status', 'issued_at'
+        ])
+        && isValidId(data.id)
+        && data.invoice_number is string && data.invoice_number.size() > 0 && data.invoice_number.size() <= 64
+        && isValidId(data.student_id)
+        && data.student_name is string && data.student_name.size() > 0 && data.student_name.size() <= 120
+        && data.total is number && data.total >= 0
+        && data.status in ['PAID', 'VOID', 'PENDING', 'OVERDUE']
+        && (!data.keys().hasAny(['course_title']) || (data.course_title is string && data.course_title.size() <= 200))
+        && (!data.keys().hasAny(['amount']) || (data.amount is number && data.amount >= 0))
+        && (!data.keys().hasAny(['tax']) || (data.tax is number && data.tax >= 0))
+        && (!data.keys().hasAny(['issued_at']) || (data.issued_at is string && data.issued_at.size() <= 64));
+    }
+
+    function isValidBackup(data) {
+      return data.keys().hasAll(['id', 'operation', 'entity_type', 'format', 'timestamp'])
+        && data.keys().hasOnly([
+          'id', 'operation', 'entity_type', 'format',
+          'records_count', 'performed_by', 'timestamp'
+        ])
+        && isValidId(data.id)
+        && data.operation in ['EXPORT', 'IMPORT']
+        && data.entity_type is string && data.entity_type.size() > 0 && data.entity_type.size() <= 64
+        && data.format in ['JSON', 'CSV']
+        && data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 64
+        && (!data.keys().hasAny(['records_count']) || (data.records_count is int && data.records_count >= 0))
+        && (!data.keys().hasAny(['performed_by']) || (data.performed_by is string && data.performed_by.size() <= 120));
+    }
+
+    function isValidDailyGoal(data) {
+      return data.keys().hasAll(['student_id', 'date', 'target_minutes', 'completed_minutes', 'goal_met', 'last_active_at'])
+        && data.keys().hasOnly([
+          'student_id', 'date', 'target_minutes', 'completed_minutes',
+          'target_lessons', 'completed_lessons', 'streak_count', 'goal_met', 'last_active_at'
+        ])
+        && isValidId(data.student_id)
+        && data.date is string && data.date.size() == 10
+        && data.target_minutes is number && data.target_minutes >= 0 && data.target_minutes <= 1440
+        && data.completed_minutes is number && data.completed_minutes >= 0 && data.completed_minutes <= 1440
+        && data.goal_met is bool
+        && data.last_active_at is string && data.last_active_at.size() <= 64
+        && (!data.keys().hasAny(['target_lessons']) || (data.target_lessons is int && data.target_lessons >= 0))
+        && (!data.keys().hasAny(['completed_lessons']) || (data.completed_lessons is int && data.completed_lessons >= 0))
+        && (!data.keys().hasAny(['streak_count']) || (data.streak_count is int && data.streak_count >= 0));
+    }
+
+    // ==========================================
+    // COLLECTIONS
+    // ==========================================
+
+    // Users: strict PII protection (only owner or admin can read)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isValidUser(incoming())
+        && incoming().id == userId
+        && (isSuperAdmin() || (isOwner(userId) && incoming().role == 'STUDENT'));
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUser(incoming())
+        && incoming().id == existing().id
+        && (
+          isSuperAdmin() ||
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().deplorix_id == existing().deplorix_id
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isVerified() && isSuperAdmin();
+    }
+
+    // Notifications: recipient or broadcast 'ALL'
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId)
+        && isSignedIn()
+        && (existing().recipient_id == request.auth.uid || existing().recipient_id == 'ALL' || isAdmin());
+      allow list: if isSignedIn()
+        && (existing().recipient_id == request.auth.uid || existing().recipient_id == 'ALL');
+      allow create: if isValidId(notificationId)
+        && isVerified()
+        && isValidNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().is_read == false;
+      allow update: if isValidId(notificationId)
+        && isVerified()
+        && isValidNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().recipient_id == existing().recipient_id
+        && (
+          isAdmin() ||
+          (existing().recipient_id == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['is_read']))
+        );
+      allow delete: if isValidId(notificationId) && isVerified() && isAdmin();
+    }
+
+    // Activities feed: owner-scoped or admin read
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId)
+        && isSignedIn()
+        && (existing().user_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().user_id == request.auth.uid;
+      allow create: if isValidId(activityId)
+        && isVerified()
+        && isValidActivity(incoming())
+        && incoming().id == activityId
+        && incoming().user_id == request.auth.uid;
+      allow update: if isValidId(activityId)
+        && isVerified()
+        && isValidActivity(incoming())
+        && incoming().id == existing().id
+        && incoming().user_id == existing().user_id
+        && (
+          isAdmin() ||
+          (existing().user_id == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description']))
+        );
+      allow delete: if isValidId(activityId)
+        && isVerified()
+        && (existing().user_id == request.auth.uid || isAdmin());
+    }
+
+    // Invoices: recipient student or admin read; Super Admin write only with VOID terminal lock
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId)
+        && isSignedIn()
+        && (existing().student_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().student_id == request.auth.uid;
+      allow create: if isValidId(invoiceId)
+        && isVerified()
+        && isSuperAdmin()
+        && isValidInvoice(incoming())
+        && incoming().id == invoiceId;
+      allow update: if isValidId(invoiceId)
+        && isVerified()
+        && isSuperAdmin()
+        && isValidInvoice(incoming())
+        && existing().status != 'VOID'
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'amount', 'tax', 'total']);
+      allow delete: if isValidId(invoiceId) && isVerified() && isSuperAdmin();
+    }
+
+    // Backups: strictly Admin / Super Admin
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if false;
+      allow create: if isValidId(backupId)
+        && isVerified()
+        && isSuperAdmin()
+        && isValidBackup(incoming())
+        && incoming().id == backupId;
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isVerified() && isSuperAdmin();
+    }
+
+    // Daily Learning Goals: owner-scoped
+    match /daily_goals/{goalId} {
+      allow get: if isValidId(goalId)
+        && isSignedIn()
+        && (existing().student_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().student_id == request.auth.uid;
+      allow create: if isValidId(goalId)
+        && isVerified()
+        && isValidDailyGoal(incoming())
+        && incoming().student_id == request.auth.uid;
+      allow update: if isValidId(goalId)
+        && isVerified()
+        && isValidDailyGoal(incoming())
+        && incoming().student_id == existing().student_id
+        && (
+          isAdmin() ||
+          (existing().student_id == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'completed_minutes', 'completed_lessons', 'streak_count',
+              'goal_met', 'last_active_at', 'target_minutes', 'target_lessons'
+            ]))
+        );
+      allow delete: if isValidId(goalId) && isVerified() && isSuperAdmin();
+    }
+
+    // Connection testing read-only ping doc (single document only, zero writes)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}

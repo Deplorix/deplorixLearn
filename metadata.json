@@ -1,0 +1,6 @@
+{
+  "name": "DeploriX Learn",
+  "description": "Unified enterprise learning operating system and modern SaaS academy platform with role-based portals for students, mentors, BDEs, and administrators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
