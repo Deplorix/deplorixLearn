@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import app from '../server/app.ts';
 
 /**
- * Vercel Serverless Function Entrypoint (bundled to api/index.js by esbuild)
+ * Vercel Serverless Function Entrypoint, compiled directly by Vercel from TypeScript.
  * Preserves query strings when reconstructing /api/* paths and handles async completion cleanly.
  */
 export default function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
