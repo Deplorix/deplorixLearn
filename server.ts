@@ -1,9 +1,11 @@
+import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { app } from './server/app.ts';
+import { db } from './server/db.ts';
 import { startBackgroundWorkers } from './server/cronWorkerService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -77,6 +79,10 @@ async function startServer() {
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`DeploriX Learn full-stack platform live on http://0.0.0.0:${PORT}`);
+    // Pre-warm in-memory state from Supabase (no local JSON file storage)
+    db.hydrateFromSupabase(true).catch((err) => {
+      console.warn('Supabase startup hydration notice:', err);
+    });
     // Start LinkedIn 90-Day Post Publisher & GitHub Daily Activity Poller safely
     try {
       startBackgroundWorkers();

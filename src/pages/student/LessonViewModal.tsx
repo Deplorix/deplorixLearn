@@ -290,6 +290,7 @@ export const LessonViewModal: React.FC<LessonViewModalProps> = ({
       title={lesson.title}
       subtitle={`${lesson.day_schedule || `Day ${lesson.day_number || lesson.order}`} · Duration: ${lesson.duration} · Type: ${lesson.type}`}
       maxWidth="max-w-5xl"
+      fullScreen
     >
       <div className="space-y-4">
         {actionError && (

@@ -45,7 +45,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
       const status = await api.getSupabaseStatus();
       setSupabaseStatus(status);
       setSupabaseNotice(
-        status.tables_ready
+        (status.schema_ready ?? status.tables_ready)
           ? 'All Supabase relational tables and snapshot store are active and synchronized.'
           : `${status.active_tables?.length || 0} active table(s), ${status.missing_tables?.length || 0} missing table(s) detected.`
       );
@@ -280,7 +280,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
           </div>
         )}
 
-        {supabaseStatus && !supabaseStatus.tables_ready && Array.isArray(supabaseStatus.missing_tables) && supabaseStatus.missing_tables.length > 0 && (
+        {supabaseStatus && !(supabaseStatus.schema_ready ?? supabaseStatus.tables_ready) && Array.isArray(supabaseStatus.missing_tables) && supabaseStatus.missing_tables.length > 0 && (
           <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-xs">
             <p className="font-bold text-amber-900">
               Action Required in Supabase SQL Editor ({supabaseStatus.missing_tables.length} tables not yet created):

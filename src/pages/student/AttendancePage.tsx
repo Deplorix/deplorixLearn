@@ -2,12 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.ts';
 import { CircularProgress } from '../../components/common/CircularProgress.tsx';
 import { StatusBadge } from '../../components/common/StatusBadge.tsx';
-import { Modal } from '../../components/common/Modal.tsx';
-import { DeploriXVideoPlayer } from '../../components/common/DeploriXVideoPlayer.tsx';
 import { AttendanceSessionTracker } from '../../components/AttendanceSessionTracker.tsx';
 import { AttendanceRequestModal } from '../../components/AttendanceRequestModal.tsx';
 import { StudentLedger } from './components/StudentLedger.tsx';
-import { formatExactDate, formatExactDateTime, formatScheduledSlot } from '../../utils/dateTime.ts';
+import { formatExactDate, formatExactDateTime } from '../../utils/dateTime.ts';
 import { LoadingProgressScreen } from '../../components/common/LoadingProgressScreen.tsx';
 import {
   CalendarCheck,
@@ -17,19 +15,15 @@ import {
   Plus,
   FileText,
   ShieldCheck,
-  Play,
-  Video,
 } from 'lucide-react';
 
 export const AttendancePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ATTENDANCE' | 'LEDGER'>('ATTENDANCE');
   const [attendance, setAttendance] = useState<any[]>([]);
-  const [classes, setClasses] = useState<any[]>([]);
   const [regularizationRequests, setRegularizationRequests] = useState<any[]>([]);
   const [morningStatus, setMorningStatus] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
-  const [playingClass, setPlayingClass] = useState<any | null>(null);
 
   useEffect(() => {
     fetchAttendanceData();
@@ -47,20 +41,17 @@ export const AttendancePage: React.FC = () => {
   const fetchAttendanceData = async () => {
     setIsLoading(true);
     try {
-      const [attData, classData, reqData, checkInStatus] = await Promise.all([
+      const [attData, reqData, checkInStatus] = await Promise.all([
         api.getAttendance().catch(() => []),
-        api.getClasses().catch(() => []),
         api.getAttendanceRequests().catch(() => []),
         api.getMorningCheckInStatus().catch(() => null),
       ]);
       setAttendance(Array.isArray(attData) ? attData : []);
-      setClasses(Array.isArray(classData) ? classData : []);
       setRegularizationRequests(Array.isArray(reqData) ? reqData : []);
       setMorningStatus(checkInStatus);
     } catch (err) {
       console.error('Failed to load attendance data:', err);
       setAttendance([]);
-      setClasses([]);
       setRegularizationRequests([]);
     } finally {
       setIsLoading(false);
@@ -70,8 +61,8 @@ export const AttendancePage: React.FC = () => {
   if (isLoading) {
     return (
       <LoadingProgressScreen
-        title="Loading Attendance & Class Schedule"
-        subtitle="Syncing morning check-ins, live Drive/YouTube classes & calendar..."
+        title="Loading Attendance"
+        subtitle="Syncing attendance records, morning check-ins & regularization requests..."
       />
     );
   }
@@ -96,7 +87,7 @@ export const AttendancePage: React.FC = () => {
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          Live Classes, Attendance &amp; Regularization
+          Attendance &amp; Regularization
         </button>
         <button
           type="button"
@@ -124,13 +115,13 @@ export const AttendancePage: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">
                 <CalendarCheck className="w-3.5 h-3.5" />
-                <span>Attendance Records &amp; In-App Classes</span>
+                <span>Attendance Records &amp; Regularization</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                Class Participation &amp; Lecture Classroom
+                Attendance &amp; Participation
               </h1>
               <p className="text-xs text-slate-500 mt-1 max-w-lg">
-                Watch scheduled lecture recordings inside the DeploriX Learn Player, verify exact session dates and times, and track your institutional attendance.
+                Review your attendance, track daily participation, and submit regularization requests when needed.
               </p>
             </div>
 
@@ -187,78 +178,6 @@ export const AttendancePage: React.FC = () => {
                 <span className="font-mono font-bold text-rose-300">{absentCount} Days</span>
               </div>
             </div>
-          </div>
-
-          {/* Class Schedule & In-App Video Classroom */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Video className="w-4 h-4 text-purple-600" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Scheduled Classes &amp; Recorded Lecture Stream
-                </h3>
-              </div>
-              <span className="text-xs text-slate-400 font-medium tabular-nums">
-                {classes.length} {classes.length === 1 ? 'Class' : 'Classes'}
-              </span>
-            </div>
-
-            {classes.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-slate-50/70 border border-slate-100 text-xs text-slate-500">
-                No classes scheduled for your course yet. New live or recorded YouTube sessions added by Admin or Mentor will appear here automatically.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 text-xs">
-                {classes.map((cls) => {
-                  const att = attendance.find((a) => a.class_id === cls.id);
-                  const status = att?.status || (cls.status === 'COMPLETED' ? 'PRESENT' : 'SCHEDULED');
-                  const videoStreamUrl = cls.youtube_url || cls.video_url;
-                  const exactSlot = formatScheduledSlot(cls.date, cls.time, cls.scheduled_at);
-
-                  return (
-                    <div
-                      key={cls.id}
-                      className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-slate-900 text-sm">{cls.topic}</span>
-                          {cls.course_title && (
-                            <span className="text-[11px] font-semibold text-purple-700">
-                              · {cls.course_title}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-slate-500 font-medium tabular-nums flex flex-wrap items-center gap-2">
-                          <span>{exactSlot}</span>
-                          <span>·</span>
-                          <span>Instructor: {cls.mentor_name || 'Faculty Mentor'}</span>
-                        </div>
-                        {att?.remark && (
-                          <span className="block text-[11px] text-amber-600 font-medium">
-                            Note: {att.remark}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        {videoStreamUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setPlayingClass(cls)}
-                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
-                          >
-                            <Play className="w-3.5 h-3.5 fill-white" />
-                            <span>Watch in DeploriX Player</span>
-                          </button>
-                        )}
-                        <StatusBadge status={status} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           {/* Daily Login & Missed-Day Absent Log (Calculated from Join Date) */}
@@ -367,36 +286,6 @@ export const AttendancePage: React.FC = () => {
           </div>
         </>
       )}
-
-      {/* In-App Branded Video Classroom Modal */}
-      <Modal
-        isOpen={Boolean(playingClass)}
-        onClose={() => setPlayingClass(null)}
-        title={playingClass?.topic || 'DeploriX Class Lecture'}
-        subtitle={
-          playingClass
-            ? `${playingClass.course_title || 'Course Session'} · ${formatScheduledSlot(
-                playingClass.date,
-                playingClass.time,
-                playingClass.scheduled_at
-              )}`
-            : ''
-        }
-        maxWidth="max-w-4xl"
-      >
-        {playingClass && (
-          <DeploriXVideoPlayer
-            title={playingClass.topic}
-            videoUrl={playingClass.youtube_url || playingClass.video_url}
-            courseTitle={playingClass.course_title}
-            mentorName={playingClass.mentor_name}
-            duration={playingClass.duration || '60m'}
-            scheduledDate={playingClass.date}
-            scheduledTime={playingClass.time}
-            publishedAt={playingClass.created_at}
-          />
-        )}
-      </Modal>
 
       {/* Regularization Application Modal */}
       <AttendanceRequestModal

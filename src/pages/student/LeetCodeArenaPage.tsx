@@ -8,7 +8,6 @@ import {
   Play,
   RotateCcw,
   Sparkles,
-  UploadCloud,
   Terminal,
   ExternalLink,
   Flame,
@@ -45,23 +44,10 @@ import {
 export const LeetCodeArenaPage: React.FC = () => {
   const { user, refreshUser } = useAuth();
   const [problems, setProblems] = useState<any[]>([]);
-  const [stats, setStats] = useState<any>({
-    easy_solved: 0,
-    easy_total: 10,
-    medium_solved: 0,
-    medium_total: 65,
-    hard_solved: 0,
-    hard_total: 15,
-    streak_days: 0,
-    current_streak: 0,
-    longest_streak: 0,
-    active_days_count: 0,
-    missed_days_count: 0,
-    missed_days: [],
-    acceptance_rate: '0%',
-  });
   const [currentDay, setCurrentDay] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reviewLoadError, setReviewLoadError] = useState<string | null>(null);
 
   // Mentor Review queue state
   const [assignedMentor, setAssignedMentor] = useState<{ name: string; title: string; avatar: string }>({
@@ -74,8 +60,7 @@ export const LeetCodeArenaPage: React.FC = () => {
   const [reviewNotes, setReviewNotes] = useState('Please review time/space complexity and suggest production improvements.');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
-  // 90-Day Visual Streak Map display
-  const [showStreakMap, setShowStreakMap] = useState(true);
+  const [showStreakMap, setShowStreakMap] = useState(false);
   const [selectedStreakPhase, setSelectedStreakPhase] = useState<'ALL' | '1' | '2' | '3'>('ALL');
 
   // Active workspace state
@@ -89,13 +74,11 @@ export const LeetCodeArenaPage: React.FC = () => {
   // Code Editor state
   const [language, setLanguage] = useState<'java' | 'python' | 'typescript' | 'cpp'>('java');
   const [code, setCode] = useState('');
-  const [customInput, setCustomInput] = useState('');
-  const [isRunning, setIsRunning] = useState(false);
+  const [selectedTestCaseIndex, setSelectedTestCaseIndex] = useState(0);
   const [runResult, setRunResult] = useState<any | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<any | null>(null);
-  const [isPushingGithub, setIsPushingGithub] = useState(false);
-  const [githubSyncResult, setGithubSyncResult] = useState<any | null>(null);
+  const [dailySubmissionUsed, setDailySubmissionUsed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isMarkingLearned, setIsMarkingLearned] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -106,27 +89,39 @@ export const LeetCodeArenaPage: React.FC = () => {
 
   const loadProblems = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
-      const [data, revs] = await Promise.all([
-        api.getLeetCodeProblems().catch(() => ({})),
-        api.getLeetCodeReviews().catch(() => []),
-      ]);
-      const list = data.problems || [];
+      const data = await api.getLeetCodeProblems();
+      const list = Array.isArray(data?.problems) ? data.problems : [];
       setProblems(list);
-      if (data.stats) setStats(data.stats);
+      setDailySubmissionUsed(Boolean(data.daily_submission_used));
       if (data.current_day) setCurrentDay(data.current_day);
       if (data.assigned_mentor) setAssignedMentor(data.assigned_mentor);
-      setReviews(revs || []);
 
       if (list.length > 0) {
-        // Select either previously selected or the current day's challenge
-        const currentChallenge = list.find((p: any) => p.day === (data.current_day || 1)) || list[0];
+        const currentChallenge =
+          list.find((p: any) => p.id === selectedProblem?.id && p.status !== 'SOLVED') ||
+          list.find((p: any) => p.day === (data.current_day || 1)) ||
+          list[0];
         handleSelectProblem(currentChallenge);
+      } else {
+        setSelectedProblem(null);
       }
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to load the problem curriculum.';
+      setLoadError(message);
       console.error('Failed to load LeetCode problems:', err);
     } finally {
       setIsLoading(false);
+    }
+
+    try {
+      const reviewData = await api.getLeetCodeReviews();
+      setReviews(Array.isArray(reviewData) ? reviewData : []);
+      setReviewLoadError(null);
+    } catch (err) {
+      setReviewLoadError('Mentor review status is temporarily unavailable.');
+      console.error('Failed to load LeetCode mentor reviews:', err);
     }
   };
 
@@ -137,44 +132,71 @@ export const LeetCodeArenaPage: React.FC = () => {
 
   const handleSelectProblem = (prob: any) => {
     setSelectedProblem(prob);
-    setCode(prob.starterCode?.[language] || prob.starterCode?.java || '');
-    setCustomInput(prob.testCases?.[0]?.input || '');
+    if (!prob.is_unlocked) setActiveWorkspaceTab('editor');
+    const savedCode = localStorage.getItem(
+      `deplorix:leetcode:draft:${user?.id || 'student'}:${prob.id}:${language}`
+    );
+    setCode(savedCode ?? prob.starterCode?.[language] ?? prob.starterCode?.java ?? '');
+    setSelectedTestCaseIndex(0);
     setRunResult(null);
     setSubmissionResult(null);
-    setGithubSyncResult(null);
   };
 
   const handleLanguageChange = (newLang: 'java' | 'python' | 'typescript' | 'cpp') => {
     setLanguage(newLang);
-    if (selectedProblem?.starterCode?.[newLang]) {
-      setCode(selectedProblem.starterCode[newLang]);
+    if (selectedProblem) {
+      const savedCode = localStorage.getItem(
+        `deplorix:leetcode:draft:${user?.id || 'student'}:${selectedProblem.id}:${newLang}`
+      );
+      setCode(savedCode ?? selectedProblem.starterCode?.[newLang] ?? '');
     }
   };
 
-  const handleRunCode = async () => {
-    if (!selectedProblem) return;
-    setIsRunning(true);
-    setRunResult(null);
-    try {
-      const res = await api.runLeetCodeCode({
-        problem_id: selectedProblem.id,
-        code,
-        language,
-        custom_input: customInput,
-      });
-      setRunResult(res);
-    } catch (err: any) {
-      setRunResult({
-        success: false,
-        stdout: `Error: ${err.message || 'Execution failed'}`,
-      });
-    } finally {
-      setIsRunning(false);
+  const handleCodeChange = (value: string) => {
+    setCode(value);
+    if (selectedProblem) {
+      localStorage.setItem(
+        `deplorix:leetcode:draft:${user?.id || 'student'}:${selectedProblem.id}:${language}`,
+        value
+      );
     }
+  };
+
+  const handleResetCode = () => {
+    if (!selectedProblem) return;
+    const starterCode = selectedProblem.starterCode?.[language] || '';
+    localStorage.removeItem(
+      `deplorix:leetcode:draft:${user?.id || 'student'}:${selectedProblem.id}:${language}`
+    );
+    setCode(starterCode);
+  };
+
+  const handlePreviewExample = () => {
+    if (!selectedProblem) return;
+    const sample = selectedProblem.testCases?.[selectedTestCaseIndex];
+    setRunResult(sample ? {
+      input: sample.input,
+      expected: sample.expected,
+    } : {
+      input: '',
+      expected: '',
+    });
   };
 
   const handleSubmitSolution = async () => {
     if (!selectedProblem) return;
+    if (!selectedProblem.is_unlocked) {
+      showToast('This challenge is locked. Complete the previous day first.');
+      return;
+    }
+    if (dailySubmissionUsed) {
+      showToast('You have already submitted a problem today. You can submit another problem tomorrow.');
+      return;
+    }
+    if (!code.trim()) {
+      showToast('Add your solution code before recording today’s submission.');
+      return;
+    }
     setIsSubmitting(true);
     setSubmissionResult(null);
     try {
@@ -184,11 +206,12 @@ export const LeetCodeArenaPage: React.FC = () => {
         language,
       });
       setSubmissionResult(res);
-      showToast(`🎉 Accepted! Day ${selectedProblem.day} Mastered. +75 XP awarded.`);
+      setDailySubmissionUsed(true);
+      showToast(res.message || 'Daily attempt recorded.');
 
-      // Refresh problem list to reflect unlocked next day
+      // Reload server progress and preserve the recorded attempt banner.
       await loadProblems();
-      await refreshUser();
+      setSubmissionResult(res);
     } catch (err: any) {
       showToast(err.message || 'Failed to submit solution');
     } finally {
@@ -198,10 +221,14 @@ export const LeetCodeArenaPage: React.FC = () => {
 
   const handleMarkAsLearned = async () => {
     if (!selectedProblem) return;
+    if (!selectedProblem.is_unlocked) {
+      showToast('This challenge is locked. Complete the previous day first.');
+      return;
+    }
     setIsMarkingLearned(true);
     try {
       const res = await api.learnDSAProblem(selectedProblem.day);
-      showToast(`✓ Day ${selectedProblem.day}: Marked as Learned & Understood! Day ${res.next_unlocked_day} unlocked.`);
+      showToast(res.message || `Day ${selectedProblem.day} marked as learned.`);
       await loadProblems();
       await refreshUser();
     } catch (err: any) {
@@ -211,28 +238,13 @@ export const LeetCodeArenaPage: React.FC = () => {
     }
   };
 
-  const handlePushGitHub = async () => {
-    if (!selectedProblem) return;
-    setIsPushingGithub(true);
-    setGithubSyncResult(null);
-    try {
-      const res = await api.pushLeetCodeToGitHub({
-        problem_id: selectedProblem.id,
-        language,
-      });
-      setGithubSyncResult(res);
-      showToast(`GitHub commit pushed successfully (${res.commit_hash})!`);
-      await refreshUser();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to push to GitHub');
-    } finally {
-      setIsPushingGithub(false);
-    }
-  };
-
   const handleRequestMentorReview = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!selectedProblem) return;
+    if (!selectedProblem.is_unlocked) {
+      showToast('This challenge is locked. Complete the previous day first.');
+      return;
+    }
     setIsSubmittingReview(true);
     try {
       const res = await api.requestLeetCodeReview({
@@ -259,34 +271,32 @@ export const LeetCodeArenaPage: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleJumpDay = async (targetDay: number) => {
-    try {
-      await api.setActiveDSADay(targetDay);
-      setCurrentDay(targetDay);
-      await loadProblems();
-      const prob = problems.find((p) => p.day === targetDay);
-      if (prob) handleSelectProblem(prob);
-      showToast(`Residency schedule set to Day ${targetDay}/90.`);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to set day');
-    }
-  };
-
   // Filter problems
   const filteredProblems = problems.filter((p) => {
     const matchesPhase = filterPhase === 'ALL' || String(p.phase) === filterPhase;
-    const matchesDiff = filterDifficulty === 'ALL' || p.difficulty.toUpperCase() === filterDifficulty.toUpperCase();
+    const matchesDiff = filterDifficulty === 'ALL' || String(p.difficulty || '').toUpperCase() === filterDifficulty;
     const matchesStatus = filterStatus === 'ALL' || p.status === filterStatus;
     const matchesSearch =
       !searchQuery.trim() ||
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      String(p.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       String(p.number).includes(searchQuery) ||
       `day ${p.day}`.includes(searchQuery.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchQuery.toLowerCase());
+      String(p.category || '').toLowerCase().includes(searchQuery.toLowerCase());
     return matchesPhase && matchesDiff && matchesStatus && matchesSearch;
   });
 
   const solvedCount = problems.filter((p) => p.status === 'SOLVED').length;
+  const phaseProgress = [1, 2, 3].map((phase) => {
+    const phaseProblems = problems.filter((problem) => Number(problem.phase) === phase);
+    const phaseSolved = phaseProblems.filter((problem) => problem.status === 'SOLVED').length;
+    return {
+      phase,
+      name: phaseProblems[0]?.phaseName || `Phase ${phase}`,
+      total: phaseProblems.length,
+      solved: phaseSolved,
+      percentage: phaseProblems.length ? Math.round((phaseSolved / phaseProblems.length) * 100) : 0,
+    };
+  });
 
   if (isLoading && problems.length === 0) {
     return (
@@ -297,7 +307,7 @@ export const LeetCodeArenaPage: React.FC = () => {
     );
   }
 
-  const isCurrentProblemLocked = selectedProblem && !selectedProblem.is_unlocked && selectedProblem.status === 'LOCKED';
+  const isCurrentProblemLocked = Boolean(selectedProblem && !selectedProblem.is_unlocked);
 
   const currentProblemReview = selectedProblem
     ? reviews.find(
@@ -323,37 +333,27 @@ export const LeetCodeArenaPage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-bold mb-2">
             <Zap className="w-3.5 h-3.5 fill-purple-600 text-purple-600" />
-            <span>LeetCode Challenge & Official Profile Integration</span>
+            <span>LeetCode Practice Curriculum</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             LeetCode · 90-Day Problem Solving Curriculum
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            One curated challenge per day. Complete the implementation, submit for faculty mentor review, and synchronize your official LeetCode profile directly.
+            Work through the 90-day curriculum in sequence. Your code drafts, daily submission allowance, progress, and mentor feedback are tracked here.
           </p>
-
-          {/* Schedule Jumper Tool */}
-          <div className="flex items-center gap-2 mt-3 pt-2 text-[11px] text-slate-400">
-            <Calendar className="w-3.5 h-3.5 text-purple-600" />
-            <span className="font-semibold text-slate-700 dark:text-slate-300">Residency Timeline:</span>
-            <span>Current Day: <strong>Day {currentDay}/90</strong></span>
-            <span className="text-slate-300">·</span>
-            <div className="flex items-center gap-1">
-              <span>Test Day Jump:</span>
-              {[1, 14, 30, 45, 60, 90].map((d) => (
-                <button
-                  key={d}
-                  onClick={() => handleJumpDay(d)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
-                    currentDay === d
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
-                  }`}
-                >
-                  Day {d}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px]">
+            <span className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-bold">
+              {solvedCount === problems.length && problems.length > 0
+                ? '90-day curriculum complete'
+                : `Current challenge: Day ${currentDay} of ${problems.length || 90}`}
+            </span>
+            <span className={`px-2.5 py-1 rounded-lg font-bold ${
+              dailySubmissionUsed
+                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
+                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+            }`}>
+              {dailySubmissionUsed ? 'Daily submission used' : 'Daily submission available'}
+            </span>
           </div>
         </div>
 
@@ -371,41 +371,36 @@ export const LeetCodeArenaPage: React.FC = () => {
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
 
-          <div className="px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold">
-              <Flame className="w-4 h-4 fill-white" />
-            </div>
-            <div>
-              <span className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300 block">Daily Streak</span>
-              <span className="text-xs font-black text-amber-900 dark:text-amber-100">{stats.streak_days ?? 0} Days Active</span>
-            </div>
-          </div>
-
           <div className="px-4 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300 block">Curriculum Solved</span>
+              <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300 block">Challenges Completed</span>
               <span className="text-xs font-black text-emerald-900 dark:text-emerald-100">
-                {solvedCount} of 90 Days
-              </span>
-            </div>
-          </div>
-
-          <div className="px-4 py-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-[10px] font-bold uppercase text-purple-700 dark:text-purple-300 block">Progress</span>
-              <span className="text-xs font-black text-purple-900 dark:text-purple-100">
-                {Math.round((solvedCount / 90) * 100)}% Complete
+                {solvedCount} of {problems.length || 90} Problems
               </span>
             </div>
           </div>
         </div>
       </div>
+
+      {loadError && (
+        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 text-sm">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => loadProblems()}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 font-bold text-xs"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {reviewLoadError && (
+        <p className="text-xs text-amber-700 dark:text-amber-300" role="status">{reviewLoadError}</p>
+      )}
 
       {/* Visual Streak Tracker Section for 90-Day Challenge */}
       <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-100 dark:border-slate-800 space-y-5">
@@ -416,11 +411,11 @@ export const LeetCodeArenaPage: React.FC = () => {
                 <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
               </div>
               <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
-                90-Day DSA Challenge · Visual Streak & Retention Map
+                Curriculum Progress by Phase
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Active daily participation is vital to interview mastery. Track your continuous streak, review missed milestones, and navigate directly to any day.
+              Review completed challenges by phase. Expand the day map when you need to browse the curriculum.
             </p>
           </div>
 
@@ -451,55 +446,24 @@ export const LeetCodeArenaPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 4 Retention Metric Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border border-amber-200/80 dark:border-amber-800 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs">
-              <Flame className="w-5 h-5 fill-white" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {phaseProgress.map((phase) => (
+            <div key={phase.phase} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-700 dark:text-slate-200">{phase.name}</span>
+                <span className="font-mono font-bold text-purple-700 dark:text-purple-300">
+                  {phase.solved}/{phase.total}
+                </span>
+              </div>
+              <div className="h-2 mt-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-purple-600 transition-all"
+                  style={{ width: `${phase.percentage}%` }}
+                />
+              </div>
+              <span className="block mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">{phase.percentage}% complete</span>
             </div>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase text-amber-700 dark:text-amber-300 block">Current Streak</span>
-              <span className="text-sm font-black text-amber-950 dark:text-amber-100">
-                {stats.current_streak ?? stats.streak_days ?? 0} Days Active
-              </span>
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 to-indigo-50/50 dark:from-purple-950/30 dark:to-indigo-950/20 border border-purple-200/80 dark:border-purple-800 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shadow-xs">
-              <Zap className="w-5 h-5 fill-white" />
-            </div>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase text-purple-700 dark:text-purple-300 block">Longest Record</span>
-              <span className="text-sm font-black text-purple-950 dark:text-purple-100">
-                {stats.longest_streak ?? 0} Days Record
-              </span>
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-200/80 dark:border-emerald-800 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300 block">Active Days Solved</span>
-              <span className="text-sm font-black text-emerald-950 dark:text-emerald-100">
-                {stats.active_days_count ?? solvedCount ?? 0} of 90 Days
-              </span>
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50/50 dark:from-rose-950/30 dark:to-pink-950/20 border border-rose-200/80 dark:border-rose-800 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center font-bold shadow-xs">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase text-rose-700 dark:text-rose-300 block">Missed Days Flagged</span>
-              <span className="text-sm font-black text-rose-950 dark:text-rose-100">
-                {stats.missed_days_count ?? 0} Days
-              </span>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* Expandable 90-Day Visual Grid */}
@@ -516,25 +480,21 @@ export const LeetCodeArenaPage: React.FC = () => {
                 .map((dayNum) => {
                   const prob = problems.find((p) => p.day === dayNum);
                   const isCurrent = dayNum === currentDay;
-                  const isSolved = prob?.status === 'SOLVED' || (stats.active_days && stats.active_days.includes(dayNum));
-                  const isMissed = (stats.missed_days && stats.missed_days.includes(dayNum)) || (dayNum < currentDay && !isSolved);
-                  const isUnlocked = prob?.is_unlocked || dayNum <= currentDay;
+                  const isSolved = prob?.status === 'SOLVED';
+                  const isUnlocked = Boolean(prob?.is_unlocked);
 
                   return (
                     <button
                       key={dayNum}
                       onClick={() => {
                         if (prob) handleSelectProblem(prob);
-                        else handleJumpDay(dayNum);
                       }}
-                      title={`Day ${dayNum}: ${prob?.title || 'Challenge'} (${isSolved ? 'Solved' : isMissed ? 'Missed' : isCurrent ? 'Active Today' : 'Upcoming'})`}
+                      title={`Day ${dayNum}: ${prob?.title || 'Challenge'} (${isSolved ? 'Solved' : isUnlocked ? 'Available' : 'Locked'})`}
                       className={`group relative p-2 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer border ${
                         isCurrent
                           ? 'bg-purple-600 text-white border-purple-400 ring-2 ring-purple-300 dark:ring-purple-700 shadow-md scale-105 z-10'
                           : isSolved
                           ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-400 shadow-xs'
-                          : isMissed
-                          ? 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
                           : isUnlocked
                           ? 'bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
                           : 'bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 text-slate-400 border-slate-200/60 dark:border-slate-800'
@@ -548,8 +508,6 @@ export const LeetCodeArenaPage: React.FC = () => {
                           <Flame className="w-3.5 h-3.5 fill-white text-white animate-bounce" />
                         ) : isSolved ? (
                           <Check className="w-3.5 h-3.5 text-white stroke-[3]" />
-                        ) : isMissed ? (
-                          <AlertCircle className="w-3 h-3 text-rose-500" />
                         ) : (
                           <Lock className="w-3 h-3 text-slate-300 dark:text-slate-600" />
                         )}
@@ -564,23 +522,19 @@ export const LeetCodeArenaPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-md bg-emerald-500 inline-block" />
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Active Day Completed ({stats.active_days_count ?? solvedCount ?? 0})</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Completed ({solvedCount})</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-md bg-purple-600 inline-block" />
                   <span className="font-semibold text-slate-700 dark:text-slate-300">Active Focus (Day {currentDay})</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-md bg-rose-100 border border-rose-300 inline-block" />
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Missed Day ({stats.missed_days_count ?? 0})</span>
-                </div>
-                <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-md bg-slate-100 border border-slate-200 inline-block" />
-                  <span className="font-semibold text-slate-500">Upcoming Curriculum</span>
+                  <span className="font-semibold text-slate-500">Locked</span>
                 </div>
               </div>
               <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold">
-                Click any day tile to jump straight to that problem
+                  Select a day to inspect its challenge; locked days cannot be submitted
               </span>
             </div>
           </div>
@@ -641,7 +595,28 @@ export const LeetCodeArenaPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Status & Difficulty Filters */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Difficulty:
+              </span>
+              <div className="grid grid-cols-4 gap-1 text-[10px] font-bold">
+                {['ALL', 'EASY', 'MEDIUM', 'HARD'].map((difficulty) => (
+                  <button
+                    key={difficulty}
+                    type="button"
+                    onClick={() => setFilterDifficulty(difficulty)}
+                    className={`px-1.5 py-1 rounded-lg text-center transition-colors ${
+                      filterDifficulty === difficulty
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                    }`}
+                  >
+                    {difficulty === 'ALL' ? 'All' : difficulty.charAt(0) + difficulty.slice(1).toLowerCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
               {[
                 { id: 'ALL', label: 'All Status' },
@@ -665,6 +640,11 @@ export const LeetCodeArenaPage: React.FC = () => {
 
             {/* 90-Day Problems Scroll List */}
             <div className="space-y-1.5 max-h-[580px] overflow-y-auto pr-1 scrollbar-thin">
+              {filteredProblems.length === 0 && (
+                <div className="p-5 text-center rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-500">
+                  No challenges match these filters. Clear a filter or search term and try again.
+                </div>
+              )}
               {filteredProblems.map((prob) => {
                 const isSelected = selectedProblem?.id === prob.id || selectedProblem?.day === prob.day;
                 const isSolved = prob.status === 'SOLVED';
@@ -814,12 +794,16 @@ export const LeetCodeArenaPage: React.FC = () => {
                     }`}
                   >
                     <Code className="w-3.5 h-3.5" />
-                    <span>Code Editor & Test</span>
+                    <span>Practice Editor</span>
                   </button>
                   <button
                     onClick={() => setActiveWorkspaceTab('guide')}
+                    disabled={isCurrentProblemLocked}
+                    title={isCurrentProblemLocked ? 'Complete the previous day to unlock the guide.' : undefined}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                      activeWorkspaceTab === 'guide'
+                      isCurrentProblemLocked
+                        ? 'text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                        : activeWorkspaceTab === 'guide'
                         ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                     }`}
@@ -882,7 +866,7 @@ export const LeetCodeArenaPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Tab 1: Interactive Code Editor & Compiler Workspace */}
+            {/* Tab 1: Code practice workspace */}
             {activeWorkspaceTab === 'editor' && (
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -916,7 +900,7 @@ export const LeetCodeArenaPage: React.FC = () => {
                       <span>{copied ? 'Copied' : 'Copy'}</span>
                     </button>
                     <button
-                      onClick={() => setCode(selectedProblem.starterCode?.[language] || '')}
+                      onClick={handleResetCode}
                       className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -1002,36 +986,83 @@ export const LeetCodeArenaPage: React.FC = () => {
                     <span>
                       Solution.{language === 'java' ? 'java' : language === 'python' ? 'py' : language === 'cpp' ? 'cpp' : 'ts'}
                     </span>
-                    <span className="text-[10px] text-purple-400">
-                      Day {selectedProblem.day} Arena Compiler
-                    </span>
+                    <span className="text-[10px] text-purple-400">Day {selectedProblem.day} Practice Editor</span>
                   </div>
                   <textarea
                     value={code}
-                    onChange={(e) => setCode(e.target.value)}
+                    onChange={(e) => handleCodeChange(e.target.value)}
                     rows={13}
                     className="w-full p-4 bg-transparent text-emerald-300 focus:outline-none font-mono text-xs leading-relaxed resize-none selection:bg-purple-900"
                   />
                 </div>
 
-                {/* Action Buttons: Run Code / Submit Solution / Request Mentor Review / Push to GitHub */}
+                {selectedProblem.testCases?.length > 0 && (
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label htmlFor="leetcode-sample-case" className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        Sample test case
+                      </label>
+                      <select
+                        id="leetcode-sample-case"
+                        value={selectedTestCaseIndex}
+                        onChange={(event) => {
+                          setSelectedTestCaseIndex(Number(event.target.value));
+                          setRunResult(null);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                      >
+                        {selectedProblem.testCases.map((_: any, index: number) => (
+                          <option key={index} value={index}>Example {index + 1}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="block mb-1 font-semibold text-slate-500 dark:text-slate-400">Input</span>
+                        <pre className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono whitespace-pre-wrap break-words">
+                          {selectedProblem.testCases[selectedTestCaseIndex]?.input}
+                        </pre>
+                      </div>
+                      <div>
+                        <span className="block mb-1 font-semibold text-slate-500 dark:text-slate-400">Expected output</span>
+                        <pre className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono whitespace-pre-wrap break-words">
+                          {selectedProblem.testCases[selectedTestCaseIndex]?.expected}
+                        </pre>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Practice actions: preview an example, record an attempt, or request mentor feedback. */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
-                      onClick={handleRunCode}
-                      disabled={isRunning}
-                      className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                      onClick={handlePreviewExample}
+                      className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-xs"
                     >
                       <Play className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400" />
-                      <span>{isRunning ? 'Running...' : 'Run Testcase'}</span>
+                      <span>Preview Selected Example</span>
                     </button>
                     <button
                       onClick={handleSubmitSolution}
-                      disabled={isSubmitting}
-                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 disabled:opacity-50"
+                      disabled={isSubmitting || dailySubmissionUsed || isCurrentProblemLocked}
+                      title={
+                        isCurrentProblemLocked
+                          ? 'Complete the previous day before submitting this challenge.'
+                          : dailySubmissionUsed
+                          ? 'One problem submission is allowed per day.'
+                          : undefined
+                      }
+                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{isSubmitting ? 'Evaluating...' : 'Submit & Unlock Next (+75 XP)'}</span>
+                      <span>
+                        {isSubmitting
+                          ? 'Recording...'
+                          : dailySubmissionUsed
+                          ? 'Daily Submission Used'
+                          : 'Record Daily Attempt'}
+                      </span>
                     </button>
                   </div>
 
@@ -1039,6 +1070,7 @@ export const LeetCodeArenaPage: React.FC = () => {
                     {/* Request Mentor Review Button */}
                     <button
                       onClick={() => setIsReviewModalOpen(true)}
+                      disabled={isCurrentProblemLocked}
                       className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm transition-all ${
                         currentProblemReview?.status === 'PENDING'
                           ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 hover:bg-amber-200'
@@ -1052,69 +1084,54 @@ export const LeetCodeArenaPage: React.FC = () => {
                         {currentProblemReview?.status === 'PENDING'
                           ? 'Flagged to Mentor (Pending)'
                           : currentProblemReview?.status === 'APPROVED'
-                          ? `Reviewed (${currentProblemReview.score || 95}/100)`
+                          ? currentProblemReview.score !== undefined
+                            ? `Reviewed (${currentProblemReview.score}/100)`
+                            : 'Reviewed'
                           : 'Request Mentor Review'}
                       </span>
                     </button>
 
-                    <button
-                      onClick={handlePushGitHub}
-                      disabled={isPushingGithub}
-                      className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm shadow-purple-600/20 disabled:opacity-50"
-                    >
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>{isPushingGithub ? 'Pushing...' : 'Push to GitHub Repo'}</span>
-                    </button>
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {dailySubmissionUsed
+                    ? 'You have used today’s problem submission. Another submission will be available tomorrow.'
+                    : 'One attempt is allowed per IST calendar day. Recording an attempt does not verify code correctness or complete the challenge.'}
+                </p>
 
-                {/* Run Testcase Console Result */}
+                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                The example preview shows reference input and expected output only; it does not compile or execute your code.
+                </p>
+
+                {/* Reference Example Preview */}
                 {runResult && (
                   <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 font-mono text-xs text-emerald-300 space-y-2">
                     <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-[10px] text-slate-400">
                       <span className="flex items-center gap-1.5 font-bold uppercase text-purple-400">
                         <Terminal className="w-3.5 h-3.5" />
-                        <span>Console Execution Output</span>
+                        <span>Reference Example · Code Not Executed</span>
                       </span>
-                      <span>Runtime: {runResult.runtime_ms} ms</span>
                     </div>
-                    <pre className="whitespace-pre-wrap text-[11px] text-slate-300 leading-relaxed">
-                      {runResult.stdout}
-                    </pre>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+                      <pre className="whitespace-pre-wrap break-words text-slate-300 leading-relaxed">Input: {runResult.input}</pre>
+                      <pre className="whitespace-pre-wrap break-words text-emerald-300 leading-relaxed">Expected: {runResult.expected}</pre>
+                    </div>
                   </div>
                 )}
 
-                {/* Submission Result Accepted Banner */}
+                {/* Daily Submission Recorded Banner */}
                 {submissionResult && (
                   <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 space-y-2 animate-in zoom-in-95">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                         <h4 className="font-extrabold text-xs">
-                          {submissionResult.message || 'Solution Accepted!'}
+                          Daily attempt recorded
                         </h4>
                       </div>
-                      <span className="text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full">
-                        +{submissionResult.xp_awarded || 75} XP
-                      </span>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
-                      <div className="bg-white/80 dark:bg-slate-900 p-2 rounded-xl border border-emerald-100 dark:border-emerald-900">
-                        <span className="text-slate-400 block text-[10px]">Testcases</span>
-                        <span className="font-bold text-slate-800 dark:text-white">15 / 15 Passed</span>
-                      </div>
-                      <div className="bg-white/80 dark:bg-slate-900 p-2 rounded-xl border border-emerald-100 dark:border-emerald-900">
-                        <span className="text-slate-400 block text-[10px]">Runtime Speed</span>
-                        <span className="font-bold text-emerald-600">{submissionResult.runtime_ms}ms (Top 98%)</span>
-                      </div>
-                      <div className="bg-white/80 dark:bg-slate-900 p-2 rounded-xl border border-emerald-100 dark:border-emerald-900">
-                        <span className="text-slate-400 block text-[10px]">Memory Allocated</span>
-                        <span className="font-bold text-slate-800 dark:text-white">{submissionResult.memory_mb} MB</span>
-                      </div>
-                      <div className="bg-white/80 dark:bg-slate-900 p-2 rounded-xl border border-emerald-100 dark:border-emerald-900">
-                        <span className="text-slate-400 block text-[10px]">Next Day Status</span>
-                        <span className="font-bold text-purple-600">Day {submissionResult.next_unlocked_day || selectedProblem.day + 1} Unlocked</span>
-                      </div>
+                    <div className="text-xs">
+                      <p className="font-semibold">This attempt was recorded, but not evaluated. Compare your implementation against the examples, then mark the lesson understood separately.</p>
                     </div>
                   </div>
                 )}
@@ -1138,7 +1155,7 @@ export const LeetCodeArenaPage: React.FC = () => {
 
                   <button
                     onClick={handleMarkAsLearned}
-                    disabled={isMarkingLearned || selectedProblem.status === 'SOLVED'}
+                    disabled={isMarkingLearned || isCurrentProblemLocked || selectedProblem.status === 'SOLVED'}
                     className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition-colors cursor-pointer ${
                       selectedProblem.status === 'SOLVED'
                         ? 'bg-emerald-600 text-white cursor-default'
@@ -1151,6 +1168,8 @@ export const LeetCodeArenaPage: React.FC = () => {
                         ? 'Mastered & Learned ✓'
                         : isMarkingLearned
                         ? 'Unlocking Next Day...'
+                        : isCurrentProblemLocked
+                        ? 'Complete the previous day first'
                         : 'Mark Understood & Unlock Next Day (+75 XP)'}
                     </span>
                   </button>
@@ -1223,7 +1242,7 @@ export const LeetCodeArenaPage: React.FC = () => {
                       {(['python', 'java', 'typescript', 'cpp'] as const).map((lang) => (
                         <button
                           key={lang}
-                          onClick={() => setLanguage(lang)}
+                          onClick={() => handleLanguageChange(lang)}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                             language === lang
                               ? 'bg-purple-600 text-white shadow-xs'

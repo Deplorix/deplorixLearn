@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.ts';
 import { LoadingProgressScreen } from '../common/LoadingProgressScreen.tsx';
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh.ts';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -72,6 +73,8 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
     }
   };
 
+  useRealtimeRefresh(fetchProgressData, ['ACADEMIC', 'ASSIGNMENT']);
+
   if (isLoading || !progressData) {
     return (
       <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
@@ -97,8 +100,9 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
     name: `M${idx + 1}`,
     fullName: m.name,
     completionPercentage: m.progress,
-    completed: m.completedAssignments,
-    total: m.totalAssignments,
+    completed: m.totalLessons > 0 ? m.completedLessons : m.completedAssignments,
+    total: m.totalLessons > 0 ? m.totalLessons : m.totalAssignments,
+    metricLabel: m.totalLessons > 0 ? 'Lessons Completed' : 'Assignments Reviewed',
     status: m.status,
     fillColor: m.progress === 100 ? '#10B981' : m.progress > 0 ? '#8B5CF6' : '#94A3B8',
   }));
@@ -114,11 +118,11 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
   // Pie chart data for assignment statuses (zero-start safe)
   const statusPieData = totalAssignmentsCount > 0 || completedAssignmentsCount > 0
     ? [
-        { name: 'Graded & Passed', value: completedAssignmentsCount, color: '#10B981' },
+        { name: 'Mentor Reviewed', value: completedAssignmentsCount, color: '#10B981' },
         { name: 'Under Mentor Review', value: underReviewCount, color: '#F59E0B' },
         { name: 'Pending / Upcoming', value: remainingAssignmentsCount, color: '#8B5CF6' },
       ]
-    : [{ name: 'No Assignments Started Yet', value: 1, color: '#CBD5E1' }];
+    : [{ name: 'No Assignments in This Course Yet', value: 1, color: '#CBD5E1' }];
 
   // Custom Recharts Tooltip for Timeline
   const CustomTimelineTooltip = ({ active, payload }: any) => {
@@ -171,7 +175,7 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
               <span className="font-black">{mod.completionPercentage}%</span>
             </div>
             <div className="flex justify-between text-emerald-300">
-              <span>Assignments Passed:</span>
+              <span>{mod.metricLabel}:</span>
               <span className="font-bold">{mod.completed} / {mod.total}</span>
             </div>
             <div className="flex justify-between text-slate-300">
@@ -287,7 +291,9 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
             {progressData.completed_assignments} <span className="text-xs text-slate-500 font-normal">/ {progressData.total_assignments}</span>
           </div>
           <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
-            {progressData.total_assignments - progressData.completed_assignments} assignments to full residency clearance
+            {totalAssignmentsCount > 0
+              ? `${remainingAssignmentsCount} assignments remaining`
+              : 'No assignments assigned to this course yet'}
           </span>
         </div>
 
@@ -303,9 +309,9 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
             {progressData.current_curriculum_progress ?? 0}%
           </div>
           <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
-            {(progressData.current_curriculum_progress ?? 0) > 0
-              ? 'Active individual track velocity'
-              : 'Starting at 0% — complete modules to grow'}
+            {progressData.total_lessons > 0
+              ? `${progressData.completed_lessons} of ${progressData.total_lessons} lessons completed`
+              : 'No lessons assigned to this course yet'}
           </span>
         </div>
 
@@ -362,7 +368,7 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
                   <span>Module Completion Status Chart</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Visual completion percentage per curriculum module with assignment benchmarks.
+                  Completion is calculated from finished lessons, or reviewed assignments when a module has no lessons.
                 </p>
               </div>
 
@@ -587,7 +593,7 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
 
       {/* Module Breakdown Grid and Status Distribution Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
-        {/* Left Column: Module-by-Module Assignment Completion Cards (7 cols) */}
+        {/* Left Column: Module-by-Module Completion Cards (7 cols) */}
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -617,7 +623,9 @@ export const StudentProgressDashboard: React.FC<StudentProgressDashboardProps> =
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
-                      {mod.completedAssignments} / {mod.totalAssignments} Done
+                      {mod.totalLessons > 0
+                        ? `${mod.completedLessons} / ${mod.totalLessons} Lessons`
+                        : `${mod.completedAssignments} / ${mod.totalAssignments} Assignments`}
                     </span>
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-black font-mono ${
                       mod.progress === 100

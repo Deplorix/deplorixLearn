@@ -335,6 +335,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  reorderModuleLessons: (moduleId: string, lessonIds: string[]) =>
+    request<any>(`/modules/${moduleId}/lessons/reorder`, {
+      method: 'PUT',
+      body: JSON.stringify({ lesson_ids: lessonIds }),
+    }),
   updateLesson: (id: string, data: any) =>
     request<any>(`/lessons/${id}`, {
       method: 'PUT',
@@ -485,11 +490,8 @@ export const api = {
   // Attendance Live Sessions & Regularization
   startAttendanceSession: () =>
     request<any>('/attendance/session/start', { method: 'POST' }),
-  heartbeatAttendanceSession: (elapsed_seconds?: number) =>
-    request<any>('/attendance/session/heartbeat', {
-      method: 'POST',
-      body: JSON.stringify({ elapsed_seconds }),
-    }),
+  heartbeatAttendanceSession: () =>
+    request<any>('/attendance/session/heartbeat', { method: 'POST' }),
   stopAttendanceSession: () =>
     request<any>('/attendance/session/stop', { method: 'POST' }),
   getActiveAttendanceSession: () =>
@@ -862,7 +864,6 @@ export const api = {
   generateLinkedInAIImage: (data: {
     prompt: string;
     style?: string;
-    badge_text?: string;
   }) =>
     request<{
       message: string;
@@ -946,16 +947,6 @@ export const api = {
 
   // LeetCode Arena & DSA Sessions
   getLeetCodeProblems: () => request<any>('/leetcode/problems'),
-  runLeetCodeCode: (data: {
-    problem_id: string;
-    code: string;
-    language: string;
-    custom_input?: string;
-  }) =>
-    request<any>('/leetcode/run', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
   submitLeetCodeSolution: (data: {
     problem_id: string;
     code: string;
@@ -965,22 +956,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
-  pushLeetCodeToGitHub: (data: {
-    problem_id: string;
-    language: string;
-    repo_name?: string;
-  }) =>
-    request<any>('/leetcode/push-github', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
   learnDSAProblem: (day: number) =>
     request<any>('/leetcode/learn-day', {
-      method: 'POST',
-      body: JSON.stringify({ day }),
-    }),
-  setActiveDSADay: (day: number) =>
-    request<any>('/leetcode/set-active-day', {
       method: 'POST',
       body: JSON.stringify({ day }),
     }),

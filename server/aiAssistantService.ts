@@ -2,9 +2,9 @@ import { GoogleGenAI } from '@google/genai';
 
 function createTutorClient(): GoogleGenAI {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) {
+  if (!apiKey || /^(my|your|replace|insert|add)[-_ ]?(gemini)?[-_ ]?api[-_ ]?key$/i.test(apiKey)) {
     const err = new Error(
-      'AI Academic Tutor is temporarily unavailable because GEMINI_API_KEY is not configured on the server.'
+      'AI tutor is unavailable because GEMINI_API_KEY is missing or still has a placeholder value. Configure a valid Gemini API key in the server environment and restart the server.'
     );
     (err as any).statusCode = 503;
     throw err;
@@ -80,15 +80,28 @@ export async function askDeploriXAITutor(params: {
     },
   ];
 
-  const response = await ai.models.generateContent({
-    model,
-    contents,
-    config: {
-      systemInstruction,
-      temperature: 0.45,
-      maxOutputTokens: 1200,
-    },
-  });
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        temperature: 0.45,
+        maxOutputTokens: 1200,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/API_KEY_INVALID|API key not valid|API key expired/i.test(message)) {
+      const configError = new Error(
+        'AI tutor is unavailable because the server GEMINI_API_KEY is invalid or expired. Configure a valid Gemini API key in the server environment and restart the server.'
+      );
+      (configError as any).statusCode = 503;
+      throw configError;
+    }
+    throw error;
+  }
 
   const reply = (response.text || '').trim();
   if (!reply) {

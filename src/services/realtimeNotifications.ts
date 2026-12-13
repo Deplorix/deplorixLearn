@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient.ts';
+import { supabase, getSupabaseConfig } from './supabaseClient.ts';
 import { api } from './api.ts';
 
 export type RealtimeNotificationType =
@@ -140,6 +140,7 @@ class RealtimeNotificationService {
   }
 
   private initChannel() {
+    if (!getSupabaseConfig().isReady) return;
     try {
       this.channel = supabase.channel(this.channelName, {
         config: {

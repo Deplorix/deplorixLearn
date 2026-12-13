@@ -2,17 +2,17 @@
 
 export const fallbackCourseData = {
   course: {
-    id: 'crs_02',
-    title: 'Java Full-Stack & Spring Microservices Masterclass',
-    slug: 'java-full-stack-microservices',
-    description: 'Master enterprise-grade backend architecture with Java 21, Spring Boot 3, Spring Data JPA, Microservices, and Docker containerization.',
+    id: '',
+    title: '',
+    slug: '',
+    description: '',
     duration: '90 Days',
-    level: 'Professional',
+    level: '',
     status: 'PUBLISHED',
     modules_count: 0,
     lessons_count: 0,
     total_enrolled: 0,
-    fee: 45000,
+    fee: 0,
     thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
   },
   modules: [] as any[],

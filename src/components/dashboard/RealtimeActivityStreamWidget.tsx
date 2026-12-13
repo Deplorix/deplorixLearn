@@ -87,7 +87,28 @@ export const RealtimeActivityStreamWidget: React.FC<RealtimeActivityStreamWidget
         });
       });
 
-      (Array.isArray(classes) ? classes : []).slice(0, 6).forEach((cls: any) => {
+      const uniqueClasses = new Map<string, any>();
+      (Array.isArray(classes) ? classes : []).forEach((cls: any) => {
+        const title = String(cls.topic || cls.title || '').trim().toLowerCase();
+        const scheduledSlot = String(cls.scheduled_at || `${cls.date || ''}T${cls.time || ''}`)
+          .trim()
+          .toLowerCase();
+        const identityParts = [
+          cls.batch_id,
+          cls.course_id,
+          cls.module_id,
+          cls.lesson_id,
+          title,
+          scheduledSlot,
+          cls.mentor_id || cls.mentor_name,
+        ];
+        const identity = title && scheduledSlot
+          ? identityParts.map((value) => String(value || '').trim().toLowerCase()).join('|')
+          : String(cls.id || `${title}|${scheduledSlot}`);
+        if (!uniqueClasses.has(identity)) uniqueClasses.set(identity, cls);
+      });
+
+      Array.from(uniqueClasses.values()).slice(0, 6).forEach((cls: any) => {
         const slot = formatScheduledSlot(cls.date, cls.time, cls.scheduled_at);
         stream.push({
           id: `cls_${cls.id}`,

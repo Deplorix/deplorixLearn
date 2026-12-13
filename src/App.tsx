@@ -6,6 +6,7 @@ import { AppShell } from './components/layout/AppShell.tsx';
 import { LoginPage } from './pages/auth/LoginPage.tsx';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { LoadingProgressScreen } from './components/common/LoadingProgressScreen.tsx';
+import { AttendanceSessionProvider } from './context/AttendanceSessionContext.tsx';
 
 function lazyNamed<T extends React.ComponentType<any>>(
   loader: () => Promise<Record<string, any>>,
@@ -207,7 +208,11 @@ const MainApp: React.FC = () => {
 
   // Ensure activeRoute is always authorized for the logged-in user (never hijack public portfolio URLs)
   const effectiveRoute = user && !publicPortfolioSlug
-    ? (cleanCurrentPath === '/' || !isAuthorized(cleanCurrentPath) ? getDefaultHome() : currentPath)
+    ? (cleanCurrentPath === '/student/modules'
+      ? '/student/course'
+      : cleanCurrentPath === '/' || !isAuthorized(cleanCurrentPath)
+      ? getDefaultHome()
+      : currentPath)
     : currentPath;
 
   // Seamlessly sync window location if path needed role normalization or logout
@@ -295,9 +300,6 @@ const MainApp: React.FC = () => {
     }
     if (activeRoute === '/student/course' || activeRoute === '/student/courses' || activeRoute === '/student/my-course') {
       return <MyCoursePage initialTab="course" onNavigate={navigate} />;
-    }
-    if (activeRoute === '/student/modules') {
-      return <MyCoursePage initialTab="modules" onNavigate={navigate} />;
     }
     if (activeRoute === '/student/projects') {
       return <ProjectsPage />;
@@ -538,7 +540,9 @@ export function App() {
     <ThemeProvider>
       <NotificationProvider>
         <AuthProvider>
-          <MainApp />
+          <AttendanceSessionProvider>
+            <MainApp />
+          </AttendanceSessionProvider>
         </AuthProvider>
       </NotificationProvider>
     </ThemeProvider>

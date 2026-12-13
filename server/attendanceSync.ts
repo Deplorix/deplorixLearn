@@ -3,6 +3,11 @@ import type { AttendanceRecord, StudentProfile, User } from './types.ts';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const PORTAL_LOGIN_CLASS_ID = 'daily_portal_login';
+export const MINIMUM_ATTENDANCE_SESSION_SECONDS = 5 * 60;
+
+export function hasMinimumAttendanceSession(seconds: number): boolean {
+  return Number.isFinite(seconds) && seconds >= MINIMUM_ATTENDANCE_SESSION_SECONDS;
+}
 
 /**
  * Normalizes any ISO/date input into a canonical UTC YYYY-MM-DD string.
@@ -212,7 +217,6 @@ export function syncStudentLoginAttendance(
   student: StudentProfile,
   user?: User | null,
   options?: {
-    markTodayPresent?: boolean;
     resetPortalLogBeforeEnrollment?: boolean;
   }
 ): {
@@ -340,32 +344,22 @@ export function syncStudentLoginAttendance(
     }
   }
 
-  // Honor recorded live portal sessions >= 60s on weekdays as PRESENT
+  // Count website sessions only after five accumulated, verified minutes.
+  const sessionSecondsByDay = new Map<string, number>();
   for (const sess of attendanceSessions) {
     if (sess.student_id !== student.user_id && sess.student_id !== student.id) continue;
     const dYmd = toUtcYmd(sess.session_date || sess.start_time);
     if (dYmd < canonicalJoinYmd || dYmd > metrics.valid_until) continue;
     if (isWeekendYmd(dYmd)) continue;
-    if (!dayStatusMap.has(dYmd) && (sess.duration_seconds >= 60 || sess.is_active)) {
-      dayStatusMap.set(dYmd, 'PRESENT');
-    }
+    sessionSecondsByDay.set(dYmd, (sessionSecondsByDay.get(dYmd) || 0) + (sess.duration_seconds || 0));
+  }
+  for (const [dYmd, seconds] of sessionSecondsByDay) {
+    if (!hasMinimumAttendanceSession(seconds)) continue;
+    upsertPortalDayStatus(dYmd, 'PRESENT', 'Verified website session (5+ minutes)', false);
+    dayStatusMap.set(dYmd, 'PRESENT');
   }
 
-  // 2. If student actively logged in today and today is a weekday (Mon–Fri), record today's PRESENT
-  if (options?.markTodayPresent && !isWeekendYmd(metrics.today_ymd)) {
-    const todayYmd = metrics.today_ymd;
-    if (todayYmd >= canonicalJoinYmd && todayYmd <= metrics.valid_until) {
-      upsertPortalDayStatus(
-        todayYmd,
-        'PRESENT',
-        'Portal Login Attendance Verified',
-        false
-      );
-      dayStatusMap.set(todayYmd, 'PRESENT');
-    }
-  }
-
-  // 3. Auto-mark ABSENT for every past WEEKDAY (Mon–Fri) from enrollment_date up to yesterday (or valid_until)
+  // Auto-mark ABSENT for every past WEEKDAY (Mon–Fri) from enrollment_date up to yesterday (or valid_until)
   // Saturdays and Sundays are explicitly skipped.
   const yesterdayYmd = addDaysToYmd(metrics.today_ymd, -1);
   const cutoffEndYmd = yesterdayYmd < metrics.valid_until ? yesterdayYmd : metrics.valid_until;
@@ -497,7 +491,7 @@ export function runMorningAttendanceCheckInSweep(options?: {
     if (stuUser && (stuUser.status === 'SUSPENDED' || stuUser.status === 'DEACTIVATED')) continue;
 
     // Step 1: Sync join-date residency & catch up any prior weekdays
-    const baseSync = syncStudentLoginAttendance(stu, stuUser, { markTodayPresent: false });
+    const baseSync = syncStudentLoginAttendance(stu, stuUser);
     if (
       baseSync.metrics.is_expired ||
       targetDateYmd < baseSync.metrics.enrollment_date ||
@@ -510,26 +504,13 @@ export function runMorningAttendanceCheckInSweep(options?: {
     studentsChecked++;
 
     // Step 2: Did the student already log in or attend a class/session today?
-    const hasActiveSessionToday = attendanceSessions.some(
-      (sess) =>
-        sess &&
-        (sess.student_id === stu.user_id || sess.student_id === stu.id) &&
-        toUtcYmd(sess.session_date || sess.start_time) === targetDateYmd
-    );
-
-    const hasLastLoginToday =
-      stuUser?.last_login_at && toUtcYmd(stuUser.last_login_at) === targetDateYmd;
-
     const todayPositiveRecord = attendanceRecords.some((group) => {
       if (toUtcYmd(group.date) !== targetDateYmd) return false;
       const match = (group.records || []).find((r) => matchesStudentRecord(r, stu));
       return Boolean(match && (match.status === 'PRESENT' || match.status === 'LATE' || match.status === 'EXCUSED'));
     });
 
-    if (todayPositiveRecord || hasActiveSessionToday || hasLastLoginToday) {
-      if (!todayPositiveRecord && (hasActiveSessionToday || hasLastLoginToday)) {
-        syncStudentLoginAttendance(stu, stuUser, { markTodayPresent: true });
-      }
+    if (todayPositiveRecord) {
       verifiedPresentToday++;
       continue;
     }
@@ -577,7 +558,7 @@ export function runMorningAttendanceCheckInSweep(options?: {
       absentStudentIds.push(stu.deplorix_id || stu.user_id);
     }
 
-    syncStudentLoginAttendance(stu, stuUser, { markTodayPresent: false });
+    syncStudentLoginAttendance(stu, stuUser);
   }
 
   if (dbMutated) {

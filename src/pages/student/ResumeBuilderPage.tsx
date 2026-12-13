@@ -1283,7 +1283,7 @@ export const ResumeBuilderPage: React.FC = () => {
       {/* Main Grid: Form Editor (Left) & Live Ordered Preview (Right) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
         {/* Left Column: Rich Form */}
-        <div className="xl:col-span-6 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
+        <div className="resume-details-editor xl:col-span-6 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Resume Details, One-Line Focus &amp; Section Order</h3>

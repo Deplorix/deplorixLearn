@@ -8,6 +8,93 @@
   }
 }
 
+.dark .resume-details-editor {
+  color: #e2e8f0;
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+.dark .resume-details-editor input:not([type='checkbox']),
+.dark .resume-details-editor textarea {
+  color: #f1f5f9;
+  background-color: #1e293b;
+  border-color: #475569;
+}
+
+.dark .resume-details-editor input::placeholder,
+.dark .resume-details-editor textarea::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+.dark .resume-details-editor .text-slate-900,
+.dark .resume-details-editor .text-slate-800 {
+  color: #f1f5f9;
+}
+
+.dark .resume-details-editor .text-slate-700,
+.dark .resume-details-editor .text-slate-600 {
+  color: #cbd5e1;
+}
+
+.dark .resume-details-editor .text-slate-500,
+.dark .resume-details-editor .text-slate-400 {
+  color: #94a3b8;
+}
+
+.dark .resume-details-editor label {
+  color: #cbd5e1;
+}
+
+.dark .resume-details-editor .bg-white,
+.dark .resume-details-editor .bg-slate-50 {
+  background-color: #1e293b;
+}
+
+.dark .resume-details-editor [class~='bg-purple-50/70'] {
+  background-color: #2e1065;
+  border-color: #6b21a8;
+}
+
+.dark .resume-details-editor .border-slate-100 {
+  border-color: #334155;
+}
+
+.dark .resume-details-editor .border-slate-200 {
+  border-color: #475569;
+}
+
+.dark .resume-details-editor .text-purple-900 {
+  color: #e9d5ff;
+}
+
+.dark .resume-details-editor .text-purple-600 {
+  color: #c4b5fd;
+}
+
+.admin-course-lesson-form select,
+.admin-course-lesson-form input[type='time'] {
+  color: #0f172a !important;
+  color-scheme: light;
+  opacity: 1;
+  -webkit-text-fill-color: #0f172a;
+}
+
+.admin-course-lesson-form select option {
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+
+.admin-course-lesson-form input[type='time']::-webkit-datetime-edit,
+.admin-course-lesson-form input[type='time']::-webkit-datetime-edit-fields-wrapper,
+.admin-course-lesson-form input[type='time']::-webkit-datetime-edit-text,
+.admin-course-lesson-form input[type='time']::-webkit-datetime-edit-hour-field,
+.admin-course-lesson-form input[type='time']::-webkit-datetime-edit-minute-field,
+.admin-course-lesson-form input[type='time']::-webkit-datetime-edit-ampm-field {
+  color: #0f172a;
+  opacity: 1;
+}
+
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

@@ -132,7 +132,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   required
                   placeholder="Enter current password"
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               </div>
@@ -149,7 +149,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 required
                 minLength={8}
                 placeholder="At least 8 characters"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                className="w-full pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </div>
@@ -165,7 +165,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 required
                 minLength={8}
                 placeholder="Re-enter new password"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                className="w-full pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </div>
@@ -184,7 +184,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                   placeholder="https://linkedin.com/in/username"
                   value={linkedinUrl}
                   onChange={(e) => setLinkedinUrl(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                  className="w-full px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
                 />
               </div>
 
@@ -195,7 +195,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                   placeholder="https://github.com/username"
                   value={githubUrl}
                   onChange={(e) => setGithubUrl(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                  className="w-full px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
                 />
               </div>
 
@@ -206,7 +206,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                   placeholder="https://leetcode.com/u/username"
                   value={leetcodeUrl}
                   onChange={(e) => setLeetcodeUrl(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                  className="w-full px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
                 />
               </div>
             </div>

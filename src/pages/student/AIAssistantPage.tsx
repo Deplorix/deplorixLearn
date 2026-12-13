@@ -3,6 +3,123 @@ import { api } from '../../services/api.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { Sparkles, Send, Code, Bot, User, WifiOff, Trash2 } from 'lucide-react';
 
+function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[] {
+  const tokenPattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let tokenIndex = 0;
+
+  while ((match = tokenPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+
+    const token = match[0];
+    const key = `${keyPrefix}-${tokenIndex++}`;
+    if (token.startsWith('**')) {
+      nodes.push(<strong key={key} className="font-bold">{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('`')) {
+      nodes.push(
+        <code key={key} className="px-1 py-0.5 rounded bg-slate-200/70 text-purple-800 font-mono text-[0.95em]">
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else {
+      nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
+    }
+    lastIndex = tokenPattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
+  return nodes;
+}
+
+function renderAssistantMarkdown(text: string): React.ReactNode[] {
+  const lines = text.split(/\r?\n/);
+  const blocks: React.ReactNode[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index].trim();
+    if (!line) {
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith('```')) {
+      const codeLines: string[] = [];
+      index += 1;
+      while (index < lines.length && !lines[index].trim().startsWith('```')) {
+        codeLines.push(lines[index]);
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      blocks.push(
+        <pre key={`code-${blocks.length}`} className="my-2 overflow-x-auto rounded-xl bg-slate-900 p-3 text-[11px] leading-relaxed text-emerald-200">
+          <code>{codeLines.join('\n')}</code>
+        </pre>
+      );
+      continue;
+    }
+
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    if (heading) {
+      blocks.push(
+        <h4 key={`heading-${blocks.length}`} className="mt-2 font-bold text-slate-900">
+          {renderInlineMarkdown(heading[1], `heading-${blocks.length}`)}
+        </h4>
+      );
+      index += 1;
+      continue;
+    }
+
+    const listMatch = line.match(/^[-*]\s+(.+)$/);
+    if (listMatch) {
+      const items: string[] = [];
+      while (index < lines.length) {
+        const item = lines[index].trim().match(/^[-*]\s+(.+)$/);
+        if (!item) break;
+        items.push(item[1]);
+        index += 1;
+      }
+      blocks.push(
+        <ul key={`list-${blocks.length}`} className="my-1 list-disc space-y-1 pl-5">
+          {items.map((item, itemIndex) => (
+            <li key={`list-${blocks.length}-${itemIndex}`}>
+              {renderInlineMarkdown(item, `list-${blocks.length}-${itemIndex}`)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    const paragraphLines = [line];
+    index += 1;
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !lines[index].trim().startsWith('```') &&
+      !/^#{1,3}\s+/.test(lines[index].trim()) &&
+      !/^[-*]\s+/.test(lines[index].trim())
+    ) {
+      paragraphLines.push(lines[index].trim());
+      index += 1;
+    }
+    blocks.push(
+      <p key={`paragraph-${blocks.length}`} className="my-1">
+        {renderInlineMarkdown(paragraphLines.join(' '), `paragraph-${blocks.length}`)}
+      </p>
+    );
+  }
+
+  return blocks;
+}
+
 export const AIAssistantPage: React.FC = () => {
   const { user, roleData, isOfflineMode } = useAuth();
   const courseTitle = roleData?.course_title || 'Your Enrolled Curriculum';
@@ -199,10 +316,10 @@ export const AIAssistantPage: React.FC = () => {
                 className={`p-4 rounded-3xl text-xs max-w-2xl leading-relaxed ${
                   m.sender === 'user'
                     ? 'bg-purple-600 text-white rounded-tr-xs whitespace-pre-line'
-                    : 'bg-slate-50 border border-slate-100 text-slate-800 rounded-tl-xs whitespace-pre-wrap'
+                    : 'bg-slate-50 border border-slate-100 text-slate-800 rounded-tl-xs'
                 }`}
               >
-                {m.text}
+                {m.sender === 'ai' ? renderAssistantMarkdown(m.text) : m.text}
               </div>
             </div>
           ))}
@@ -241,7 +358,7 @@ export const AIAssistantPage: React.FC = () => {
               onChange={(e) => setCodeSnippet(e.target.value)}
               rows={4}
               placeholder="Paste your code snippet or compiler/runtime error here..."
-              className="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] focus:outline-none focus:ring-1 focus:ring-purple-500"
+              className="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
             />
           </div>
         )}
@@ -270,7 +387,7 @@ export const AIAssistantPage: React.FC = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask any doubt on ${courseTitle}...`}
-            className="flex-1 px-4 py-2.5 bg-white border border-slate-200/80 rounded-2xl text-xs focus:outline-none focus:ring-1 focus:ring-purple-500 shadow-2xs"
+            className="flex-1 px-4 py-2.5 bg-white border border-slate-200/80 rounded-2xl text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500 shadow-2xs"
           />
           <button
             type="submit"

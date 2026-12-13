@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api } from '../../../services/api.ts';
 import { useAuth } from '../../../context/AuthContext.tsx';
 import { StatusBadge } from '../../../components/common/StatusBadge.tsx';
@@ -6,7 +6,6 @@ import { LoadingProgressScreen } from '../../../components/common/LoadingProgres
 import {
   FileText,
   Download,
-  Printer,
   CheckCircle2,
   Calendar,
   Clock,
@@ -51,10 +50,6 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
   const [courseData, setCourseData] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [copiedShare, setCopiedShare] = useState(false);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [pdfSuccessNotice, setPdfSuccessNotice] = useState<string | null>(null);
-
-  const printableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadAllAcademicData();
@@ -81,19 +76,6 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleDownloadPdf = () => {
-    setIsExportingPdf(true);
-    setPdfSuccessNotice('Preparing official verified academic audit document...');
-
-    setTimeout(() => {
-      // Trigger native browser print which formats into PDF via print stylesheet
-      window.print();
-      setIsExportingPdf(false);
-      setPdfSuccessNotice('Official Academic Ledger PDF generated successfully.');
-      setTimeout(() => setPdfSuccessNotice(null), 4000);
-    }, 600);
   };
 
   const handleCopyShareLink = () => {
@@ -156,43 +138,8 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Print-Only CSS Styles */}
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-academic-ledger, #printable-academic-ledger * {
-            visibility: visible;
-          }
-          #printable-academic-ledger {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            background: white !important;
-            padding: 20px !important;
-            margin: 0 !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-        }
-      `}</style>
-
-      {/* PDF Export Notification */}
-      {pdfSuccessNotice && (
-        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-xs flex items-center justify-between no-print shadow-xs">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{pdfSuccessNotice}</span>
-          </div>
-          <span className="text-[11px] font-mono text-emerald-700">ISO/IEC 27001 Certified Record</span>
-        </div>
-      )}
-
       {/* Action Header Banner (Screen Only) */}
-      <div className="bg-white/90 backdrop-blur-xl rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 no-print">
+      <div className="bg-white/90 backdrop-blur-xl rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold mb-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -225,22 +172,10 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
             <span>{copiedShare ? 'Ledger Link Copied!' : 'Share Academic Ledger'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            disabled={isExportingPdf}
-            className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-purple-600/20 transition-all cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>{isExportingPdf ? 'Generating PDF...' : 'Download Official PDF'}</span>
-          </button>
         </div>
       </div>
 
-      {/* Main Printable Academic Ledger Document Container */}
       <div
-        id="printable-academic-ledger"
-        ref={printableRef}
         className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden p-6 sm:p-8 space-y-6"
       >
         {/* Document Header & Institutional Verification Seal */}
@@ -373,7 +308,7 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
         </div>
 
         {/* Tab Navigation for Ledger Sections (Screen Only) */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-2 no-print overflow-x-auto">
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('OVERVIEW')}
@@ -436,7 +371,7 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
         </div>
 
         {/* SECTION 1: OVERVIEW / SYNTHESIS */}
-        {(activeTab === 'OVERVIEW' || isExportingPdf) && (
+        {activeTab === 'OVERVIEW' && (
           <div className="space-y-6">
             {/* Academic Executive Summary */}
             <div className="p-5 rounded-2xl bg-purple-50/50 border border-purple-100 text-xs space-y-2">
@@ -550,7 +485,7 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
         )}
 
         {/* SECTION 2: ATTENDANCE FULL SESSION TRAIL */}
-        {activeTab === 'ATTENDANCE' && !isExportingPdf && (
+        {activeTab === 'ATTENDANCE' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -612,7 +547,7 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
         )}
 
         {/* SECTION 3: COURSE CURRICULUM BREAKDOWN */}
-        {activeTab === 'CURRICULUM' && !isExportingPdf && (
+        {activeTab === 'CURRICULUM' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -676,7 +611,7 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
         )}
 
         {/* SECTION 4: ASSIGNMENTS & PROJECT DEFENSE AUDIT */}
-        {activeTab === 'ASSIGNMENTS' && !isExportingPdf && (
+        {activeTab === 'ASSIGNMENTS' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -740,7 +675,7 @@ export const StudentLedger: React.FC<StudentLedgerProps> = ({
         )}
 
         {/* SECTION 5: FINANCIAL TUITION STANDING */}
-        {activeTab === 'FINANCE' && !isExportingPdf && (
+        {activeTab === 'FINANCE' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>

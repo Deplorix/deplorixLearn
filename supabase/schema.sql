@@ -541,7 +541,14 @@ VALUES
   ('certificates', 'certificates', true)
 ON CONFLICT (id) DO NOTHING;
 
--- 16. ROW LEVEL SECURITY (API & Client Access Policies)
+-- 16. ROLE GRANTS & ROW LEVEL SECURITY (Server-side service_role only)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.courses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
@@ -578,7 +585,7 @@ BEGIN
     ])
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS "deplorix_api_full_access_%I" ON public.%I;', tbl, tbl);
-    EXECUTE format('CREATE POLICY "deplorix_api_full_access_%I" ON public.%I FOR ALL USING (true) WITH CHECK (true);', tbl, tbl);
+    EXECUTE format('CREATE POLICY "deplorix_api_full_access_%I" ON public.%I FOR ALL TO service_role USING (true) WITH CHECK (true);', tbl, tbl);
   END LOOP;
 END $$;
 

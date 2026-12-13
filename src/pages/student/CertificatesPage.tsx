@@ -45,10 +45,12 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
   const [isExportingReport, setIsExportingReport] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Real Day 1..90 academic tenure computed from student enrollment date
+  // Counted study days and attendance totals come from the server attendance audit.
   const [tenureDays, setTenureDays] = useState<number>(1);
   const [studentProfile, setStudentProfile] = useState<any>(null);
   const [attendanceRate, setAttendanceRate] = useState<number>(0);
+  const [verifiedAttendanceDays, setVerifiedAttendanceDays] = useState<number>(0);
+  const [missedAttendanceDays, setMissedAttendanceDays] = useState<number>(0);
   const [courseModules, setCourseModules] = useState<any[]>([]);
   const [leetcodeSolved, setLeetcodeSolved] = useState<number>(0);
   const [projectsPassed, setProjectsPassed] = useState<number>(0);
@@ -73,30 +75,22 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
       ]);
       const certsList = Array.isArray(data) ? data : [];
       setCertificates(certsList);
-      if (certsList.length > 0) {
-        setSelectedCert(certsList[0]);
+      const issuedCertificate = certsList.find((certificate) => certificate.status === 'ISSUED');
+      if (issuedCertificate) {
+        setSelectedCert(issuedCertificate);
       }
 
       const st = stuRes?.student || null;
       setStudentProfile(stuRes);
-      const startRef = st?.enrollment_date || user?.created_at;
-      if (startRef) {
-        const startYmd = String(startRef).slice(0, 10);
-        const startParts = startYmd.split('-').map(Number);
-        const now = new Date();
-        const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-        const startUtcMs =
-          startParts.length === 3 && !startParts.some(isNaN)
-            ? Date.UTC(startParts[0], startParts[1] - 1, startParts[2])
-            : todayUtcMs;
-        const diffDays = Math.floor((todayUtcMs - startUtcMs) / (1000 * 60 * 60 * 24)) + 1;
-        setTenureDays(Math.max(1, Math.min(90, diffDays)));
-      } else {
-        setTenureDays(1);
-      }
+      setTenureDays(Math.min(90, Math.max(0, Number(attAudit?.metrics?.elapsed_days ?? 0))));
 
       const attPct = Number(attAudit?.metrics?.attendance_percentage ?? st?.attendance_percentage ?? 0);
       setAttendanceRate(attPct);
+      setVerifiedAttendanceDays(Math.min(
+        90,
+        Number(attAudit?.metrics?.present_count ?? 0) + Number(attAudit?.metrics?.late_count ?? 0)
+      ));
+      setMissedAttendanceDays(Number(attAudit?.metrics?.absent_count ?? 0));
 
       const solved = (lcRes?.problems || []).filter((p: any) => p.status === 'SOLVED').length;
       setLeetcodeSolved(solved);
@@ -118,8 +112,8 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
     }
   };
 
-  const isUnlocked = tenureDays >= 90;
-  const daysRemaining = Math.max(0, 90 - tenureDays);
+  const isUnlocked = certificates.some((certificate) => certificate.status === 'ISSUED');
+  const daysRemaining = Math.max(0, 90 - verifiedAttendanceDays);
 
   const enrolledCourseTitle = studentProfile?.course?.title || studentProfile?.student?.course_title || 'Enrolled Track';
   const studentDeplorixId = studentProfile?.student?.deplorix_id || user?.deplorix_id || '';
@@ -498,6 +492,7 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
 
   // WhatsApp Share Functionality
   const handleShareWhatsApp = () => {
+    if (!isUnlocked) return;
     const text =
       `🎓 *Verified Academic Credential & Student Status*\n\n` +
       `👤 *Student:* ${studentName}\n` +
@@ -514,6 +509,7 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
 
   // Native Web Share API (WhatsApp, Instagram, Telegram, LinkedIn, etc.)
   const handleNativeShare = async () => {
+    if (!isUnlocked) return;
     const shareData = {
       title: `${studentName} — Verified Academic Certificate`,
       text: `Verified academic record issued to ${studentName} by DeploriX Learn Academy (${courseTitle}).`,
@@ -532,6 +528,7 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
   };
 
   const handleCopyVerificationLink = () => {
+    if (!isUnlocked) return;
     navigator.clipboard.writeText(verifyHref);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -568,7 +565,12 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
           {/* QR Verification Modal Trigger */}
           <button
             onClick={() => setIsVerifyModal(true)}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/60 transition-colors flex items-center gap-2"
+            disabled={!isUnlocked}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
+              isUnlocked
+                ? 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/60'
+                : 'text-slate-400 bg-slate-100 dark:bg-slate-800 cursor-not-allowed opacity-75'
+            }`}
           >
             <QrCode className="w-4 h-4" />
             <span>Scan / Inspect QR Data</span>
@@ -603,7 +605,12 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
           {/* WhatsApp Direct Share */}
           <button
             onClick={handleShareWhatsApp}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center gap-2"
+            disabled={!isUnlocked}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
+              isUnlocked
+                ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+                : 'text-slate-400 bg-slate-100 dark:bg-slate-800 cursor-not-allowed opacity-75'
+            }`}
             title="Share verified certificate to WhatsApp contacts or groups"
           >
             <Share2 className="w-4 h-4" />
@@ -613,7 +620,12 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
           {/* Native Apps Share Sheet */}
           <button
             onClick={handleNativeShare}
-            className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5"
+            disabled={!isUnlocked}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${
+              isUnlocked
+                ? 'text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                : 'text-slate-400 bg-slate-100 dark:bg-slate-800 cursor-not-allowed opacity-75'
+            }`}
             title="Share via native device apps"
           >
             <ExternalLink className="w-4 h-4" />
@@ -622,7 +634,7 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
         </div>
       </div>
 
-      {/* 90-Day Tenure Status Banner (Counted from Day 1) */}
+      {/* 90-Day Attendance Status */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-100 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold ${
@@ -633,18 +645,21 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({ onNavigate }
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                {isUnlocked ? 'Tenure Complete: Certificate Unlocked & Downloadable' : '90-Day Tenure Lock Active'}
+                {isUnlocked ? '90-Day Attendance Certificate Issued' : '90-Day Attendance Certificate Locked'}
               </h3>
               <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
                 isUnlocked ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
               }`}>
-                Day {tenureDays} of 90 Days
+                {verifiedAttendanceDays} of 90 attendance days
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               {isUnlocked
-                ? 'Congratulations! You have fulfilled the 90-day institutional curriculum. Certificate and gallery saves are unlocked.'
-                : `Certificates remain locked until Day 90 of your enrollment (${daysRemaining} days remaining, counted daily from Day 1).`}
+                ? 'Congratulations! Your verified certificate is ready to view and download.'
+                : missedAttendanceDays > 0
+                  ? `Attend all 90 counted weekdays to qualify. ${missedAttendanceDays} missed day(s) need approved regularization. Weekends do not count.`
+                  : `Attend and log in on all 90 counted weekdays to qualify (${daysRemaining} verified attendance day(s) remaining). Weekends do not count.`
+              }
             </p>
           </div>
         </div>
