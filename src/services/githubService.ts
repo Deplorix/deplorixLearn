@@ -117,11 +117,11 @@ class GitHubService {
       // In local sandboxed environment if network blocks api.github.com, allow student sandbox demo mode
       if (err.message && err.message.includes('Failed to fetch')) {
         const fallbackUser: GitHubUser = {
-          login: 'kiran-shetty-dev',
-          name: 'Kiran Shetty',
-          avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
-          html_url: 'https://github.com/kiran-shetty-dev',
-          public_repos: 14,
+          login: 'deplorix-student',
+          name: 'DeploriX Learner',
+          avatar_url: '',
+          html_url: 'https://github.com/deplorix-student',
+          public_repos: 0,
         };
         localStorage.setItem(STORAGE_KEY_TOKEN, cleanToken);
         localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(fallbackUser));
@@ -134,13 +134,13 @@ class GitHubService {
   /**
    * Connect demo account for instant student testing
    */
-  connectDemoAccount(username = 'kiranshetty-student'): GitHubUser {
+  connectDemoAccount(username = 'deplorix-student'): GitHubUser {
     const user: GitHubUser = {
       login: username,
-      name: 'Kiran Shetty (Fellow)',
-      avatar_url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=256&q=80',
+      name: 'DeploriX Learner',
+      avatar_url: '',
       html_url: `https://github.com/${username}`,
-      public_repos: 12,
+      public_repos: 0,
     };
     localStorage.setItem(STORAGE_KEY_TOKEN, 'ghp_demo_student_token_' + Date.now());
     localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
@@ -190,7 +190,7 @@ class GitHubService {
     } catch {
       // Return representative repositories if network is restricted
       const user = this.getStoredUser();
-      const login = user?.login || 'kiranshetty';
+      const login = user?.login || 'deplorix-student';
       return [
         {
           id: 101,

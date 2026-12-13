@@ -72,11 +72,12 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
   const [selectedTone, setSelectedTone] = useState<'inspiring' | 'technical' | 'humble' | 'executive'>('inspiring');
   const [isGeneratingAIPost, setIsGeneratingAIPost] = useState<boolean>(false);
   const [customPostSuccess, setCustomPostSuccess] = useState<string | null>(null);
+  const [customPostError, setCustomPostError] = useState<string | null>(null);
 
   // Upload Certificate state
-  const [uploadedCertName, setUploadedCertName] = useState<string>('AWS Certified Solutions Architect – Associate');
-  const [uploadedCertImage, setUploadedCertImage] = useState<string | null>('/src/assets/images/linkedin_cert_banner_1790958339736.jpg');
-  const [uploadedFileName, setUploadedFileName] = useState<string>('aws_solutions_architect_certificate.jpg');
+  const [uploadedCertName, setUploadedCertName] = useState<string>('');
+  const [uploadedCertImage, setUploadedCertImage] = useState<string | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string>('');
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -84,15 +85,16 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
   const [aiImagePrompt, setAiImagePrompt] = useState<string>('Modern cloud architecture diagram with Kubernetes cluster, Docker containers, and software engineering blueprint');
   const [aiImageStyle, setAiImageStyle] = useState<string>('cyber_architecture');
   const [isGeneratingAIImage, setIsGeneratingAIImage] = useState<boolean>(false);
-  const [generatedAIImage, setGeneratedAIImage] = useState<string>('/src/assets/images/linkedin_career_banner_1790958327642.jpg');
+  const [generatedAIImage, setGeneratedAIImage] = useState<string>('');
+  const [aiImageError, setAiImageError] = useState<string | null>(null);
   const [generatedImageMeta, setGeneratedImageMeta] = useState<any>({
-    title: 'Cloud Architecture & Microservices Defense',
-    model: 'DeploriX Creative Studio',
-    resolution: '1792 × 1024 (16:9)',
+    title: 'No image generated yet',
+    model: 'Gemini image generation',
+    resolution: '16:9 landscape',
   });
 
   // Attached Media mode in feed preview
-  const [mediaAttachment, setMediaAttachment] = useState<MediaAttachmentType>('ai_image');
+  const [mediaAttachment, setMediaAttachment] = useState<MediaAttachmentType>('none');
 
   useEffect(() => {
     loadSnapshotAndHistory();
@@ -142,10 +144,15 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
 
   // Ask AI / Generate custom post from student prompt
   const handleGenerateFromPrompt = async (presetPrompt?: string) => {
-    const targetPrompt = presetPrompt || careerPrompt;
-    if (!targetPrompt && !uploadedCertName) return;
+    const targetPrompt = (presetPrompt || careerPrompt).trim();
+    if (!targetPrompt && !uploadedCertName.trim()) {
+      setCustomPostError('Enter a topic or upload a certificate before generating a post.');
+      return;
+    }
 
     setIsGeneratingAIPost(true);
+    setCustomPostError(null);
+    setCustomPostSuccess(null);
     try {
       const res = await api.generateCustomLinkedInPost({
         prompt: targetPrompt,
@@ -153,7 +160,6 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
         tone: selectedTone,
         platform,
         certificate_name: uploadedCertName || undefined,
-        has_attachment: !!uploadedCertImage
       });
 
       if (res?.content) {
@@ -167,9 +173,11 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
             : 'LinkedIn post generated successfully! Review & edit below.'
         );
         setTimeout(() => setCustomPostSuccess(null), 3500);
+      } else {
+        throw new Error('The AI writer returned an empty post. Please try again.');
       }
     } catch (err) {
-      console.error('Failed to generate custom post', err);
+      setCustomPostError(err instanceof Error ? err.message : 'Post generation failed. Please try again.');
     } finally {
       setIsGeneratingAIPost(false);
     }
@@ -202,29 +210,34 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
     reader.readAsDataURL(file);
   };
 
-  // Generate AI Image with OpenAI / DALL-E
+  // Generate an original image with Gemini
   const handleGenerateAIImage = async () => {
-    if (!aiImagePrompt.trim()) return;
+    if (!aiImagePrompt.trim()) {
+      setAiImageError('Describe the image you want to generate.');
+      return;
+    }
 
     setIsGeneratingAIImage(true);
+    setAiImageError(null);
     try {
       const res = await api.generateLinkedInAIImage({
         prompt: aiImagePrompt.trim(),
         style: aiImageStyle,
-        badge_text: uploadedCertName || undefined
       });
 
       if (res?.image_url) {
         setGeneratedAIImage(res.image_url);
         setGeneratedImageMeta({
-          title: res.banner_title || 'Generated Social Career Banner',
-          model: 'DeploriX Creative Studio (16:9)',
-          resolution: '1792 × 1024',
+          title: res.banner_title || 'AI-generated career visual',
+          model: 'Gemini image generation',
+          resolution: '16:9 landscape',
         });
         setMediaAttachment('ai_image');
+      } else {
+        throw new Error('The image generator returned no image. Please try again.');
       }
     } catch (err) {
-      console.error('Failed to generate AI image', err);
+      setAiImageError(err instanceof Error ? err.message : 'Image generation failed. Please try again.');
     } finally {
       setIsGeneratingAIImage(false);
     }
@@ -540,6 +553,11 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
                     <span>{customPostSuccess}</span>
                   </div>
                 )}
+                {customPostError && (
+                  <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl">
+                    {customPostError}
+                  </div>
+                )}
               </div>
             )}
 
@@ -711,7 +729,7 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
                 {/* Action button */}
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-[11px] text-slate-400">
-                    Engine: DeploriX Creative Studio
+                    Engine: Gemini image generation
                   </span>
                   <button
                     onClick={handleGenerateAIImage}
@@ -731,6 +749,12 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
                     )}
                   </button>
                 </div>
+
+                {aiImageError && (
+                  <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl">
+                    {aiImageError}
+                  </div>
+                )}
 
                 {/* Generated Image Showcase */}
                 {generatedAIImage && (
@@ -772,6 +796,11 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
                         <span>Download 16:9 Image</span>
                       </button>
                     </div>
+                  </div>
+                )}
+                {!generatedAIImage && !aiImageError && (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-xs text-slate-500">
+                    Your generated image will appear here.
                   </div>
                 )}
               </div>

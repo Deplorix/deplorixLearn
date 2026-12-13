@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import type {
   User,
@@ -141,13 +139,7 @@ const isVercelServerless =
   !!process.env.VERCEL ||
   !!process.env.VERCEL_ENV ||
   !!process.env.NOW_REGION ||
-  !!process.env.AWS_LAMBDA_FUNCTION_NAME ||
-  (process.env.NODE_ENV === 'production' && !fs.existsSync(path.resolve(process.cwd(), 'server')));
-const DATA_DIR = isVercelServerless ? path.resolve('/tmp', 'data') : path.resolve(process.cwd(), 'data');
-const DB_FILE = path.resolve(DATA_DIR, 'deplorix_db.json');
-const ROOT_SEED_FILE = path.resolve(process.cwd(), 'data', 'deplorix_db.json');
-const CREDENTIAL_FILE = path.resolve(DATA_DIR, 'deplorix_credentials.json');
-const ROOT_CREDENTIAL_FILE = path.resolve(process.cwd(), 'data', 'deplorix_credentials.json');
+  !!process.env.AWS_LAMBDA_FUNCTION_NAME;
 
 export interface StoredCredentialEntry {
   id: string;
@@ -160,59 +152,19 @@ export interface StoredCredentialEntry {
   updated_at: string;
 }
 
-function writeJsonAtomic(targetPath: string, payload: string) {
-  const tmpPath = `${targetPath}.${process.pid}.${Math.random().toString(36).slice(2, 6)}.tmp`;
-  try {
-    fs.writeFileSync(tmpPath, payload, 'utf-8');
-    fs.renameSync(tmpPath, targetPath);
-  } catch {
-    try {
-      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-    } catch {}
-    fs.writeFileSync(targetPath, payload, 'utf-8');
-  }
-}
+// In-memory credential cache (persistent source of truth is Supabase public.users)
+const memoryCredentialVault: Record<string, StoredCredentialEntry> = {};
 
 function readCredentialVault(): Record<string, StoredCredentialEntry> {
-  const candidates = [CREDENTIAL_FILE, ROOT_CREDENTIAL_FILE];
-  const merged: Record<string, StoredCredentialEntry> = {};
-  for (const filePath of candidates) {
-    try {
-      if (filePath && fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, 'utf-8');
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          for (const [key, entry] of Object.entries(parsed)) {
-            const rec = entry as StoredCredentialEntry;
-            if (rec && rec.password_hash) {
-              const prev = merged[key];
-              if (!prev || new Date(rec.updated_at || 0).getTime() >= new Date(prev.updated_at || 0).getTime()) {
-                merged[key] = rec;
-              }
-            }
-          }
-        }
-      }
-    } catch {}
-  }
-  return merged;
+  return memoryCredentialVault;
 }
 
 function writeCredentialVault(vault: Record<string, StoredCredentialEntry>) {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    const serialized = JSON.stringify(vault, null, 2);
-    writeJsonAtomic(CREDENTIAL_FILE, serialized);
-    if (!isVercelServerless && ROOT_CREDENTIAL_FILE !== CREDENTIAL_FILE && fs.existsSync(path.dirname(ROOT_CREDENTIAL_FILE))) {
-      try {
-        writeJsonAtomic(ROOT_CREDENTIAL_FILE, serialized);
-      } catch {}
-    }
-  } catch (err) {
-    console.warn('Non-fatal credential vault write notice:', err);
+  if (vault === memoryCredentialVault) return;
+  for (const key of Object.keys(memoryCredentialVault)) {
+    delete memoryCredentialVault[key];
   }
+  Object.assign(memoryCredentialVault, vault);
 }
 
 export function persistUserCredentialHash(user: Partial<User> | null | undefined): void {
@@ -668,320 +620,13 @@ class DeplorixDatabase {
   }
 
   private loadOrSeed(): DatabaseSchema {
-    try {
-      if (!fs.existsSync(DATA_DIR)) {
-        try {
-          fs.mkdirSync(DATA_DIR, { recursive: true });
-        } catch {
-          // ignore in read-only environment
-        }
-      }
-
-      const candidatePaths = [
-        DB_FILE,
-        ROOT_SEED_FILE,
-        path.resolve(process.cwd(), 'data', 'deplorix_db.json'),
-        path.resolve(process.cwd(), '..', 'data', 'deplorix_db.json'),
-        path.resolve(process.cwd(), 'server', '..', 'data', 'deplorix_db.json'),
-        '/var/task/data/deplorix_db.json',
-      ];
-      let sourceFile: string | null = null;
-      for (const candidate of candidatePaths) {
-        try {
-          if (candidate && fs.existsSync(candidate)) {
-            sourceFile = candidate;
-            break;
-          }
-        } catch {}
-      }
-
-      if (sourceFile) {
-        const content = fs.readFileSync(sourceFile, 'utf-8');
-        const parsed = JSON.parse(content);
-        const seed = this.generateSeedData();
-        // Non-destructive merge by ID: preserve all edited courses, modules, and lessons while appending any missing seed entries
-        const existingCourses = parsed.courses || seed.courses;
-        const parsedCourseIds = new Set(existingCourses.map((c: any) => c.id));
-        const missingSeedCourses = seed.courses.filter((sc) => !parsedCourseIds.has(sc.id));
-        const existingModules = parsed.modules || seed.modules;
-        const parsedModuleIds = new Set(existingModules.map((m: any) => m.id));
-        const missingSeedModules = seed.modules.filter((sm) => !parsedModuleIds.has(sm.id));
-        const updatedModules = [...existingModules, ...missingSeedModules];
-
-        const existingLessons = parsed.lessons || seed.lessons;
-        const seedLessonMap = new Map(seed.lessons.map((sl) => [sl.id, sl]));
-        const enrichedExistingLessons = existingLessons.map((l: any) => {
-          const sl = seedLessonMap.get(l.id);
-          if (!sl) return l;
-          return {
-            ...sl,
-            ...l,
-            day_number: l.day_number ?? sl.day_number,
-            day_schedule: l.day_schedule || sl.day_schedule,
-            language: l.language || sl.language,
-            code_starter: l.code_starter || sl.code_starter,
-            practical_prompt: l.practical_prompt || sl.practical_prompt,
-          };
-        });
-        const parsedLessonIds = new Set(enrichedExistingLessons.map((l: any) => l.id));
-        const missingSeedLessons = seed.lessons.filter((sl) => !parsedLessonIds.has(sl.id));
-        const updatedLessons = [...enrichedExistingLessons, ...missingSeedLessons];
-
-        const updatedCourses = [...existingCourses, ...missingSeedCourses].map((c: any) => ({
-          ...c,
-          modules_count: updatedModules.filter((m: any) => m.course_id === c.id).length || c.modules_count || 0,
-          lessons_count: updatedLessons.filter((l: any) => l.course_id === c.id).length || c.lessons_count || 0,
-        }));
-
-        // Preserve real users (exclude only legacy demo student users) & restore any missing password_hash from credential vault/leads
-        const legacyDemoUserIds = new Set(['usr_stu_01', 'usr_stu_02', 'usr_stu_03', 'usr_stu_04', 'usr_stu_05']);
-        const legacyDemoStudentIds = new Set(['stu_prof_01', 'stu_prof_02', 'stu_prof_03', 'stu_prof_04', 'stu_prof_05']);
-        const seedUserIds = new Set(seed.users.map((u: any) => u.id));
-        const extraUsers = (parsed.users || []).filter((u: any) => u && u.id && !seedUserIds.has(u.id) && !legacyDemoUserIds.has(u.id));
-        const parsedLeads: any[] = Array.isArray(parsed.leads) ? parsed.leads : [];
-        const mergedUsers = [
-          ...seed.users.map(su => {
-            const existing = (parsed.users || []).find((u: any) => u.id === su.id || (u.email && u.email === su.email));
-            if (!existing) return su;
-            return {
-              ...su,
-              ...existing,
-              password_hash: existing.password_hash || su.password_hash,
-            };
-          }),
-          ...extraUsers,
-        ].map((u: User) => {
-          if (!u.password_hash) {
-            const stored = findStoredCredentialHash(u.id, u.deplorix_id, u.email);
-            if (stored) {
-              return { ...u, password_hash: stored };
-            }
-            const uDid = normalizeIdStr(u.deplorix_id).toUpperCase();
-            const uEmail = String(u.email || '').trim().toLowerCase();
-            const leadMatch = parsedLeads.find((l: any) => {
-              const wkId = normalizeIdStr(l?.welcome_kit?.deplorix_id || l?.booking_details?.generated_student_id).toUpperCase();
-              return (uDid && wkId === uDid) || (uEmail && String(l?.email || '').trim().toLowerCase() === uEmail);
-            });
-            const tempPw = leadMatch?.welcome_kit?.temp_password || leadMatch?.booking_details?.generated_temp_password;
-            if (tempPw) {
-              return { ...u, password_hash: hashPassword(String(tempPw).replace(/[\u200B-\u200D\uFEFF]/g, '').trim()) };
-            }
-          }
-          return u;
-        });
-        for (const u of mergedUsers) {
-          if (u.password_hash) persistUserCredentialHash(u);
-        }
-
-        // Preserve real records, strip legacy mock seed records & batches & payment links
-        const mergedStudents = (parsed.students || []).filter((s: any) => s && s.id && !legacyDemoStudentIds.has(s.id));
-        const mergedLeads = (parsed.leads || []).filter((l: any) => !l.id.startsWith('lead_0') && !l.id.startsWith('lead_dead_') && l.id !== 'lead_kiran_shetty');
-        const mergedPayments = (parsed.payments || []).filter((p: any) => !p.id.startsWith('pay_0') && !p.payment_link_id?.startsWith('plink_dlx_demo'));
-        const mergedInvoices = (parsed.invoices || []).filter((i: any) => !i.id.startsWith('inv_0'));
-
-        const existingBatches = Array.isArray(parsed.batches) ? parsed.batches : [];
-        const parsedBatchIds = new Set(existingBatches.map((b: any) => b && b.id).filter(Boolean));
-        const missingSeedBatches = seed.batches.filter((sb) => !parsedBatchIds.has(sb.id));
-        const mergedBatches = [...existingBatches, ...missingSeedBatches].map((b: any) => ({
-          ...b,
-          student_ids: Array.isArray(b.student_ids)
-            ? b.student_ids.filter((id: string) => !legacyDemoUserIds.has(id) && !legacyDemoStudentIds.has(id))
-            : [],
-        }));
-
-        const seedMentorIds = new Set(seed.mentors.map((m: any) => m.id));
-        const extraMentors = (parsed.mentors || []).filter((m: any) => !seedMentorIds.has(m.id));
-        const mergedMentors = [
-          ...seed.mentors.map(sm => {
-            const existing = (parsed.mentors || []).find((m: any) => m.id === sm.id || m.user_id === sm.user_id);
-            const mentorBatches = mergedBatches
-              .filter((b: any) => b.mentor_id === (existing?.user_id || sm.user_id))
-              .map((b: any) => b.id);
-            return existing
-              ? {
-                  ...sm,
-                  ...existing,
-                  assigned_batch_ids: Array.from(new Set([...(existing.assigned_batch_ids || []), ...mentorBatches])),
-                }
-              : { ...sm, assigned_batch_ids: mentorBatches };
-          }),
-          ...extraMentors,
-        ];
-
-        const seedBdeIds = new Set(seed.bdes.map((b: any) => b.id));
-        const extraBdes = (parsed.bdes || []).filter((b: any) => !seedBdeIds.has(b.id) && !['bde_prof_02', 'bde_prof_03', 'bde_prof_04'].includes(b.id));
-        const mergedBdes = [
-          ...seed.bdes.map(sb => {
-            const existing = (parsed.bdes || []).find((b: any) => b.id === sb.id || b.user_id === sb.user_id);
-            return existing ? { ...sb, ...existing } : sb;
-          }),
-          ...extraBdes,
-        ];
-
-        // Preserve and merge projects, assignments, assessments while hydrating new brief spec fields
-        const seedProjIds = new Set(seed.projects.map(p => p.id));
-        const extraProjects = (parsed.projects || []).filter((p: any) => !seedProjIds.has(p.id));
-        const mergedProjects = [
-          ...seed.projects.map(sp => {
-            const existing = (parsed.projects || []).find((p: any) => p.id === sp.id);
-            return existing
-              ? {
-                  ...sp,
-                  ...existing,
-                  introduction: existing.introduction || sp.introduction,
-                  tasks: existing.tasks?.length ? existing.tasks : sp.tasks,
-                  deliverables: existing.deliverables?.length ? existing.deliverables : sp.deliverables,
-                  rubric: existing.rubric?.length ? existing.rubric : sp.rubric,
-                }
-              : sp;
-          }),
-          ...extraProjects,
-        ];
-
-        const seedAssignIds = new Set(seed.assignments.map(a => a.id));
-        const extraAssignments = (parsed.assignments || []).filter((a: any) => !seedAssignIds.has(a.id));
-        const mergedAssignments = [
-          ...seed.assignments.map(sa => {
-            const existing = (parsed.assignments || []).find((a: any) => a.id === sa.id);
-            return existing
-              ? {
-                  ...sa,
-                  ...existing,
-                  introduction: existing.introduction || sa.introduction,
-                  tasks: existing.tasks?.length ? existing.tasks : sa.tasks,
-                  requirements: existing.requirements?.length ? existing.requirements : sa.requirements,
-                  deliverables: existing.deliverables?.length ? existing.deliverables : sa.deliverables,
-                }
-              : sa;
-          }),
-          ...extraAssignments,
-        ];
-
-        const seedAssessIds = new Set(seed.assessments.map(a => a.id));
-        const extraAssessments = (parsed.assessments || []).filter((a: any) => !seedAssessIds.has(a.id));
-        const mergedAssessments = [
-          ...seed.assessments.map(sa => {
-            const existing = (parsed.assessments || []).find((a: any) => a.id === sa.id);
-            return existing
-              ? {
-                  ...sa,
-                  ...existing,
-                  introduction: existing.introduction || sa.introduction,
-                  included_topics: existing.included_topics?.length ? existing.included_topics : sa.included_topics,
-                  tasks: existing.tasks?.length ? existing.tasks : sa.tasks,
-                  format_breakdown: existing.format_breakdown?.length ? existing.format_breakdown : sa.format_breakdown,
-                  preparation_checklist: existing.preparation_checklist?.length ? existing.preparation_checklist : sa.preparation_checklist,
-                }
-              : sa;
-          }),
-          ...extraAssessments,
-        ];
-
-        const merged: DatabaseSchema = {
-          ...seed,
-          ...parsed,
-          users: mergedUsers,
-          students: mergedStudents,
-          mentors: mergedMentors,
-          bdes: mergedBdes,
-          leads: mergedLeads,
-          batches: mergedBatches,
-          courses: updatedCourses,
-          modules: updatedModules,
-          lessons: updatedLessons,
-          projects: mergedProjects,
-          assignments: mergedAssignments,
-          assessments: mergedAssessments,
-          payments: mergedPayments,
-          invoices: mergedInvoices,
-          expenses: parsed.expenses || [],
-          offerLetters: parsed.offerLetters || [],
-          quizzes: (parsed.quizzes && parsed.quizzes.length >= seed.quizzes.length) ? parsed.quizzes : seed.quizzes,
-          quizAttempts: parsed.quizAttempts || [],
-          careerChecklists: parsed.careerChecklists || [],
-          bdeWhatsAppMessages: (parsed.bdeWhatsAppMessages || []).filter((m: any) => !['lead_kiran_shetty', 'lead_01', 'lead_02', 'lead_03', 'lead_04'].includes(m.lead_id)),
-          attendanceSessions: parsed.attendanceSessions || [],
-          attendanceRequests: parsed.attendanceRequests || [],
-          attendanceRecords: parsed.attendanceRecords || [],
-          classes: parsed.classes || [],
-          studentDailyGoals: parsed.studentDailyGoals || [],
-          socialMonitors: parsed.socialMonitors || [],
-          activities: parsed.activities || [],
-          materials: (parsed.materials || []).filter(
-            (m: any) => !(typeof m?.file_url === 'string' && m.file_url.startsWith('https://cdn.deplorix.app/materials/'))
-          ),
-          leetcodeReviews: parsed.leetcodeReviews || [],
-          projectSubmissions: parsed.projectSubmissions || [],
-          assignmentSubmissions: parsed.assignmentSubmissions || [],
-          assessmentAttempts: parsed.assessmentAttempts || [],
-          certificates: parsed.certificates || [],
-          messages: parsed.messages || [],
-          meetings: parsed.meetings || [],
-          resumes: parsed.resumes || [],
-          portfolios: parsed.portfolios || [],
-          notifications: parsed.notifications || [],
-          auditLogs: parsed.auditLogs || [],
-          admissionRequests: (parsed.admissionRequests || []).filter((a: any) => a.id !== 'DLX-ADM-2026-00001'),
-          paymentLinks: [],
-          notificationLogs: (parsed.notificationLogs || []).filter((n: any) => n.id !== 'notif_log_01' && n.id !== 'notif_log_02'),
-          careerPathSelections: parsed.careerPathSelections || {},
-          linkedInPosts: parsed.linkedInPosts || [],
-          socialOptimizerProfiles: parsed.socialOptimizerProfiles || {},
-          roadmapStates: parsed.roadmapStates || {},
-          autoPilotSettings: parsed.autoPilotSettings || {},
-          leetcodeProgress: parsed.leetcodeProgress || {},
-          emailLogs: parsed.emailLogs || [],
-          whatsappLogs: parsed.whatsappLogs || [],
-          jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
-          jobDailyMeta: parsed.jobDailyMeta,
-        };
-        this.saveImmediate(merged);
-        return merged;
-      }
-    } catch (err) {
-      console.error('Failed to load existing db, generating fresh seed:', err);
-    }
-
-    const fresh = this.generateSeedData();
-    this.saveImmediate(fresh);
-    return fresh;
-  }
-
-  private writeFileAtomic(targetPath: string, payload: string) {
-    const tmpPath = `${targetPath}.${process.pid}.tmp`;
-    try {
-      fs.writeFileSync(tmpPath, payload, 'utf-8');
-      fs.renameSync(tmpPath, targetPath);
-    } catch {
-      try {
-        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-      } catch {}
-      fs.writeFileSync(targetPath, payload, 'utf-8');
-    }
-  }
-
-  private saveImmediate(dbData: DatabaseSchema) {
-    try {
-      if (!fs.existsSync(DATA_DIR)) {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
-      }
-      const serialized = JSON.stringify(dbData, null, 2);
-      this.writeFileAtomic(DB_FILE, serialized);
-      if (!isVercelServerless && ROOT_SEED_FILE !== DB_FILE && fs.existsSync(path.dirname(ROOT_SEED_FILE))) {
-        try {
-          this.writeFileAtomic(ROOT_SEED_FILE, serialized);
-        } catch {
-          // ignore in read-only serverless environment
-        }
-      }
-    } catch (err) {
-      console.error('Failed to write database file:', err);
-    }
+    // All persistent state is stored in Supabase; start in memory from structural seed
+    // and hydrate live records via hydrateFromSupabase().
+    return this.generateSeedData();
   }
 
   public save() {
-    this.saveImmediate(this.data);
-    // Queue non-blocking Supabase snapshot mirror (safe on both Node and serverless)
+    // Persist directly to Supabase snapshot mirror (no local JSON file storage)
     if (isSupabaseConfigured()) {
       if (isVercelServerless) {
         syncSnapshotToSupabase(this.data).catch(() => {});
@@ -995,7 +640,6 @@ class DeplorixDatabase {
   }
 
   public async saveAndFlush(): Promise<{ ok: boolean; error?: string }> {
-    this.saveImmediate(this.data);
     this.lastHydratedAt = Date.now();
     if (!isSupabaseConfigured()) return { ok: false, error: 'Supabase not configured' };
     try {
@@ -1074,11 +718,11 @@ class DeplorixDatabase {
           remoteOfferLetters,
         ] = await Promise.all([
           fetchSnapshotFromSupabase().catch(() => null),
-          fetchAllUsersFromSupabase().catch(() => []),
-          fetchAllStudentsFromSupabase().catch(() => []),
+          fetchAllUsersFromSupabase().catch(() => null),
+          fetchAllStudentsFromSupabase().catch(() => null),
           fetchAllResumesFromSupabase().catch(() => []),
           fetchAllPortfoliosFromSupabase().catch(() => []),
-          fetchAllLeadsFromSupabase().catch(() => []),
+          fetchAllLeadsFromSupabase().catch(() => null),
           fetchAllInvoicesFromSupabase().catch(() => []),
           fetchAllPaymentsFromSupabase().catch(() => []),
           fetchAllOfferLettersFromSupabase().catch(() => []),
@@ -1134,6 +778,9 @@ class DeplorixDatabase {
           ];
 
           for (const key of arrayKeys) {
+            if (key === 'users' && Array.isArray(remoteUsers)) continue;
+            if (key === 'students' && Array.isArray(remoteStudents)) continue;
+            if (key === 'leads' && Array.isArray(remoteLeads)) continue;
             const remoteVal = remote[key];
             if (Array.isArray(remoteVal) && remoteVal.length > 0) {
               (this.data as any)[key] = this.mergeById((this.data[key] as any[]) || [], remoteVal as any[]);
@@ -1166,12 +813,45 @@ class DeplorixDatabase {
           }
         }
 
-        if (Array.isArray(remoteUsers) && remoteUsers.length > 0) {
-          this.data.users = this.mergeById(this.data.users || [], remoteUsers);
+        // public.users and public.students are authoritative when fetched cleanly:
+        // rows deleted directly in Supabase must NOT be resurrected from the snapshot.
+        if (Array.isArray(remoteUsers)) {
+          const prevUserMap = new Map<string, any>();
+          for (const u of this.data.users || []) {
+            if (u?.id) prevUserMap.set(String(u.id), u);
+          }
+          const snapUsers = (snapshotRes?.payload as any)?.users;
+          if (Array.isArray(snapUsers)) {
+            for (const u of snapUsers) {
+              if (u?.id && !prevUserMap.has(String(u.id))) prevUserMap.set(String(u.id), u);
+            }
+          }
+          this.data.users = remoteUsers.map((ru: any) => {
+            const existing = prevUserMap.get(String(ru.id));
+            if (!existing) return ru;
+            const combined = { ...existing, ...ru };
+            if (!ru.password_hash && existing.password_hash) {
+              combined.password_hash = existing.password_hash;
+            }
+            return combined;
+          });
           changed = true;
         }
-        if (Array.isArray(remoteStudents) && remoteStudents.length > 0) {
-          this.data.students = this.mergeById(this.data.students || [], remoteStudents);
+        if (Array.isArray(remoteStudents)) {
+          const prevStudentMap = new Map<string, any>();
+          for (const s of this.data.students || []) {
+            if (s?.id) prevStudentMap.set(String(s.id), s);
+          }
+          const snapStudents = (snapshotRes?.payload as any)?.students;
+          if (Array.isArray(snapStudents)) {
+            for (const s of snapStudents) {
+              if (s?.id && !prevStudentMap.has(String(s.id))) prevStudentMap.set(String(s.id), s);
+            }
+          }
+          this.data.students = remoteStudents.map((rs: any) => {
+            const existing = prevStudentMap.get(String(rs.id));
+            return existing ? { ...existing, ...rs } : rs;
+          });
           changed = true;
         }
         if (Array.isArray(remoteResumes) && remoteResumes.length > 0) {
@@ -1182,8 +862,21 @@ class DeplorixDatabase {
           this.data.portfolios = this.mergeById(this.data.portfolios || [], remotePortfolios);
           changed = true;
         }
-        if (Array.isArray(remoteLeads) && remoteLeads.length > 0) {
-          this.data.leads = this.mergeById(this.data.leads || [], remoteLeads);
+        if (Array.isArray(remoteLeads)) {
+          const prevLeadMap = new Map<string, any>();
+          for (const l of this.data.leads || []) {
+            if (l?.id) prevLeadMap.set(String(l.id), l);
+          }
+          const snapLeads = (snapshotRes?.payload as any)?.leads;
+          if (Array.isArray(snapLeads)) {
+            for (const l of snapLeads) {
+              if (l?.id && !prevLeadMap.has(String(l.id))) prevLeadMap.set(String(l.id), l);
+            }
+          }
+          this.data.leads = remoteLeads.map((rl: any) => {
+            const existing = prevLeadMap.get(String(rl.id));
+            return existing ? { ...existing, ...rl } : rl;
+          });
           changed = true;
         }
         if (Array.isArray(remoteInvoices) && remoteInvoices.length > 0) {
@@ -1200,9 +893,6 @@ class DeplorixDatabase {
         }
 
         const hasActualDiff = changed && JSON.stringify(this.data) !== beforeSnapshot;
-        if (hasActualDiff) {
-          this.saveImmediate(this.data);
-        }
         this.lastHydratedAt = Date.now();
         return hasActualDiff;
       } catch {
@@ -1484,6 +1174,66 @@ class DeplorixDatabase {
         fee: 3800,
         thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
         created_at: '2026-01-25T00:00:00Z',
+      },
+      {
+        id: 'crs_07',
+        title: 'Cloud Computing & Databases',
+        slug: 'cloud-computing-databases',
+        description: 'AWS cloud architecture, Docker containerization, CI/CD automation pipelines, PostgreSQL/MySQL tuning, and distributed NoSQL databases.',
+        duration: '90 Days',
+        level: 'Starter / Advanced',
+        status: 'PUBLISHED',
+        modules_count: 3,
+        lessons_count: 6,
+        total_enrolled: 0,
+        fee: 4500,
+        thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
+        created_at: '2026-02-01T00:00:00Z',
+      },
+      {
+        id: 'crs_08',
+        title: 'Data Analytics',
+        slug: 'data-analytics',
+        description: 'Advanced Excel modeling, SQL analytics, Power BI dashboards, Tableau storytelling, KPI design, and executive business insights.',
+        duration: '90 Days',
+        level: 'Starter / Advanced',
+        status: 'PUBLISHED',
+        modules_count: 3,
+        lessons_count: 6,
+        total_enrolled: 0,
+        fee: 4000,
+        thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
+        created_at: '2026-02-05T00:00:00Z',
+      },
+      {
+        id: 'crs_09',
+        title: 'Embedded Systems & IoT Development',
+        slug: 'embedded-systems-iot',
+        description: 'Arduino, ESP32, Raspberry Pi, sensor interfacing, MQTT/HTTP IoT cloud telemetry, and Smart Home automation capstone.',
+        duration: '90 Days',
+        level: 'Starter / Advanced',
+        status: 'PUBLISHED',
+        modules_count: 3,
+        lessons_count: 6,
+        total_enrolled: 0,
+        fee: 4500,
+        thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
+        created_at: '2026-02-10T00:00:00Z',
+      },
+      {
+        id: 'crs_10',
+        title: 'Artificial Intelligence & Machine Learning',
+        slug: 'artificial-intelligence-machine-learning',
+        description: 'Python, NumPy, Pandas, supervised & deep ML models, feature engineering, model deployment, and Sensor Fault Detection capstone.',
+        duration: '90 Days',
+        level: 'Starter / Advanced',
+        status: 'PUBLISHED',
+        modules_count: 3,
+        lessons_count: 6,
+        total_enrolled: 0,
+        fee: 4800,
+        thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
+        created_at: '2026-02-15T00:00:00Z',
       }
     ];
 
@@ -1684,6 +1434,142 @@ class DeplorixDatabase {
         quiz_id: 'quiz_ux_03',
         has_career_checklist: true,
         lessons_count: 3,
+      },
+      // Modules for crs_07 (Cloud Computing & Databases)
+      {
+        id: 'mod_cloud_01',
+        course_id: 'crs_07',
+        order: 1,
+        title: 'AWS Cloud Core, IAM, VPC & Compute Services',
+        description: 'AWS IAM least-privilege policies, VPC networking, EC2, S3, and serverless deployment fundamentals.',
+        objectives: ['Architect secure VPC subnets and IAM roles', 'Deploy and scale workloads on AWS EC2 & S3'],
+        quiz_id: 'quiz_cloud_01',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_cloud_02',
+        course_id: 'crs_07',
+        order: 2,
+        title: 'Docker Containers & Automated CI/CD Pipelines',
+        description: 'Multi-stage Dockerfiles, Docker Compose, GitHub Actions CI/CD, and zero-downtime cloud rollouts.',
+        objectives: ['Containerize full-stack services with multi-stage Docker builds', 'Automate build, test, and deployment pipelines'],
+        quiz_id: 'quiz_cloud_02',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_cloud_03',
+        course_id: 'crs_07',
+        order: 3,
+        title: 'Relational SQL & Distributed NoSQL Architecture',
+        description: 'PostgreSQL indexing, ACID transactions, query optimization, Redis caching, and MongoDB/DynamoDB data modeling.',
+        objectives: ['Optimize slow SQL queries using EXPLAIN ANALYZE', 'Design scalable NoSQL partition keys and caching layers'],
+        quiz_id: 'quiz_cloud_03',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      // Modules for crs_08 (Data Analytics)
+      {
+        id: 'mod_da_01',
+        course_id: 'crs_08',
+        order: 1,
+        title: 'Excel Analytics & SQL Business Querying',
+        description: 'Pivot tables, XLOOKUP, statistical formulas, SQL joins, window functions, and cohort retention queries.',
+        objectives: ['Build automated Excel financial & operational models', 'Write analytical SQL window and CTE queries'],
+        quiz_id: 'quiz_da_01',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_da_02',
+        course_id: 'crs_08',
+        order: 2,
+        title: 'Power BI DAX Modeling & Interactive Dashboards',
+        description: 'Power Query ETL transformations, star-schema data modeling, DAX measures, and executive KPI reporting.',
+        objectives: ['Clean and transform multi-source datasets in Power Query', 'Author dynamic DAX time-intelligence measures'],
+        quiz_id: 'quiz_da_02',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_da_03',
+        course_id: 'crs_08',
+        order: 3,
+        title: 'Tableau Storytelling & Business Insights',
+        description: 'Tableau calculated fields, visual hierarchy, executive storytelling, and stakeholder decision decks.',
+        objectives: ['Design interactive Tableau dashboards with drill-down filters', 'Translate raw KPIs into executive recommendations'],
+        quiz_id: 'quiz_da_03',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      // Modules for crs_09 (Embedded Systems & IoT Development)
+      {
+        id: 'mod_iot_01',
+        course_id: 'crs_09',
+        order: 1,
+        title: 'Microcontroller Foundations: Arduino & ESP32',
+        description: 'Embedded C/C++, GPIO, PWM, ADC/DAC, UART/I2C/SPI protocols, and Wi-Fi telemetry on ESP32.',
+        objectives: ['Program Arduino & ESP32 digital/analog I/O interfaces', 'Debug serial communication protocols reliably'],
+        quiz_id: 'quiz_iot_01',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_iot_02',
+        course_id: 'crs_09',
+        order: 2,
+        title: 'Raspberry Pi Edge Computing & Sensor Fusion',
+        description: 'Linux GPIO control, temperature/motion/relay sensors, edge data filtering, and local event triggers.',
+        objectives: ['Interface multi-sensor arrays with Raspberry Pi', 'Implement resilient edge polling and debouncing'],
+        quiz_id: 'quiz_iot_02',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_iot_03',
+        course_id: 'crs_09',
+        order: 3,
+        title: 'IoT Cloud Telemetry & Smart Home Capstone',
+        description: 'MQTT brokers, REST webhooks, real-time cloud dashboards, and end-to-end Smart Home automation.',
+        objectives: ['Stream sensor telemetry securely over MQTT to IoT Cloud', 'Deliver a remotely controllable Smart Home system'],
+        quiz_id: 'quiz_iot_03',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      // Modules for crs_10 (Artificial Intelligence & Machine Learning)
+      {
+        id: 'mod_aiml_01',
+        course_id: 'crs_10',
+        order: 1,
+        title: 'Python Scientific Stack: NumPy & Pandas',
+        description: 'Vectorized NumPy operations, Pandas data wrangling, exploratory data analysis, and feature scaling.',
+        objectives: ['Manipulate high-dimensional tensors with NumPy', 'Clean and engineer features with Pandas pipelines'],
+        quiz_id: 'quiz_aiml_01',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_aiml_02',
+        course_id: 'crs_10',
+        order: 2,
+        title: 'Supervised & Unsupervised Machine Learning Models',
+        description: 'Regression, classification, ensemble trees (XGBoost/Random Forest), clustering, and cross-validation.',
+        objectives: ['Train and tune Scikit-Learn classification & regression models', 'Evaluate precision, recall, F1, and ROC-AUC metrics'],
+        quiz_id: 'quiz_aiml_02',
+        has_career_checklist: true,
+        lessons_count: 2,
+      },
+      {
+        id: 'mod_aiml_03',
+        course_id: 'crs_10',
+        order: 3,
+        title: 'Model Inference & Sensor Fault Detection Capstone',
+        description: 'Anomaly detection, neural baselines, FastAPI model serving, and real-time Sensor Fault Detection.',
+        objectives: ['Build an anomaly/fault detection ML pipeline', 'Deploy trained ML inference endpoints for production'],
+        quiz_id: 'quiz_aiml_03',
+        has_career_checklist: true,
+        lessons_count: 2,
       }
     ];
 
@@ -2019,6 +1905,262 @@ class DeplorixDatabase {
         duration: '55 mins',
         type: 'ASSIGNMENT',
         content: 'Conducting unmoderated usability tests on prototypes, generating developer handoff specs, and publishing a placement-ready Behance case study.',
+      },
+      // Lessons for crs_07 (Cloud Computing & Databases)
+      {
+        id: 'les_cloud_01_01',
+        module_id: 'mod_cloud_01',
+        course_id: 'crs_07',
+        order: 1,
+        title: 'AWS VPC Networking, IAM Least Privilege & EC2 Architecture',
+        duration: '50 mins',
+        type: 'VIDEO',
+        content: 'Designing isolated public/private VPC subnets, security groups, IAM roles, and highly available EC2 compute instances.',
+        video_url: 'https://www.youtube.com/embed/SOTamWNgDKc',
+      },
+      {
+        id: 'les_cloud_01_02',
+        module_id: 'mod_cloud_01',
+        course_id: 'crs_07',
+        order: 2,
+        title: 'S3 Object Storage, CloudFront CDN & Static Hosting Lab',
+        duration: '45 mins',
+        type: 'PRACTICAL',
+        content: 'Configuring versioned S3 buckets, lifecycle policies, bucket permissions, and global CloudFront distributions.',
+      },
+      {
+        id: 'les_cloud_02_01',
+        module_id: 'mod_cloud_02',
+        course_id: 'crs_07',
+        order: 1,
+        title: 'Docker Multi-Stage Builds, Volumes & Container Networking',
+        duration: '55 mins',
+        type: 'VIDEO',
+        content: 'Building lean production Docker images, composing multi-container stacks, and managing persistent volumes.',
+        video_url: 'https://www.youtube.com/embed/fqMOX6JJhGo',
+      },
+      {
+        id: 'les_cloud_02_02',
+        module_id: 'mod_cloud_02',
+        course_id: 'crs_07',
+        order: 2,
+        title: 'Automated CI/CD Pipelines with GitHub Actions',
+        duration: '50 mins',
+        type: 'PRACTICAL',
+        content: 'Writing declarative CI/CD workflows for automated linting, testing, container registry pushes, and cloud rollout.',
+      },
+      {
+        id: 'les_cloud_03_01',
+        module_id: 'mod_cloud_03',
+        course_id: 'crs_07',
+        order: 1,
+        title: 'PostgreSQL Indexing, Transactions & Query Plan Optimization',
+        duration: '55 mins',
+        type: 'VIDEO',
+        content: 'Analyzing B-Tree vs GIN indexes, connection pooling, ACID isolation levels, and EXPLAIN ANALYZE diagnostics.',
+        video_url: 'https://www.youtube.com/embed/qw--VYLpxG4',
+      },
+      {
+        id: 'les_cloud_03_02',
+        module_id: 'mod_cloud_03',
+        course_id: 'crs_07',
+        order: 2,
+        title: 'NoSQL Data Modeling (MongoDB / DynamoDB) & Redis Caching',
+        duration: '50 mins',
+        type: 'ASSIGNMENT',
+        content: 'Designing single-table NoSQL access patterns and implementing write-through/cache-aside strategies in Redis.',
+      },
+      // Lessons for crs_08 (Data Analytics)
+      {
+        id: 'les_da_01_01',
+        module_id: 'mod_da_01',
+        course_id: 'crs_08',
+        order: 1,
+        title: 'Advanced Excel: Pivot Tables, XLOOKUP & Dynamic Arrays',
+        duration: '45 mins',
+        type: 'VIDEO',
+        content: 'Automating multi-sheet business reports using XLOOKUP, SUMIFS, Pivot Tables, and dynamic array formulas.',
+        video_url: 'https://www.youtube.com/embed/Vl0H-qTclOg',
+      },
+      {
+        id: 'les_da_01_02',
+        module_id: 'mod_da_01',
+        course_id: 'crs_08',
+        order: 2,
+        title: 'SQL Analytics: CTEs, Window Functions & Cohort Retention',
+        duration: '55 mins',
+        type: 'PRACTICAL',
+        content: 'Writing RANK(), DENSE_RANK(), LAG/LEAD, and rolling 7-day revenue metrics in SQL.',
+      },
+      {
+        id: 'les_da_02_01',
+        module_id: 'mod_da_02',
+        course_id: 'crs_08',
+        order: 1,
+        title: 'Power BI: Power Query ETL & Star-Schema Data Modeling',
+        duration: '50 mins',
+        type: 'VIDEO',
+        content: 'Building clean fact-and-dimension star schemas and automated Power Query transformation steps.',
+        video_url: 'https://www.youtube.com/embed/AGrl-H87pRU',
+      },
+      {
+        id: 'les_da_02_02',
+        module_id: 'mod_da_02',
+        course_id: 'crs_08',
+        order: 2,
+        title: 'DAX Measures & Executive KPI Dashboard Lab',
+        duration: '50 mins',
+        type: 'PRACTICAL',
+        content: 'Authoring CALCULATE, SAMEPERIODLASTYEAR, and interactive drill-through KPI visuals in Power BI.',
+      },
+      {
+        id: 'les_da_03_01',
+        module_id: 'mod_da_03',
+        course_id: 'crs_08',
+        order: 1,
+        title: 'Tableau Visual Analytics & Interactive Storyboards',
+        duration: '50 mins',
+        type: 'VIDEO',
+        content: 'Designing calculated fields, LOD expressions, heatmaps, and executive decision dashboards in Tableau.',
+        video_url: 'https://www.youtube.com/embed/aHaOIvR00So',
+      },
+      {
+        id: 'les_da_03_02',
+        module_id: 'mod_da_03',
+        course_id: 'crs_08',
+        order: 2,
+        title: 'Business Insights Case Study & Stakeholder Presentation',
+        duration: '45 mins',
+        type: 'ASSIGNMENT',
+        content: 'Synthesizing churn, funnel, and revenue trends into an actionable executive insights deck.',
+      },
+      // Lessons for crs_09 (Embedded Systems & IoT Development)
+      {
+        id: 'les_iot_01_01',
+        module_id: 'mod_iot_01',
+        course_id: 'crs_09',
+        order: 1,
+        title: 'Embedded C/C++ & Arduino / ESP32 Architecture',
+        duration: '50 mins',
+        type: 'VIDEO',
+        content: 'Understanding microcontroller pinouts, interrupts, PWM motor/LED control, and ADC sensor sampling on ESP32.',
+        video_url: 'https://www.youtube.com/embed/nL34zDTPkcs',
+      },
+      {
+        id: 'les_iot_01_02',
+        module_id: 'mod_iot_01',
+        course_id: 'crs_09',
+        order: 2,
+        title: 'Serial Protocols: UART, I2C, SPI & Wi-Fi Telemetry Lab',
+        duration: '50 mins',
+        type: 'PRACTICAL',
+        content: 'Connecting OLED displays and digital sensors via I2C/SPI and transmitting JSON payloads over ESP32 Wi-Fi.',
+      },
+      {
+        id: 'les_iot_02_01',
+        module_id: 'mod_iot_02',
+        course_id: 'crs_09',
+        order: 1,
+        title: 'Raspberry Pi Edge Gateway & Multi-Sensor Integration',
+        duration: '55 mins',
+        type: 'VIDEO',
+        content: 'Configuring Raspberry Pi OS, Python GPIO pipelines, DHT/ultrasonic/PIR sensors, and relay actuation.',
+        video_url: 'https://www.youtube.com/embed/eZ74x6dVYes',
+      },
+      {
+        id: 'les_iot_02_02',
+        module_id: 'mod_iot_02',
+        course_id: 'crs_09',
+        order: 2,
+        title: 'Edge Filtering, Watchdogs & Fail-Safe Actuation',
+        duration: '45 mins',
+        type: 'PRACTICAL',
+        content: 'Implementing moving-average noise filtering and hardware watchdog recovery for continuous IoT uptime.',
+      },
+      {
+        id: 'les_iot_03_01',
+        module_id: 'mod_iot_03',
+        course_id: 'crs_09',
+        order: 1,
+        title: 'MQTT Brokers, TLS Security & IoT Cloud Dashboards',
+        duration: '50 mins',
+        type: 'VIDEO',
+        content: 'Designing MQTT pub/sub topic hierarchies, QoS levels, and real-time telemetry visualization in the cloud.',
+        video_url: 'https://www.youtube.com/embed/EIxdz-2rhug',
+      },
+      {
+        id: 'les_iot_03_02',
+        module_id: 'mod_iot_03',
+        course_id: 'crs_09',
+        order: 2,
+        title: 'Smart Home IoT Automation Capstone Build',
+        duration: '60 mins',
+        type: 'ASSIGNMENT',
+        content: 'Integrating environmental sensors, relay controls, and cloud alerts into a complete Smart Home project.',
+      },
+      // Lessons for crs_10 (Artificial Intelligence & Machine Learning)
+      {
+        id: 'les_aiml_01_01',
+        module_id: 'mod_aiml_01',
+        course_id: 'crs_10',
+        order: 1,
+        title: 'Vectorized Computing with NumPy & Pandas Pipelines',
+        duration: '50 mins',
+        type: 'VIDEO',
+        content: 'Broadcasting, matrix operations, missing-value imputation, and feature encoding for ML datasets.',
+        video_url: 'https://www.youtube.com/embed/QUT1VHiLmmI',
+      },
+      {
+        id: 'les_aiml_01_02',
+        module_id: 'mod_aiml_01',
+        course_id: 'crs_10',
+        order: 2,
+        title: 'Exploratory Data Analysis & Feature Engineering Lab',
+        duration: '50 mins',
+        type: 'PRACTICAL',
+        content: 'Correlation diagnostics, outlier treatment, and train/validation/test split hygiene without data leakage.',
+      },
+      {
+        id: 'les_aiml_02_01',
+        module_id: 'mod_aiml_02',
+        course_id: 'crs_10',
+        order: 1,
+        title: 'Supervised Learning: Linear, Tree Ensembles & XGBoost',
+        duration: '55 mins',
+        type: 'VIDEO',
+        content: 'Bias-variance trade-off, regularization, Random Forests, gradient boosting, and hyperparameter tuning.',
+        video_url: 'https://www.youtube.com/embed/7eh4d6sabA0',
+      },
+      {
+        id: 'les_aiml_02_02',
+        module_id: 'mod_aiml_02',
+        course_id: 'crs_10',
+        order: 2,
+        title: 'Model Evaluation: Confusion Matrices, ROC-AUC & Cross-Validation',
+        duration: '50 mins',
+        type: 'PRACTICAL',
+        content: 'Evaluating imbalanced classification datasets with stratified K-fold CV and precision-recall curves.',
+      },
+      {
+        id: 'les_aiml_03_01',
+        module_id: 'mod_aiml_03',
+        course_id: 'crs_10',
+        order: 1,
+        title: 'Anomaly Detection & FastAPI ML Model Serving',
+        duration: '55 mins',
+        type: 'VIDEO',
+        content: 'Building Isolation Forest / neural anomaly detectors and packaging serialized pipelines behind FastAPI.',
+        video_url: 'https://www.youtube.com/embed/aircAruvnKk',
+      },
+      {
+        id: 'les_aiml_03_02',
+        module_id: 'mod_aiml_03',
+        course_id: 'crs_10',
+        order: 2,
+        title: 'Sensor Fault Detection Capstone Project',
+        duration: '60 mins',
+        type: 'ASSIGNMENT',
+        content: 'Training and validating an end-to-end Sensor Fault Detection model with reproducible evaluation metrics.',
       }
     ];
 
@@ -2483,6 +2625,251 @@ class DeplorixDatabase {
             explanation: 'Leading participants invalidates usability findings by masking genuine discoverability issues.'
           }
         ]
+      },
+      // Quizzes for crs_07 (Cloud Computing & Databases)
+      {
+        id: 'quiz_cloud_01',
+        module_id: 'mod_cloud_01',
+        course_id: 'crs_07',
+        title: 'AWS Cloud & VPC Networking Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_cloud_1_1',
+            type: 'MCQ',
+            question: 'Which AWS security principle grants an IAM role only the exact permissions required to perform its task?',
+            options: ['Public Read Access', 'Principle of Least Privilege', 'Root Account Sharing', 'Wildcard Policy Inheritance'],
+            correctAnswers: [1],
+            explanation: 'Least privilege minimizes blast radius by restricting IAM roles to required actions and resources only.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_cloud_02',
+        module_id: 'mod_cloud_02',
+        course_id: 'crs_07',
+        title: 'Docker & CI/CD Pipelines Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_cloud_2_1',
+            type: 'MCQ',
+            question: 'Why are multi-stage Dockerfiles recommended for production microservices?',
+            options: [
+              'They require root SSH access in production',
+              'They strip build tools and compile artifacts into smaller, safer runtime images',
+              'They disable container caching completely',
+              'They bypass image digest verification'
+            ],
+            correctAnswers: [1],
+            explanation: 'Multi-stage builds keep compilers/devDependencies out of the final runtime image, shrinking size and attack surface.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_cloud_03',
+        module_id: 'mod_cloud_03',
+        course_id: 'crs_07',
+        title: 'SQL & NoSQL Databases Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_cloud_3_1',
+            type: 'MCQ',
+            question: 'Which command inspects the actual execution steps and index usage of a PostgreSQL query?',
+            options: ['SHOW TABLES', 'EXPLAIN ANALYZE', 'TRUNCATE PLAN', 'VACUUM FULL'],
+            correctAnswers: [1],
+            explanation: 'EXPLAIN ANALYZE runs the query and prints real node timings, sequential vs index scans, and row estimates.'
+          }
+        ]
+      },
+      // Quizzes for crs_08 (Data Analytics)
+      {
+        id: 'quiz_da_01',
+        module_id: 'mod_da_01',
+        course_id: 'crs_08',
+        title: 'Excel & SQL Analytics Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_da_1_1',
+            type: 'MCQ',
+            question: 'Which SQL clause defines the partitioning and ordering scope for a window function like ROW_NUMBER()?',
+            options: ['GROUP BY', 'OVER (...)', 'HAVING', 'UNION ALL'],
+            correctAnswers: [1],
+            explanation: 'Window functions compute values across rows defined by the OVER (PARTITION BY ... ORDER BY ...) clause.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_da_02',
+        module_id: 'mod_da_02',
+        course_id: 'crs_08',
+        title: 'Power BI & DAX Modeling Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_da_2_1',
+            type: 'MCQ',
+            question: 'What is the recommended analytical schema structure in Power BI for fast DAX calculations?',
+            options: ['Single flat unnormalized CSV', 'Star schema with central fact tables and surrounding dimension tables', 'Circular many-to-many joins', 'Deeply nested snowflake JSON'],
+            correctAnswers: [1],
+            explanation: 'A star schema simplifies filter propagation and makes DAX measures accurate and performant.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_da_03',
+        module_id: 'mod_da_03',
+        course_id: 'crs_08',
+        title: 'Tableau & Business Insights Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_da_3_1',
+            type: 'MCQ',
+            question: 'In Tableau, what do Level of Detail (LOD) expressions such as FIXED allow you to do?',
+            options: [
+              'Export raw CSV logs only',
+              'Compute aggregations at a granularity independent of the dimensions in the view',
+              'Disable dashboard filters',
+              'Encrypt SQL database passwords'
+            ],
+            correctAnswers: [1],
+            explanation: 'FIXED/INCLUDE/EXCLUDE LOD expressions control aggregation granularity regardless of sheet layout.'
+          }
+        ]
+      },
+      // Quizzes for crs_09 (Embedded Systems & IoT Development)
+      {
+        id: 'quiz_iot_01',
+        module_id: 'mod_iot_01',
+        course_id: 'crs_09',
+        title: 'Arduino & ESP32 Embedded Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_iot_1_1',
+            type: 'MCQ',
+            question: 'Which two-wire synchronous serial protocol uses SDA and SCL lines to connect multiple sensors?',
+            options: ['UART', 'I2C', 'PWM', 'Ethernet'],
+            correctAnswers: [1],
+            explanation: 'I2C uses a shared SDA (data) and SCL (clock) bus with 7-bit/10-bit device addressing.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_iot_02',
+        module_id: 'mod_iot_02',
+        course_id: 'crs_09',
+        title: 'Raspberry Pi & Sensors Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_iot_2_1',
+            type: 'MCQ',
+            question: 'Why should mechanical switch or sensor inputs be debounced in embedded firmware?',
+            options: [
+              'To increase Wi-Fi transmit power',
+              'To filter out rapid contact bounce transitions and prevent false multiple triggers',
+              'To convert AC voltage to DC',
+              'To disable GPIO interrupts'
+            ],
+            correctAnswers: [1],
+            explanation: 'Debouncing ignores transient electrical chatter so one physical press produces one clean state change.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_iot_03',
+        module_id: 'mod_iot_03',
+        course_id: 'crs_09',
+        title: 'IoT Cloud & MQTT Telemetry Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_iot_3_1',
+            type: 'MCQ',
+            question: 'Which MQTT QoS level guarantees that a telemetry message is delivered exactly once?',
+            options: ['QoS 0', 'QoS 1', 'QoS 2', 'QoS -1'],
+            correctAnswers: [2],
+            explanation: 'MQTT QoS 2 performs a four-step handshake to guarantee exactly-once delivery.'
+          }
+        ]
+      },
+      // Quizzes for crs_10 (Artificial Intelligence & Machine Learning)
+      {
+        id: 'quiz_aiml_01',
+        module_id: 'mod_aiml_01',
+        course_id: 'crs_10',
+        title: 'NumPy & Pandas Foundations Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_aiml_1_1',
+            type: 'MCQ',
+            question: 'Why must feature scalers (like StandardScaler) be fit only on the training split?',
+            options: [
+              'To make Pandas run slower',
+              'To prevent validation/test distribution statistics from leaking into training',
+              'Because test sets cannot contain numeric values',
+              'To double the dataset row count'
+            ],
+            correctAnswers: [1],
+            explanation: 'Fitting scalers on the full dataset causes data leakage and overly optimistic evaluation scores.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_aiml_02',
+        module_id: 'mod_aiml_02',
+        course_id: 'crs_10',
+        title: 'ML Models & Evaluation Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_aiml_2_1',
+            type: 'MCQ',
+            question: 'Which metric is most informative when evaluating rare fault detection in a heavily imbalanced dataset?',
+            options: ['Raw Accuracy alone', 'Precision-Recall / F1-Score', 'Training Loss epoch 1', 'Alphabetical feature count'],
+            correctAnswers: [1],
+            explanation: 'Precision, Recall, and F1 reflect minority-class fault detection performance without being masked by majority-class accuracy.'
+          }
+        ]
+      },
+      {
+        id: 'quiz_aiml_03',
+        module_id: 'mod_aiml_03',
+        course_id: 'crs_10',
+        title: 'Anomaly Detection & ML Deployment Quiz',
+        passing_score: 70,
+        time_limit_minutes: 15,
+        questions: [
+          {
+            id: 'q_aiml_3_1',
+            type: 'MCQ',
+            question: 'What is the main advantage of bundling preprocessing and the estimator inside a scikit-learn Pipeline before serving?',
+            options: [
+              'It removes the need for evaluation metrics',
+              'It guarantees identical transformations during training and production inference',
+              'It automatically provisions AWS EC2 GPUs',
+              'It converts supervised models into SQL views'
+            ],
+            correctAnswers: [1],
+            explanation: 'Pipelines prevent training-serving skew by encapsulating scaling, encoding, and prediction in one artifact.'
+          }
+        ]
       }
     ];
 
@@ -2767,6 +3154,82 @@ class DeplorixDatabase {
         technology: ['Figma', 'Auto-Layout 5.0', 'Design Tokens', 'WCAG AA', 'Usability Testing'],
         deadline: '2026-05-30',
         is_unlocked: true,
+      },
+      {
+        id: 'proj_cloud_01',
+        course_id: 'crs_07',
+        title: 'Project 01: Multi-Tier AWS, Docker & PostgreSQL/Redis Production Stack',
+        description: 'Containerize an API + worker stack, automate CI/CD, and deploy with AWS VPC isolation, PostgreSQL indexing, and Redis caching.',
+        introduction: 'Design and deploy a production-ready cloud infrastructure combining containerized services, automated CI/CD, and resilient SQL/NoSQL data stores.',
+        objectives: ['Build multi-stage Docker & Compose services', 'Configure GitHub Actions CI/CD', 'Benchmark SQL indexes & Redis caching'],
+        tasks: ['Write production Dockerfiles', 'Configure CI/CD workflow', 'Document VPC, PostgreSQL & Redis architecture'],
+        requirements: ['GitHub repository with Dockerfile & CI workflow', 'Database schema & index tuning notes'],
+        deliverables: ['GitHub repository URL', 'Architecture & benchmark summary'],
+        rubric: [
+          { criteria: 'Cloud & Container Architecture', weight: '40%' },
+          { criteria: 'CI/CD Automation', weight: '30%' },
+          { criteria: 'SQL & NoSQL Performance', weight: '30%' }
+        ],
+        technology: ['AWS', 'Docker', 'CI/CD', 'PostgreSQL', 'Redis'],
+        deadline: '2026-06-30',
+        is_unlocked: true,
+      },
+      {
+        id: 'proj_da_01',
+        course_id: 'crs_08',
+        title: 'Project 01: Executive Revenue & Cohort Retention BI Suite',
+        description: 'Clean raw transactional data in SQL/Power Query and deliver interactive Power BI & Tableau executive dashboards.',
+        introduction: 'Build an end-to-end analytics pipeline transforming raw sales and retention logs into executive KPI scorecards.',
+        objectives: ['Perform cohort & churn analysis in SQL', 'Build star-schema DAX models in Power BI', 'Publish interactive Tableau insights'],
+        tasks: ['Write SQL cohort queries', 'Model star schema in Power BI', 'Create Tableau business insights deck'],
+        requirements: ['SQL analysis scripts', 'Power BI / Tableau dashboard screenshots or public link'],
+        deliverables: ['SQL scripts & BI workbook link', 'Executive insights PDF summary'],
+        rubric: [
+          { criteria: 'SQL & Data Cleaning Rigor', weight: '35%' },
+          { criteria: 'DAX & BI Modeling', weight: '35%' },
+          { criteria: 'Business Storytelling', weight: '30%' }
+        ],
+        technology: ['Excel', 'SQL', 'Power BI', 'Tableau'],
+        deadline: '2026-06-30',
+        is_unlocked: true,
+      },
+      {
+        id: 'proj_iot_01',
+        course_id: 'crs_09',
+        title: 'Project 01: Smart Home Telemetry & Cloud Automation System',
+        description: 'Connect ESP32/Raspberry Pi environmental sensors over MQTT to a real-time IoT cloud dashboard with remote relay control.',
+        introduction: 'Build a Smart Home automation prototype capturing live sensor telemetry and triggering automated & remote cloud actions.',
+        objectives: ['Acquire calibrated sensor readings on ESP32/Pi', 'Stream telemetry over MQTT', 'Implement remote relay automation'],
+        tasks: ['Write ESP32/Raspberry Pi firmware', 'Configure MQTT pub/sub topics', 'Document Smart Home wiring & cloud dashboard'],
+        requirements: ['Firmware source repository', 'Circuit diagram & live demo screenshots/video'],
+        deliverables: ['GitHub firmware repo URL', 'Hardware & MQTT architecture report'],
+        rubric: [
+          { criteria: 'Embedded Firmware & Sensor Accuracy', weight: '40%' },
+          { criteria: 'MQTT & IoT Cloud Telemetry', weight: '35%' },
+          { criteria: 'Documentation & Fail-Safe Design', weight: '25%' }
+        ],
+        technology: ['Arduino', 'ESP32', 'Raspberry Pi', 'MQTT', 'IoT Cloud'],
+        deadline: '2026-06-30',
+        is_unlocked: true,
+      },
+      {
+        id: 'proj_aiml_01',
+        course_id: 'crs_10',
+        title: 'Project 01: Predictive Sensor Fault Detection ML Pipeline',
+        description: 'Engineer time-series features in Pandas, train anomaly/classification models, and serve real-time fault predictions via FastAPI.',
+        introduction: 'Build an end-to-end AI/ML predictive maintenance pipeline capable of detecting sensor anomalies before hardware failure.',
+        objectives: ['Clean & engineer time-series sensor features', 'Compare ensemble ML & anomaly models', 'Serve predictions via FastAPI'],
+        tasks: ['Run EDA & feature engineering notebook', 'Evaluate F1/ROC-AUC across models', 'Expose /predict endpoint in FastAPI'],
+        requirements: ['Reproducible Jupyter notebook + Python package', 'Model evaluation metrics report'],
+        deliverables: ['GitHub ML repository URL', 'Model validation & API test summary'],
+        rubric: [
+          { criteria: 'Feature Engineering & Leakage Hygiene', weight: '35%' },
+          { criteria: 'Model Performance & Validation', weight: '35%' },
+          { criteria: 'Inference API Readiness', weight: '30%' }
+        ],
+        technology: ['Python', 'NumPy', 'Pandas', 'Scikit-Learn', 'FastAPI'],
+        deadline: '2026-06-30',
+        is_unlocked: true,
       }
     ];
 
@@ -2957,6 +3420,62 @@ class DeplorixDatabase {
           { criteria: 'WCAG AA Accessibility Compliance', weight: '30%' }
         ],
         deadline: '2026-05-15',
+        max_score: 100,
+      },
+      {
+        id: 'asg_cloud_01',
+        course_id: 'crs_07',
+        module_id: 'mod_cloud_02',
+        title: 'Assignment 01: Multi-Stage Docker Compose & Postgres/Redis Stack',
+        description: 'Containerize an API service with PostgreSQL and Redis healthchecks and automated CI build validation.',
+        introduction: 'Practice production container hygiene, non-root execution, and deterministic database migrations.',
+        tasks: ['Write multi-stage Dockerfile', 'Configure docker-compose healthchecks', 'Verify CI build workflow'],
+        requirements: ['Dockerfile & docker-compose.yml', 'CI workflow YAML'],
+        deliverables: ['GitHub repository link'],
+        rubric: [{ criteria: 'Container & Security Hygiene', weight: '50%' }, { criteria: 'CI/CD Reliability', weight: '50%' }],
+        deadline: '2026-06-15',
+        max_score: 100,
+      },
+      {
+        id: 'asg_da_01',
+        course_id: 'crs_08',
+        module_id: 'mod_da_02',
+        title: 'Assignment 01: SQL Cohort Query & Power BI KPI Scorecard',
+        description: 'Compute monthly cohort retention in SQL and build an interactive Power BI KPI dashboard.',
+        introduction: 'Connect SQL retention metrics directly into a clean star-schema BI scorecard.',
+        tasks: ['Write cohort retention SQL query', 'Build DAX YoY growth measures', 'Publish dashboard PDF/screenshots'],
+        requirements: ['SQL file', 'Power BI visuals summary'],
+        deliverables: ['SQL script & dashboard export'],
+        rubric: [{ criteria: 'SQL Accuracy', weight: '50%' }, { criteria: 'DAX & Visual Clarity', weight: '50%' }],
+        deadline: '2026-06-15',
+        max_score: 100,
+      },
+      {
+        id: 'asg_iot_01',
+        course_id: 'crs_09',
+        module_id: 'mod_iot_02',
+        title: 'Assignment 01: ESP32 Sensor Telemetry & MQTT Alerting',
+        description: 'Read environmental sensor data, filter noise, and publish JSON alerts over MQTT.',
+        introduction: 'Implement reliable embedded telemetry with non-blocking timers and reconnect logic.',
+        tasks: ['Implement moving-average filter', 'Publish MQTT JSON payload', 'Verify reconnect handling'],
+        requirements: ['Arduino/ESP32 sketch or Python script', 'Serial/MQTT output log'],
+        deliverables: ['GitHub firmware link'],
+        rubric: [{ criteria: 'Firmware Stability', weight: '50%' }, { criteria: 'Telemetry Structure', weight: '50%' }],
+        deadline: '2026-06-15',
+        max_score: 100,
+      },
+      {
+        id: 'asg_aiml_01',
+        course_id: 'crs_10',
+        module_id: 'mod_aiml_02',
+        title: 'Assignment 01: Imbalanced Sensor Fault Classification Pipeline',
+        description: 'Build a leak-free scikit-learn Pipeline comparing Logistic Regression, Random Forest, and XGBoost.',
+        introduction: 'Apply stratified cross-validation and precision-recall optimization to industrial sensor logs.',
+        tasks: ['Perform EDA & missing value handling', 'Fit scikit-learn Pipeline with StratifiedKFold', 'Report F1 & ROC-AUC'],
+        requirements: ['Python script or notebook', 'Evaluation summary'],
+        deliverables: ['GitHub notebook/script link'],
+        rubric: [{ criteria: 'Pipeline & Leakage Prevention', weight: '50%' }, { criteria: 'Metric Evaluation', weight: '50%' }],
+        deadline: '2026-06-15',
         max_score: 100,
       }
     ];
@@ -3190,6 +3709,86 @@ class DeplorixDatabase {
           'Review Auto-Layout 5.0 token system assignment',
           'Verify WCAG AA 4.5:1 text contrast guidelines'
         ],
+        duration_minutes: 90,
+        total_marks: 100,
+        passing_marks: 70,
+        status: 'ACTIVE',
+        due_date: '2026-08-25',
+      },
+      {
+        id: 'asm_cloud_01',
+        course_id: 'crs_07',
+        title: 'AWS Architecture, Docker & Database Optimization Exam',
+        description: 'Evaluates VPC/IAM design, container security, CI/CD pipelines, and SQL/NoSQL tuning.',
+        introduction: 'Comprehensive technical assessment covering cloud networking, containerization, and database performance.',
+        included_topics: ['AWS IAM & VPC Subnets', 'Multi-Stage Docker & GitHub Actions', 'PostgreSQL Indexing & Redis Caching'],
+        tasks: ['Design secure multi-AZ VPC layout', 'Optimize slow SQL query with indexes', 'Troubleshoot CI/CD container build'],
+        format_breakdown: [
+          { section: 'Part A: Cloud & Networking', marks: 35, details: 'IAM & VPC scenarios' },
+          { section: 'Part B: Containers & CI/CD', marks: 30, details: 'Docker & pipeline design' },
+          { section: 'Part C: SQL & NoSQL Tuning', marks: 35, details: 'Indexing & partition keys' }
+        ],
+        preparation_checklist: ['Review AWS IAM/VPC & Docker modules', 'Practice EXPLAIN ANALYZE diagnostics'],
+        duration_minutes: 90,
+        total_marks: 100,
+        passing_marks: 70,
+        status: 'ACTIVE',
+        due_date: '2026-08-25',
+      },
+      {
+        id: 'asm_da_01',
+        course_id: 'crs_08',
+        title: 'SQL Analytics, Power BI DAX & Tableau Assessment',
+        description: 'Evaluates window functions, star-schema modeling, DAX, and executive KPI storytelling.',
+        introduction: 'Validates practical business intelligence and SQL analytical querying skills.',
+        included_topics: ['Excel Dynamic Arrays', 'SQL Window Functions & CTEs', 'Power BI Star Schema & DAX', 'Tableau LOD Expressions'],
+        tasks: ['Write SQL rolling-average query', 'Fix broken DAX filter context', 'Choose right chart for KPI decision'],
+        format_breakdown: [
+          { section: 'Part A: SQL & Excel Analytics', marks: 40, details: 'Window functions & cohorts' },
+          { section: 'Part B: Power BI & DAX', marks: 35, details: 'Star schema & measures' },
+          { section: 'Part C: Tableau & Insights', marks: 25, details: 'LOD & visual design' }
+        ],
+        preparation_checklist: ['Review SQL CTE/window exercises', 'Practice DAX CALCULATE filter context'],
+        duration_minutes: 90,
+        total_marks: 100,
+        passing_marks: 70,
+        status: 'ACTIVE',
+        due_date: '2026-08-25',
+      },
+      {
+        id: 'asm_iot_01',
+        course_id: 'crs_09',
+        title: 'Embedded Protocols, Sensors & IoT Cloud Assessment',
+        description: 'Evaluates ESP32/Arduino hardware interfacing, I2C/SPI/UART, Raspberry Pi edge logic, and MQTT.',
+        introduction: 'Tests end-to-end embedded firmware and IoT cloud telemetry design.',
+        included_topics: ['Arduino/ESP32 GPIO & ADC', 'UART, I2C & SPI Buses', 'Raspberry Pi Edge Processing', 'MQTT QoS & Security'],
+        tasks: ['Diagnose I2C bus pull-up issue', 'Write non-blocking sensor loop', 'Design MQTT topic schema'],
+        format_breakdown: [
+          { section: 'Part A: Microcontrollers & Buses', marks: 40, details: 'ESP32 & I2C/SPI/UART' },
+          { section: 'Part B: Edge & Sensors', marks: 30, details: 'Debouncing & filtering' },
+          { section: 'Part C: IoT Cloud & MQTT', marks: 30, details: 'Broker QoS & telemetry' }
+        ],
+        preparation_checklist: ['Review ESP32 & Raspberry Pi labs', 'Verify MQTT QoS 0/1/2 differences'],
+        duration_minutes: 90,
+        total_marks: 100,
+        passing_marks: 70,
+        status: 'ACTIVE',
+        due_date: '2026-08-25',
+      },
+      {
+        id: 'asm_aiml_01',
+        course_id: 'crs_10',
+        title: 'AI/ML Pipelines, Evaluation & Fault Detection Assessment',
+        description: 'Evaluates NumPy/Pandas wrangling, ML algorithms, cross-validation, and model serving.',
+        introduction: 'Validates mathematical intuition and production ML engineering practices.',
+        included_topics: ['NumPy & Pandas Vectorization', 'Leak-Free Pipelines', 'Tree Ensembles & Regularization', 'Precision/Recall & Serving'],
+        tasks: ['Identify data leakage in preprocessing', 'Select metric for imbalanced faults', 'Diagnose overfitting vs underfitting'],
+        format_breakdown: [
+          { section: 'Part A: Data & Feature Hygiene', marks: 30, details: 'NumPy, Pandas & splits' },
+          { section: 'Part B: ML Algorithms & Tuning', marks: 40, details: 'Ensembles & validation' },
+          { section: 'Part C: Deployment & Anomaly Detection', marks: 30, details: 'Fault detection & FastAPI' }
+        ],
+        preparation_checklist: ['Review scikit-learn Pipeline assignment', 'Practice confusion matrix & ROC-AUC'],
         duration_minutes: 90,
         total_marks: 100,
         passing_marks: 70,

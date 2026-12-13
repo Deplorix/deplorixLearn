@@ -94,7 +94,7 @@ export const AttendanceRequestModal: React.FC<AttendanceRequestModalProps> = ({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium [color-scheme:light]"
             required
           />
         </div>
@@ -105,7 +105,7 @@ export const AttendanceRequestModal: React.FC<AttendanceRequestModalProps> = ({
             <select
               value={sessionType}
               onChange={(e) => setSessionType(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium"
             >
               <option value="Lecture Session">Lecture Session</option>
               <option value="Lab Practical">Lab Practical</option>
@@ -119,7 +119,7 @@ export const AttendanceRequestModal: React.FC<AttendanceRequestModalProps> = ({
             <select
               value={requestedStatus}
               onChange={(e) => setRequestedStatus(e.target.value as any)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-medium"
             >
               <option value="PRESENT">Mark as Present (Attended offline/lab)</option>
               <option value="EXCUSED">Mark as Excused Leave (Medical/College Exam)</option>
@@ -134,7 +134,7 @@ export const AttendanceRequestModal: React.FC<AttendanceRequestModalProps> = ({
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Explain why you could not check in during live roll-call (e.g. University practical exam, medical emergency, power outage)..."
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500"
             required
           />
         </div>
@@ -146,7 +146,7 @@ export const AttendanceRequestModal: React.FC<AttendanceRequestModalProps> = ({
             value={supportingDoc}
             onChange={(e) => setSupportingDoc(e.target.value)}
             placeholder="https://drive.google.com/... or medical cert / college timetable link"
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-mono"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-mono"
           />
         </div>
 

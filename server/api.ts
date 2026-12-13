@@ -54,6 +54,7 @@ import {
   checkSupabaseHealth,
   syncUserToSupabase,
   syncStudentToSupabase,
+  syncUserAndStudentToSupabase,
   syncCourseToSupabase,
   syncPaymentToSupabase,
   syncInvoiceToSupabase,
@@ -79,6 +80,8 @@ import {
 } from './supabase.ts';
 import { sendEmail, getEmailLogs, COMPANY_EMAIL, COMPANY_WHATSAPP_NUMBER } from './emailService.ts';
 import { leetCodeProblems } from './leetcodeData.ts';
+import { generateLinkedInImage, generateLinkedInPost } from './linkedinPostService.ts';
+import { createCertificateForStudent, ensureNinetyDayAttendanceCertificate } from './certificateService.ts';
 import { invoiceRateLimiter, backupRateLimiter } from './rateLimiter.ts';
 import {
   runLinkedInCronJob,
@@ -107,6 +110,7 @@ import {
   isWeekendYmd,
   countWeekdaysInclusive,
   addDaysToYmd,
+  MINIMUM_ATTENDANCE_SESSION_SECONDS,
 } from './attendanceSync.ts';
 import { buildSmartSchedulerForStudent } from './smartSchedulerService.ts';
 import {
@@ -666,13 +670,18 @@ apiRouter.post('/auth/login', async (req, res) => {
         }
       }
       if (studentProfile) {
-        const loginSync = syncStudentLoginAttendance(studentProfile, user, { markTodayPresent: true });
+        const loginSync = syncStudentLoginAttendance(studentProfile, user);
         if (loginSync.metrics.is_expired) {
           return res.status(403).json({
             error: 'Your 90-day course access (counted from your join date) has expired. Contact Super Administration to renew.',
             code: 'ACCESS_EXPIRED',
             expired_at: loginSync.metrics.valid_until,
           });
+        }
+        try {
+          await ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync);
+        } catch (error) {
+          console.error('Failed to issue 90-day attendance certificate after login:', error);
         }
       }
     }
@@ -714,8 +723,7 @@ apiRouter.post('/auth/login', async (req, res) => {
 
     // Safe asynchronous sync to Supabase
     try {
-      syncUserToSupabase(user).catch(() => {});
-      if (studentProfile) syncStudentToSupabase(studentProfile).catch(() => {});
+      syncUserAndStudentToSupabase(user, studentProfile).catch(() => {});
     } catch {}
 
     // 90-Day Automated Student Social & GitHub Acceleration Engine (Async Background Dispatch)
@@ -1272,8 +1280,7 @@ apiRouter.put('/profile', authMiddleware, async (req: AuthenticatedRequest, res:
 
   await Promise.allSettled([
     db.flushToSupabase(),
-    syncUserToSupabase(targetUser),
-    updatedStudent ? syncStudentToSupabase(updatedStudent) : Promise.resolve(false),
+    syncUserAndStudentToSupabase(targetUser, updatedStudent),
   ]);
 
   const freshToken = createSession(targetUser, updatedStudent || null);
@@ -1297,7 +1304,7 @@ apiRouter.put('/profile', authMiddleware, async (req: AuthenticatedRequest, res:
 // 3. DASHBOARDS (Role specific)
 // ==========================================
 
-apiRouter.get('/dashboard/:role', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.get('/dashboard/:role', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const requestedRole = (req.params.role || '').toUpperCase();
     const currentUser = req.user!;
@@ -1326,8 +1333,15 @@ apiRouter.get('/dashboard/:role', authMiddleware, (req: AuthenticatedRequest, re
         boundBio = ensureStudentBioPortfolio(student, currentUser);
       }
       const syncResult = student
-        ? syncStudentLoginAttendance(student, currentUser, { markTodayPresent: currentUser.role === 'STUDENT' })
+        ? syncStudentLoginAttendance(student, currentUser)
         : null;
+      if (student && syncResult && currentUser.role === 'STUDENT') {
+        try {
+          await ensureNinetyDayAttendanceCertificate(student, currentUser, syncResult);
+        } catch (error) {
+          console.error('Failed to issue 90-day attendance certificate from student dashboard:', error);
+        }
+      }
       const allCourses = db.get('courses') || [];
       const course = allCourses.find(c => c && c.id === student?.course_id) || null;
       const enrolledCourseIds = (student?.enrolled_course_ids && student.enrolled_course_ids.length > 0)
@@ -1597,7 +1611,7 @@ apiRouter.get('/dashboard/:role', authMiddleware, (req: AuthenticatedRequest, re
 
       const students = boundStudentsRaw.map(s => {
         const u = allUsers.find(userItem => userItem.id === s.user_id);
-        const syncInfo = syncStudentLoginAttendance(s, u, { markTodayPresent: false });
+        const syncInfo = syncStudentLoginAttendance(s, u);
         const c = allCourses.find(courseItem => courseItem.id === s.course_id);
         const b = assignedBatchesRaw.find(batchItem => batchItem.id === s.batch_id) ||
           (db.get('batches') || []).find(batchItem => batchItem.id === s.batch_id);
@@ -1787,7 +1801,7 @@ apiRouter.get('/students', authMiddleware, (req: AuthenticatedRequest, res: Resp
       });
     }
     const bioInfo = ensureStudentBioPortfolio(s, u);
-    const syncInfo = syncStudentLoginAttendance(s, u, { markTodayPresent: false });
+    const syncInfo = syncStudentLoginAttendance(s, u);
     const c = allCourses.find(courseItem => courseItem.id === s.course_id);
     const b = (db.get('batches') || []).find(batchItem => batchItem.id === s.batch_id) || allBatches.find(batchItem => batchItem.id === s.batch_id);
     const m = allMentors.find(mentorItem => mentorItem.user_id === s.mentor_id || mentorItem.id === s.mentor_id);
@@ -2002,7 +2016,7 @@ apiRouter.post('/students', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'),
     mentor_id: mentor_id || undefined,
   });
   const bioInfo = ensureStudentBioPortfolio(newStudent, newUser);
-  syncStudentLoginAttendance(newStudent, newUser, { markTodayPresent: false });
+  syncStudentLoginAttendance(newStudent, newUser);
   if (binding.mentor) {
     db.addNotification(
       binding.mentor.user_id,
@@ -2021,8 +2035,7 @@ apiRouter.post('/students', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'),
   // Await Supabase snapshot + table persistence + Supabase Auth before returning
   await Promise.allSettled([
     db.flushToSupabase(),
-    syncUserToSupabase(newUser),
-    syncStudentToSupabase(newStudent),
+    syncUserAndStudentToSupabase(newUser, newStudent),
     isSupabaseConfigured() && newUser.email
       ? Promise.race([
           ensureSupabaseAuthSession({
@@ -2229,7 +2242,6 @@ apiRouter.put('/students/:id', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN
     }
   }
   syncStudentLoginAttendance(student, user, {
-    markTodayPresent: false,
     resetPortalLogBeforeEnrollment: enrollmentChanged,
   });
 
@@ -2270,8 +2282,7 @@ apiRouter.put('/students/:id', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN
 
   await Promise.allSettled([
     db.flushToSupabase(),
-    user ? syncUserToSupabase(user) : Promise.resolve(false),
-    syncStudentToSupabase(student),
+    syncUserAndStudentToSupabase(user, student),
   ]);
 
   broadcastRealtimeEvent({
@@ -2924,7 +2935,7 @@ apiRouter.post('/admin/users', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN
       batch_id: batch_id || undefined,
     });
     ensureStudentBioPortfolio(createdStudent, newUser);
-    syncStudentLoginAttendance(createdStudent, newUser, { markTodayPresent: false });
+    syncStudentLoginAttendance(createdStudent, newUser);
   } else if (targetRole === 'MENTOR') {
     const newMentor: MentorProfile = {
       id: 'mnt_prof_' + Date.now().toString(36),
@@ -2966,8 +2977,7 @@ apiRouter.post('/admin/users', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN
   // Await Supabase snapshot + table sync + Supabase Auth
   await Promise.allSettled([
     db.flushToSupabase(),
-    syncUserToSupabase(newUser),
-    createdStudent ? syncStudentToSupabase(createdStudent) : Promise.resolve(false),
+    syncUserAndStudentToSupabase(newUser, createdStudent),
     isSupabaseConfigured() && newUser.email
       ? Promise.race([
           ensureSupabaseAuthSession({
@@ -3071,8 +3081,7 @@ apiRouter.put('/admin/users/:id', authMiddleware, requireRole('SUPER_ADMIN', 'AD
 
   await Promise.allSettled([
     db.flushToSupabase(),
-    syncUserToSupabase(user),
-    linkedStudent ? syncStudentToSupabase(linkedStudent) : Promise.resolve(false),
+    syncUserAndStudentToSupabase(user, linkedStudent),
     cleanUpdatedPw ? updateSupabaseAuthPassword(user.email, undefined, cleanUpdatedPw) : Promise.resolve(false),
   ]);
 
@@ -3442,6 +3451,49 @@ apiRouter.post('/modules/:id/lessons', authMiddleware, requireRole('SUPER_ADMIN'
   return res.json({ message: 'Lesson / Video added successfully.', lesson: newLesson });
 });
 
+apiRouter.put('/modules/:id/lessons/reorder', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'), (req: AuthenticatedRequest, res: Response) => {
+  const mod = db.get('modules').find(m => m.id === req.params.id);
+  if (!mod) return res.status(404).json({ error: 'Module not found.' });
+
+  const lessonIds = req.body?.lesson_ids;
+  if (!Array.isArray(lessonIds) || lessonIds.some(id => typeof id !== 'string')) {
+    return res.status(400).json({ error: 'lesson_ids must be an array of lesson IDs.' });
+  }
+
+  const moduleLessons = db.get('lessons').filter(lesson => lesson.module_id === mod.id);
+  const requestedIds = new Set(lessonIds);
+  if (
+    lessonIds.length !== moduleLessons.length ||
+    requestedIds.size !== lessonIds.length ||
+    moduleLessons.some(lesson => !requestedIds.has(lesson.id))
+  ) {
+    return res.status(400).json({ error: 'lesson_ids must include every lesson in the module exactly once.' });
+  }
+
+  const lessonsById = new Map<string, typeof moduleLessons[number]>();
+  moduleLessons.forEach(lesson => lessonsById.set(lesson.id, lesson));
+  const nowIso = new Date().toISOString();
+  lessonIds.forEach((lessonId: string, index: number) => {
+    const lesson = lessonsById.get(lessonId);
+    if (lesson) {
+      lesson.order = index + 1;
+      lesson.day_number = index + 1;
+      lesson.updated_at = nowIso;
+    }
+  });
+
+  db.save();
+  void db.flushToSupabase();
+  broadcastRealtimeEvent({
+    event: 'lessons_reordered',
+    entity: 'COURSE',
+    action: 'UPDATED',
+    data: { module_id: mod.id, lesson_ids: lessonIds },
+  });
+
+  return res.json({ message: 'Module lesson order updated.', lesson_ids: lessonIds });
+});
+
 // Update Lesson / Video
 apiRouter.put('/lessons/:id', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'), (req: AuthenticatedRequest, res: Response) => {
   const lesson = db.get('lessons').find(l => l.id === req.params.id);
@@ -3636,6 +3688,43 @@ apiRouter.post('/lessons/:id/view', authMiddleware, (req: AuthenticatedRequest, 
   });
 });
 
+function calculateStudentCourseProgress(student: StudentProfile): number {
+  const courseModules = db.get('modules').filter(module => module.course_id === student.course_id);
+  const moduleIds = new Set(courseModules.map(module => module.id));
+  const courseLessonIds = new Set(
+    db.get('lessons')
+      .filter(lesson => lesson.course_id === student.course_id || moduleIds.has(lesson.module_id))
+      .map(lesson => lesson.id)
+  );
+  if (courseLessonIds.size > 0) {
+    const completedLessons = new Set(student.completed_lesson_ids || []);
+    const completedCount = [...courseLessonIds].filter(id => completedLessons.has(id)).length;
+    return Math.min(100, Math.round((completedCount / courseLessonIds.size) * 100));
+  }
+
+  const courseAssignments = db.get('assignments').filter(assignment => assignment.course_id === student.course_id);
+  if (courseAssignments.length > 0) {
+    const assignmentIds = new Set(courseAssignments.map(assignment => assignment.id));
+    const reviewedIds = new Set(
+      db.get('assignmentSubmissions')
+        .filter(submission =>
+          submission.student_id === student.user_id &&
+          assignmentIds.has(submission.assignment_id) &&
+          submission.status === 'REVIEWED'
+        )
+        .map(submission => submission.assignment_id)
+    );
+    return Math.round((reviewedIds.size / courseAssignments.length) * 100);
+  }
+
+  const completedModules = courseModules.filter(module =>
+    (student.completed_module_ids || []).includes(module.id)
+  ).length;
+  return courseModules.length > 0
+    ? Math.round((completedModules / courseModules.length) * 100)
+    : 0;
+}
+
 // Complete a lesson
 apiRouter.post('/lessons/:id/complete', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
@@ -3705,12 +3794,7 @@ apiRouter.post('/lessons/:id/complete', authMiddleware, (req: AuthenticatedReque
     }
     student.longest_streak = Math.max(student.longest_streak || 0, student.streak || 0);
 
-    // Recalculate course progress accurately across course lessons
-    const totalLessons = db.get('lessons').filter(l => l.course_id === student.course_id).length || 1;
-    const completedInCourse = student.completed_lesson_ids.filter(id =>
-      db.get('lessons').some(l => l.id === id && l.course_id === student.course_id)
-    ).length;
-    student.course_progress = Math.min(100, Math.round((completedInCourse / totalLessons) * 100));
+    student.course_progress = calculateStudentCourseProgress(student);
 
     db.save();
     void db.flushToSupabase();
@@ -3819,9 +3903,18 @@ apiRouter.post('/quizzes/:id/attempt', authMiddleware, (req: AuthenticatedReques
     if (!student.completed_module_ids.includes(quiz.module_id)) {
       student.completed_module_ids.push(quiz.module_id);
     }
+    student.course_progress = calculateStudentCourseProgress(student);
   }
 
   db.save();
+  broadcastRealtimeEvent({
+    event: 'quiz_attempted',
+    entity: 'ACADEMIC',
+    action: 'UPDATED',
+    data: { user_id: user.id, quiz_id: quiz.id, module_id: quiz.module_id, passed },
+    target_user_id: user.id,
+    target_role: 'STUDENT',
+  });
 
   return res.json({
     message: passed ? 'Quiz passed successfully!' : 'Quiz not passed. Please review the material and try again.',
@@ -4015,8 +4108,14 @@ apiRouter.post('/assignments/:id/review', authMiddleware, requireRole('SUPER_ADM
   submission.reviewed_by = req.user!.name;
   submission.reviewed_at = new Date().toISOString();
 
+  const student = db.get('students').find(s => s.user_id === submission.student_id);
+  if (student) {
+    student.course_progress = calculateStudentCourseProgress(student);
+  }
+
   db.save();
   void db.flushToSupabase();
+  if (student) void syncStudentToSupabase(student);
 
   db.addNotification(
     submission.student_id,
@@ -5071,7 +5170,7 @@ apiRouter.post('/classes/:id/attendance', authMiddleware, requireRole('SUPER_ADM
     const student = db.get('students').find(s => s.user_id === rec.student_id || s.id === rec.student_id);
     if (student) {
       const stuUser = db.get('users').find(u => u.id === student.user_id);
-      syncStudentLoginAttendance(student, stuUser, { markTodayPresent: false });
+      syncStudentLoginAttendance(student, stuUser);
     }
   });
 
@@ -5086,7 +5185,7 @@ apiRouter.get('/attendance', authMiddleware, (req: AuthenticatedRequest, res: Re
   if (user.role === 'STUDENT') {
     const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
     if (student) {
-      syncStudentLoginAttendance(student, user, { markTodayPresent: true });
+      syncStudentLoginAttendance(student, user);
     }
     const attendance = db.get('attendanceRecords') || [];
     const classes = db.get('classes') || [];
@@ -5133,7 +5232,7 @@ apiRouter.get('/attendance/morning-checkin/status', authMiddleware, (req: Authen
   if (user.role === 'STUDENT') {
     const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
     if (student) {
-      const syncInfo = syncStudentLoginAttendance(student, user, { markTodayPresent: false });
+      const syncInfo = syncStudentLoginAttendance(student, user);
       studentCheckIn = {
         ...syncInfo.metrics,
         present_count: syncInfo.present_count,
@@ -5190,7 +5289,7 @@ apiRouter.get('/student/smart-scheduler', authMiddleware, (req: AuthenticatedReq
   }
 
   const targetUser = (db.get('users') || []).find((u) => u && u.id === student!.user_id) || user;
-  syncStudentLoginAttendance(student, targetUser, { markTodayPresent: user.role === 'STUDENT' });
+  syncStudentLoginAttendance(student, targetUser);
 
   const course = (db.get('courses') || []).find((c) => c && c.id === student!.course_id) || null;
   const rawModules = (db.get('modules') || []).filter((m) => m && m.course_id === student!.course_id);
@@ -5297,13 +5396,53 @@ apiRouter.post('/student/smart-scheduler/complete-task', authMiddleware, async (
 // Live Real-Time Attendance Sessions
 // ------------------------------------------
 
+const MAX_ATTENDANCE_HEARTBEAT_GAP_SECONDS = 90;
+
+function accrueAttendanceSessionTime(session: AttendanceSession, now = new Date()): number {
+  const lastHeartbeat = new Date(session.last_heartbeat || session.start_time).getTime();
+  const elapsedSeconds = Math.floor((now.getTime() - lastHeartbeat) / 1000);
+  if (elapsedSeconds > 0 && elapsedSeconds <= MAX_ATTENDANCE_HEARTBEAT_GAP_SECONDS) {
+    session.duration_seconds = Math.max(0, session.duration_seconds || 0) + elapsedSeconds;
+  }
+  session.last_heartbeat = now.toISOString();
+  return session.duration_seconds;
+}
+
+function getStudentAttendanceSecondsToday(studentId: string, today: string): number {
+  return (db.get('attendanceSessions') || []).reduce((total, session) => {
+    if (session.student_id !== studentId || toUtcYmd(session.session_date || session.start_time) !== today) {
+      return total;
+    }
+    return total + Math.max(0, session.duration_seconds || 0);
+  }, 0);
+}
+
+function isStudentPresentForDate(student: StudentProfile, date: string): boolean {
+  const studentDid = (student.deplorix_id || '').trim().toUpperCase();
+  return (db.get('attendanceRecords') || []).some((group) => {
+    if (toUtcYmd(group.date) !== date) return false;
+    return (group.records || []).some((record) =>
+      (record.student_id === student.user_id ||
+        record.student_id === student.id ||
+        (studentDid && (record.deplorix_id || '').trim().toUpperCase() === studentDid)) &&
+      ['PRESENT', 'LATE', 'EXCUSED'].includes(record.status)
+    );
+  });
+}
+
 apiRouter.post('/attendance/session/start', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const today = new Date().toISOString().split('T')[0];
   const sessions = db.get('attendanceSessions');
 
-  let active = sessions.find(s => s.student_id === user.id && s.is_active);
+  let active = sessions.find(s => s.student_id === user.id && s.is_active && s.session_date === today);
   if (!active) {
+    sessions
+      .filter((session) => session.student_id === user.id && session.is_active)
+      .forEach((session) => {
+        session.is_active = false;
+        session.end_time = new Date().toISOString();
+      });
     active = {
       id: 'att_sess_' + Date.now().toString(36),
       student_id: user.id,
@@ -5320,60 +5459,116 @@ apiRouter.post('/attendance/session/start', authMiddleware, (req: AuthenticatedR
   return res.json({ message: 'Attendance session active.', session: active });
 });
 
-apiRouter.post('/attendance/session/heartbeat', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/attendance/session/heartbeat', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const { elapsed_seconds } = req.body;
   const sessions = db.get('attendanceSessions');
   let active = sessions.find(s => s.student_id === user.id && s.is_active);
+  let attendanceRecorded = false;
+  let totalSecondsToday = getStudentAttendanceSecondsToday(user.id, new Date().toISOString().split('T')[0]);
 
   if (active) {
-    if (elapsed_seconds !== undefined && elapsed_seconds !== null) {
-      active.duration_seconds = Math.max(active.duration_seconds, Number(elapsed_seconds));
-    } else {
-      const elapsed = Math.round((Date.now() - new Date(active.start_time).getTime()) / 1000);
-      active.duration_seconds = Math.max(active.duration_seconds, elapsed);
-    }
-    active.last_heartbeat = new Date().toISOString();
+    const today = new Date().toISOString().split('T')[0];
+    accrueAttendanceSessionTime(active);
+    totalSecondsToday = getStudentAttendanceSecondsToday(user.id, today);
     db.save();
+
+    if (
+      active.session_date === today &&
+      !isWeekendYmd(today) &&
+      totalSecondsToday >= MINIMUM_ATTENDANCE_SESSION_SECONDS
+    ) {
+      const student = db.get('students').find((profile) => profile.user_id === user.id);
+      if (student && !isStudentPresentForDate(student, today)) {
+        const attendance = syncStudentLoginAttendance(student, user);
+        attendanceRecorded = isStudentPresentForDate(student, today);
+        if (attendanceRecorded) {
+          try {
+            await ensureNinetyDayAttendanceCertificate(student, user, attendance);
+          } catch (error) {
+            console.error('Failed to issue attendance certificate after session threshold:', error);
+          }
+          broadcastRealtimeEvent({
+            event: 'attendance_updated',
+            entity: 'ATTENDANCE',
+            action: 'UPDATED',
+            data: { student_id: user.id, date: today },
+          });
+        }
+      }
+    }
   }
 
-  return res.json({ active_duration: active ? active.duration_seconds : 0 });
+  return res.json({
+    active_duration: active ? active.duration_seconds : 0,
+    total_seconds_today: totalSecondsToday,
+    attendance_recorded: attendanceRecorded,
+  });
 });
 
-apiRouter.post('/attendance/session/stop', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/attendance/session/stop', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const sessions = db.get('attendanceSessions');
   const active = sessions.find(s => s.student_id === user.id && s.is_active);
+  let attendanceRecorded = false;
 
   if (active) {
+    const today = new Date().toISOString().split('T')[0];
+    accrueAttendanceSessionTime(active);
     active.is_active = false;
     active.end_time = new Date().toISOString();
-    const elapsed = Math.round((new Date(active.end_time).getTime() - new Date(active.start_time).getTime()) / 1000);
-    active.duration_seconds = Math.max(active.duration_seconds, elapsed);
+    const totalSecondsToday = getStudentAttendanceSecondsToday(user.id, today);
 
-    // If session was active, sync real portal login attendance cleanly
-    if (active.duration_seconds >= 60) {
+    if (
+      active.session_date === today &&
+      !isWeekendYmd(today) &&
+      totalSecondsToday >= MINIMUM_ATTENDANCE_SESSION_SECONDS
+    ) {
       const student = db.get('students').find(s => s.user_id === user.id);
-      if (student) {
-        syncStudentLoginAttendance(student, user, { markTodayPresent: true });
+      if (student && !isStudentPresentForDate(student, today)) {
+        const attendance = syncStudentLoginAttendance(student, user);
+        attendanceRecorded = isStudentPresentForDate(student, today);
+        if (attendanceRecorded) {
+          try {
+            await ensureNinetyDayAttendanceCertificate(student, user, attendance);
+          } catch (error) {
+            console.error('Failed to issue attendance certificate after session stop:', error);
+          }
+          broadcastRealtimeEvent({
+            event: 'attendance_updated',
+            entity: 'ATTENDANCE',
+            action: 'UPDATED',
+            data: { student_id: user.id, date: today },
+          });
+        }
       }
     }
     db.save();
   }
 
-  return res.json({ message: 'Attendance session cleanly recorded.' });
+  return res.json({ message: 'Attendance session cleanly recorded.', attendance_recorded: attendanceRecorded });
 });
 
 apiRouter.get('/attendance/session/active', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const sessions = db.get('attendanceSessions');
-  const active = sessions.find(s => s.student_id === user.id && s.is_active);
   const today = new Date().toISOString().split('T')[0];
+  const active = sessions.find(s => s.student_id === user.id && s.is_active && s.session_date === today);
+  const unconfirmedSeconds = active
+    ? Math.floor((Date.now() - new Date(active.last_heartbeat || active.start_time).getTime()) / 1000)
+    : 0;
+  const activeSeconds = active
+    ? active.duration_seconds + (
+        unconfirmedSeconds > 0 && unconfirmedSeconds <= MAX_ATTENDANCE_HEARTBEAT_GAP_SECONDS
+          ? unconfirmedSeconds
+          : 0
+      )
+    : 0;
   const todaySessions = sessions.filter(s => s.student_id === user.id && s.session_date === today);
-  const totalSecondsToday = todaySessions.reduce((acc, s) => acc + (s.duration_seconds || 0), 0);
+  const totalSecondsToday = todaySessions.reduce((acc, s) => acc + (s.duration_seconds || 0), 0) +
+    Math.max(0, activeSeconds - (active?.duration_seconds || 0));
 
   return res.json({
-    activeSession: active || null,
+    activeSession: active ? { ...active, duration_seconds: activeSeconds } : null,
     totalMinutesToday: Math.round(totalSecondsToday / 60)
   });
 });
@@ -5476,7 +5671,7 @@ apiRouter.post('/attendance/regularization/:id/review', authMiddleware, requireR
     const student = db.get('students').find(s => s.user_id === targetReq.student_id);
     if (student) {
       const stuUser = db.get('users').find(u => u.id === student.user_id);
-      syncStudentLoginAttendance(student, stuUser, { markTodayPresent: false });
+      syncStudentLoginAttendance(student, stuUser);
     }
   }
 
@@ -5885,11 +6080,7 @@ apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, (req: Au
       if (!Array.isArray(student.completed_lesson_ids)) student.completed_lesson_ids = [];
       if (!student.completed_lesson_ids.includes(targetMilestone.lesson_id)) {
         student.completed_lesson_ids.push(targetMilestone.lesson_id);
-        const totalLessons = db.get('lessons').filter(l => l.course_id === student.course_id).length || 1;
-        const completedInCourse = student.completed_lesson_ids.filter(id =>
-          db.get('lessons').some(l => l.id === id && l.course_id === student.course_id)
-        ).length;
-        student.course_progress = Math.min(100, Math.round((completedInCourse / totalLessons) * 100));
+        student.course_progress = calculateStudentCourseProgress(student);
       }
     }
   }
@@ -6036,37 +6227,84 @@ apiRouter.delete('/student/daily-goal/milestones/:milestoneId', authMiddleware, 
 apiRouter.get('/student/curriculum-progress', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
-  const courseId = student?.course_id || 'crs_02';
+  const courseId = student?.course_id || '';
   const course = (db.get('courses') || []).find(c => c.id === courseId);
-  const courseModules = (db.get('modules') || []).filter(m => m.course_id === courseId).sort((a, b) => a.order - b.order);
-  const courseAssignments = (db.get('assignments') || []).filter(a => a.course_id === courseId);
-  const submissions = (db.get('assignmentSubmissions') || []).filter(s => s.student_id === (student?.user_id || user.id));
-  const quizzes = (db.get('quizAttempts') || []).filter(q => q.student_id === (student?.user_id || user.id));
+  const courseModules = courseId
+    ? (db.get('modules') || []).filter(m => m.course_id === courseId).sort((a, b) => a.order - b.order)
+    : [];
+  const moduleIds = new Set(courseModules.map(module => module.id));
+  const courseLessons = courseId
+    ? (db.get('lessons') || []).filter(lesson => lesson.course_id === courseId || moduleIds.has(lesson.module_id))
+    : [];
+  const courseAssignments = courseId
+    ? (db.get('assignments') || []).filter(a => a.course_id === courseId)
+    : [];
+  const courseAssignmentIds = new Set(courseAssignments.map(assignment => assignment.id));
+  const submissions = (db.get('assignmentSubmissions') || []).filter(
+    submission => submission.student_id === (student?.user_id || user.id) && courseAssignmentIds.has(submission.assignment_id)
+  );
   const dailyGoals = (db.get('studentDailyGoals') || []).filter(g => g.student_id === (student?.user_id || user.id));
 
-  const totalCurriculumAssignments = courseAssignments.length || courseModules.length || 6;
+  const totalCurriculumAssignments = courseAssignments.length;
   const completedAssignmentIds = new Set(
-    submissions.filter(s => s.status === 'REVIEWED' || s.status === 'SUBMITTED').map(s => s.assignment_id)
+    submissions.filter(s => s.status === 'REVIEWED').map(s => s.assignment_id)
+  );
+  const underReviewAssignmentIds = new Set(
+    submissions.filter(s => s.status === 'UNDER_REVIEW' || s.status === 'SUBMITTED').map(s => s.assignment_id)
   );
   const currentCompletedAssignments = completedAssignmentIds.size;
-  const currentCurriculumProgress = student?.course_progress || 0;
+  const currentCurriculumProgress = student ? calculateStudentCourseProgress(student) : 0;
   const totalStudyMinutes = dailyGoals.reduce((sum, g: any) => sum + (g.completed_minutes ?? g.study_minutes ?? 0), 0);
-  const avgScore = submissions.length > 0
-    ? Math.round(submissions.reduce((sum, s) => sum + (s.score || 0), 0) / submissions.length)
-    : (quizzes.length > 0 ? Math.round(quizzes.reduce((sum, q) => sum + (q.percentage || 0), 0) / quizzes.length) : 0);
+  const reviewedSubmissions = submissions.filter(s => s.status === 'REVIEWED');
+  const avgScore = reviewedSubmissions.length > 0
+    ? Math.round(reviewedSubmissions.reduce((sum, s) => sum + (s.score || 0), 0) / reviewedSubmissions.length)
+    : 0;
+  const timedSubmissions = submissions
+    .map(submission => ({
+      submission,
+      assignment: courseAssignments.find(assignment => assignment.id === submission.assignment_id),
+    }))
+    .filter(({ submission, assignment }) => Boolean(assignment?.deadline && submission.submitted_at));
+  const onTimeSubmissionRate = timedSubmissions.length > 0
+    ? Math.round(
+        (timedSubmissions.filter(({ submission, assignment }) =>
+          new Date(submission.submitted_at).getTime() <= new Date(
+            /^\d{4}-\d{2}-\d{2}$/.test(assignment!.deadline)
+              ? `${assignment!.deadline}T23:59:59.999`
+              : assignment!.deadline
+          ).getTime()
+        ).length / timedSubmissions.length) * 100
+      )
+    : 0;
+  const enrollmentDate = student?.enrollment_date ? new Date(student.enrollment_date) : null;
+  const elapsedEnrollmentDays = enrollmentDate && !Number.isNaN(enrollmentDate.getTime())
+    ? Math.max(0, Math.floor((Date.now() - enrollmentDate.getTime()) / 86400000))
+    : 0;
+  const currentWeek = Math.min(12, Math.floor(elapsedEnrollmentDays / 7) + 1);
+  const completedLessonIds = new Set(student?.completed_lesson_ids || []);
 
-  // Clean 12-week trajectory starting at 0 for newly joined learners
+  // Curriculum progress is measured from completed lessons; assignment reviews are reported separately.
   const palette = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
   const moduleBreakdown = courseModules.map((mod, idx) => {
     const modAssignments = courseAssignments.filter(a => a.module_id === mod.id);
-    const modCompleted = modAssignments.filter(a => completedAssignmentIds.has(a.id)).length;
+    const modLessons = courseLessons.filter(lesson => lesson.module_id === mod.id);
+    const modCompletedAssignments = modAssignments.filter(a => completedAssignmentIds.has(a.id)).length;
+    const modCompletedLessons = modLessons.filter(lesson => completedLessonIds.has(lesson.id)).length;
     const isMastered = (student?.completed_module_ids || []).includes(mod.id);
-    const progress = isMastered ? 100 : (modAssignments.length > 0 ? Math.round((modCompleted / modAssignments.length) * 100) : 0);
+    const progress = isMastered
+      ? 100
+      : modLessons.length > 0
+      ? Math.round((modCompletedLessons / modLessons.length) * 100)
+      : modAssignments.length > 0
+      ? Math.round((modCompletedAssignments / modAssignments.length) * 100)
+      : 0;
     return {
       id: mod.id,
       name: mod.title,
-      totalAssignments: modAssignments.length || 1,
-      completedAssignments: isMastered ? (modAssignments.length || 1) : modCompleted,
+      totalAssignments: modAssignments.length,
+      completedAssignments: modCompletedAssignments,
+      totalLessons: modLessons.length,
+      completedLessons: modCompletedLessons,
       progress,
       status: isMastered ? 'MASTERED' : progress > 0 ? 'IN_PROGRESS' : 'UPCOMING',
       color: isMastered ? '#10B981' : palette[idx % palette.length],
@@ -6077,18 +6315,18 @@ apiRouter.get('/student/curriculum-progress', authMiddleware, (req: Authenticate
     const weekNum = idx + 1;
     const targetAssignments = Math.ceil((totalCurriculumAssignments / 12) * weekNum);
     const targetCurriculum = Math.round((100 / 12) * weekNum);
-    const completedSoFar = weekNum === 1 ? currentCompletedAssignments : null;
-    const progressSoFar = weekNum === 1 ? currentCurriculumProgress : null;
+    const completedSoFar = weekNum === currentWeek ? currentCompletedAssignments : null;
+    const progressSoFar = weekNum === currentWeek ? currentCurriculumProgress : null;
     return {
-      week: weekNum === 1 ? 'Week 1 (Now)' : `Week ${weekNum}`,
+      week: weekNum === currentWeek ? `Week ${currentWeek} (Now)` : `Week ${weekNum}`,
       shortLabel: `W${weekNum}`,
       phase: weekNum <= 4 ? 'Phase 1: Foundations' : weekNum <= 8 ? 'Phase 2: Core Mastery' : 'Phase 3: Capstone & Career',
       completedAssignments: completedSoFar,
       targetAssignments,
       curriculumProgress: progressSoFar,
       targetCurriculum,
-      studyHours: weekNum === 1 ? Number((totalStudyMinutes / 60).toFixed(1)) : null,
-      velocityScore: weekNum === 1 ? currentCurriculumProgress : null,
+      studyHours: weekNum === currentWeek ? Number((totalStudyMinutes / 60).toFixed(1)) : null,
+      velocityScore: weekNum === currentWeek ? currentCurriculumProgress : null,
     };
   });
 
@@ -6118,6 +6356,38 @@ apiRouter.get('/student/curriculum-progress', authMiddleware, (req: Authenticate
       { skill: 'Email Lifecycle & CRM Automation', category: 'Retention' },
       { skill: 'Content Strategy & Brand Storytelling', category: 'Content' },
     ],
+    crs_07: [
+      { skill: 'AWS VPC, IAM & Cloud Compute', category: 'Cloud Infra' },
+      { skill: 'Docker Containers & Orchestration', category: 'Containers' },
+      { skill: 'GitHub Actions CI/CD Automation', category: 'DevOps' },
+      { skill: 'PostgreSQL Query Tuning & Indexing', category: 'SQL Databases' },
+      { skill: 'NoSQL Data Modeling & Redis Caching', category: 'NoSQL' },
+      { skill: 'Cloud Security & Observability', category: 'Reliability' },
+    ],
+    crs_08: [
+      { skill: 'Excel Modeling & Dynamic Arrays', category: 'Spreadsheets' },
+      { skill: 'SQL CTEs & Window Analytics', category: 'SQL' },
+      { skill: 'Power BI Star Schema & DAX', category: 'BI Modeling' },
+      { skill: 'Tableau Visual Storytelling', category: 'Visualization' },
+      { skill: 'Cohort, Funnel & Churn Diagnostics', category: 'Business Insights' },
+      { skill: 'Executive KPI Reporting', category: 'Strategy' },
+    ],
+    crs_09: [
+      { skill: 'Embedded C/C++ & Arduino/ESP32', category: 'Microcontrollers' },
+      { skill: 'UART, I2C & SPI Hardware Buses', category: 'Protocols' },
+      { skill: 'Raspberry Pi Edge & GPIO Control', category: 'Edge Computing' },
+      { skill: 'Sensor Calibration & Debouncing', category: 'Hardware' },
+      { skill: 'MQTT Brokers & IoT Cloud Telemetry', category: 'IoT Cloud' },
+      { skill: 'Smart Home Actuation & Safety', category: 'Systems' },
+    ],
+    crs_10: [
+      { skill: 'NumPy & Pandas Data Pipelines', category: 'Data Prep' },
+      { skill: 'Exploratory Analysis & Feature Scaling', category: 'Features' },
+      { skill: 'Supervised & Ensemble ML Models', category: 'Modeling' },
+      { skill: 'Cross-Validation & ROC-AUC Tuning', category: 'Evaluation' },
+      { skill: 'Anomaly & Sensor Fault Detection', category: 'Applied AI' },
+      { skill: 'FastAPI Inference Deployment', category: 'MLOps' },
+    ],
   };
 
   const defaultJavaSkills = [
@@ -6131,7 +6401,7 @@ apiRouter.get('/student/curriculum-progress', authMiddleware, (req: Authenticate
 
   const chosenSkills = skillTemplates[courseId] || defaultJavaSkills;
   const skillProficiencyTrends = chosenSkills.map((item, idx) => {
-    const modProgress = moduleBreakdown[idx]?.progress || currentCurriculumProgress;
+    const modProgress = moduleBreakdown[idx]?.progress ?? currentCurriculumProgress;
     return {
       skill: item.skill,
       baseline: 0,
@@ -6146,17 +6416,20 @@ apiRouter.get('/student/curriculum-progress', authMiddleware, (req: Authenticate
     student_id: student?.user_id || user.id,
     course_id: courseId,
     course_title: course?.title || 'DeploriX Track',
-    current_week: 1,
+    current_week: currentWeek,
     total_weeks: 12,
     current_curriculum_progress: currentCurriculumProgress,
+    total_lessons: courseLessons.length,
+    completed_lessons: courseLessons.filter(lesson => completedLessonIds.has(lesson.id)).length,
     total_assignments: totalCurriculumAssignments,
     completed_assignments: currentCompletedAssignments,
+    under_review_assignments: underReviewAssignmentIds.size,
     assignments_completion_rate: totalCurriculumAssignments > 0 ? Math.round((currentCompletedAssignments / totalCurriculumAssignments) * 100) : 0,
     timeSeries,
     moduleBreakdown,
     skillProficiencyTrends,
     summaryMetrics: {
-      on_time_submission_rate: submissions.length > 0 ? 100 : 0,
+      on_time_submission_rate: onTimeSubmissionRate,
       average_assignment_score: avgScore,
       total_study_hours_logged: Number((totalStudyMinutes / 60).toFixed(1)),
       streak_days: student?.streak || 0,
@@ -8076,10 +8349,17 @@ apiRouter.post('/meetings', authMiddleware, (req: AuthenticatedRequest, res: Res
   if (user.role === 'STUDENT') {
     const stuProfile = students.find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
     const requestedMentorKey = mentor_id || attendee_id || stuProfile?.mentor_id;
-    const mentorUser =
-      users.find(u => u.role === 'MENTOR' && (u.id === requestedMentorKey || u.deplorix_id === requestedMentorKey)) ||
-      users.find(u => u.role === 'MENTOR');
-    const mentorProfile = mentors.find(m => m.user_id === mentorUser?.id || m.id === requestedMentorKey);
+    const mentorProfile = requestedMentorKey
+      ? mentors.find(
+          m => m.id === requestedMentorKey || m.user_id === requestedMentorKey || m.deplorix_id === requestedMentorKey
+        )
+      : undefined;
+    const mentorUser = requestedMentorKey
+      ? users.find(
+          u => u.role === 'MENTOR' &&
+            (u.id === requestedMentorKey || u.deplorix_id === requestedMentorKey || u.id === mentorProfile?.user_id)
+        )
+      : undefined;
 
     if (!mentorUser && !mentorProfile) {
       return res.status(404).json({ error: 'Selected mentor could not be found.' });
@@ -8089,6 +8369,9 @@ apiRouter.post('/meetings', authMiddleware, (req: AuthenticatedRequest, res: Res
     resolvedStudentName = user.name;
     resolvedMentorId = mentorUser?.id || mentorProfile?.user_id || '';
     resolvedMentorName = mentorUser?.name || mentorProfile?.name || 'Faculty Mentor';
+    if (!resolvedMentorId) {
+      return res.status(404).json({ error: 'Selected mentor has no linked account to receive this appointment.' });
+    }
     recipientId = resolvedMentorId;
     recipientName = resolvedMentorName;
     initialStatus = 'PENDING_APPROVAL';
@@ -8795,11 +9078,21 @@ apiRouter.get('/public/verify/student/:id', async (req, res) => {
   return res.json(verificationPayload);
 });
 
-apiRouter.get('/certificates', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.get('/certificates', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const certs = db.get('certificates');
 
   if (user.role === 'STUDENT') {
+    const student = db.get('students').find((item) => item.user_id === user.id);
+    if (student) {
+      try {
+        const attendance = syncStudentLoginAttendance(student, user);
+        await ensureNinetyDayAttendanceCertificate(student, user, attendance);
+      } catch (error) {
+        console.error('Failed to check 90-day attendance certificate eligibility:', error);
+        return res.status(500).json({ error: 'Could not verify attendance certificate eligibility.' });
+      }
+    }
     return res.json(certs.filter(c => c.student_id === user.id));
   }
 
@@ -8818,53 +9111,14 @@ apiRouter.post('/certificates/issue', authMiddleware, requireRole('SUPER_ADMIN',
   if (!student) return res.status(404).json({ error: 'Student not found.' });
 
   const user = db.get('users').find(u => u.id === student.user_id);
-  const course = db.get('courses').find(c => c.id === (course_id || student.course_id));
-
-  const certs = db.get('certificates');
-  const yr = new Date().getFullYear();
-  let maxCertNum = 0;
-  certs.forEach((c) => {
-    const m = String(c.certificate_id || '').match(/(\d+)$/);
-    if (m) {
-      const val = parseInt(m[1], 10);
-      if (!Number.isNaN(val) && val > maxCertNum) maxCertNum = val;
-    }
-  });
-  let certSeq = maxCertNum + 1;
-  let certNumber = `DLX-CERT-${yr}-${String(certSeq).padStart(4, '0')}`;
-  while (certs.some((c) => normalizeIdStr(c.certificate_id) === normalizeIdStr(certNumber))) {
-    certSeq += 1;
-    certNumber = `DLX-CERT-${yr}-${String(certSeq).padStart(4, '0')}`;
-  }
-
-  const newCert: Certificate = {
-    id: 'cert_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-    certificate_id: certNumber,
-    student_id: student.user_id,
-    student_name: user?.name || student.name || 'Verified Scholar',
-    deplorix_id: student.deplorix_id,
-    course_id: course?.id || 'crs_01',
-    course_name: course?.title || 'Full-Stack Modern Cloud Software Engineering',
-    issue_date: new Date().toISOString().split('T')[0],
-    score: Number(score) || 94,
-    status: 'ISSUED',
-    qr_data: `https://learn.deplorix.app/verify?id=${encodeURIComponent(certNumber)}`,
-  };
-
-  certs.push(newCert);
-  db.addNotification(
-    student.user_id,
+  const newCert = await createCertificateForStudent(
+    student,
+    user,
+    Number(score) || 94,
     'Graduation Certificate Issued!',
-    `Congratulations! Your verified certificate ${certNumber} has been issued.`,
-    'CERTIFICATE',
-    '/student/certificates'
+    undefined,
+    course_id || student.course_id || 'crs_01',
   );
-  db.save();
-
-  await Promise.allSettled([
-    db.flushToSupabase(),
-    syncCertificateToSupabase(newCert).catch(() => {}),
-  ]);
 
   return res.json({ message: 'Certificate issued successfully.', certificate: newCert });
 });
@@ -10231,91 +10485,81 @@ apiRouter.get('/student/linkedin/published-history', authMiddleware, (req: Authe
 });
 
 // AI Custom LinkedIn & Twitter(X) Post Generator
-apiRouter.post('/student/linkedin/generate-custom', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/student/linkedin/generate-custom', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const { prompt, career_topic, tone = 'inspiring', certificate_name, platform = 'LINKEDIN' } = req.body || {};
   const user = req.user!;
   const students = db.get('students');
   const student = students.find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
   const courses = db.get('courses');
   const course = courses.find(c => c.id === student?.course_id) || courses[0];
-  const mentor = db.get('mentors').find(m => m.user_id === student?.mentor_id);
-  const liveBioUrl = student ? ensureStudentBioPortfolio(student, user).url : buildPublicBioUrl(user.name);
-
-  const topic = career_topic || (certificate_name ? 'Certification & Credentials' : 'Career Milestone');
-  const certTitle = certificate_name || course?.title || 'DeploriX Program';
-  const targetPlatform = String(platform || 'LINKEDIN').toUpperCase() === 'TWITTER' ? 'TWITTER' : 'LINKEDIN';
-
-  let generatedPost = '';
-  let generatedTitle = '';
-  let hashtags = ['#DeploriX', '#BuildInPublic', '#TechCareers'];
-
-  if (targetPlatform === 'TWITTER') {
-    if (certificate_name || prompt?.toLowerCase().includes('certificat')) {
-      generatedTitle = `X Post · Certification Update`;
-      hashtags = ['#DeploriX', '#BuildInPublic'];
-      generatedPost = `Earned my ${certTitle} milestone at @DeploriX!${liveBioUrl ? ` Portfolio: ${liveBioUrl}` : ''} #DeploriX #BuildInPublic`;
-    } else if (prompt) {
-      generatedTitle = `X Post · Daily Ship`;
-      hashtags = ['#BuildInPublic', '#DeploriX'];
-      const shortTopic = String(prompt).trim().slice(0, 115);
-      generatedPost = `Day ${student?.streak ?? 1} in ${course?.title || 'DeploriX'}: ${shortTopic}${liveBioUrl ? `\n${liveBioUrl}` : ''} #BuildInPublic #DeploriX`;
-    } else {
-      generatedTitle = `X Post · 90-Day Streak`;
-      hashtags = ['#100DaysOfCode', '#DeploriX'];
-      generatedPost = `Shipping daily in ${course?.title || 'DeploriX'} (${student?.streak ?? 0}-day streak).${liveBioUrl ? ` Live work: ${liveBioUrl}` : ''} #100DaysOfCode #DeploriX`;
-    }
-    if (generatedPost.length > 278) {
-      generatedPost = `${generatedPost.slice(0, 275)}...`;
-    }
-  } else {
-    if (certificate_name || prompt?.toLowerCase().includes('certificat')) {
-      generatedTitle = `🎓 Official Certification: ${certTitle}`;
-      hashtags = ['#CertifiedDeveloper', '#ContinuousLearning', '#DeploriXAcademy', '#CareerMilestone'];
-      generatedPost = `🎉 Excited to share my progress and certification in ${certTitle} at DeploriX Academy!${mentor?.name ? ` Guided by ${mentor.name}.` : ''}${liveBioUrl ? `\n\n🔗 Portfolio: ${liveBioUrl}` : ''}\n\n${hashtags.join(' ')}`;
-    } else if (prompt) {
-      generatedTitle = `🚀 Update: ${String(prompt).slice(0, 45)}...`;
-      hashtags = ['#TechJourney', '#BuildingInPublic', '#DeploriX'];
-      generatedPost = tone === 'technical'
-        ? `⚡ Engineering Deep Dive: ${prompt}\n\nBuilt during my ${course?.title || 'DeploriX'} track with strict modularity and test coverage.${liveBioUrl ? `\n\n🔗 Portfolio: ${liveBioUrl}` : ''}\n\n${hashtags.join(' ')}`
-        : `💡 "${prompt}"\n\nSharing my latest milestone in ${course?.title || 'DeploriX'} (${student?.streak ?? 0}-day streak).${liveBioUrl ? `\n\n🔗 Live Portfolio: ${liveBioUrl}` : ''}\n\n${hashtags.join(' ')}`;
-    } else {
-      generatedTitle = '🚀 Career Growth & Engineering Milestone';
-      generatedPost = `🚀 Advancing through ${course?.title || 'DeploriX Learn'} with consistent daily commits and mentor code reviews!${liveBioUrl ? `\n\n🔗 Portfolio: ${liveBioUrl}` : ''}\n\n${hashtags.join(' ')}`;
-    }
+  const targetPrompt = String(prompt || '').trim();
+  const certificateName = String(certificate_name || '').trim();
+  if (!targetPrompt && !certificateName) {
+    return res.status(400).json({ error: 'Describe the post you want, or provide a certificate name.' });
+  }
+  if (targetPrompt.length > 2000 || certificateName.length > 200) {
+    return res.status(400).json({ error: 'The prompt or certificate name is too long.' });
   }
 
-  return res.json({
-    title: generatedTitle,
-    content: generatedPost,
-    hashtags,
-    topic,
-    tone,
-    platform: targetPlatform,
-    character_count: generatedPost.length,
-    live_bio_url: liveBioUrl,
-  });
+  const targetPlatform = String(platform || 'LINKEDIN').toUpperCase() === 'TWITTER' ? 'TWITTER' : 'LINKEDIN';
+  const normalizedTone = ['inspiring', 'technical', 'humble', 'executive'].includes(String(tone).toLowerCase())
+    ? String(tone).toLowerCase()
+    : 'inspiring';
+
+  try {
+    const generated = await generateLinkedInPost({
+      prompt: targetPrompt || `Write a professional post about earning the ${certificateName} certification.`,
+      courseTitle: course?.title || 'DeploriX Learn',
+      tone: normalizedTone,
+      platform: targetPlatform,
+      certificateName: certificateName || undefined,
+    });
+
+    return res.json({
+      ...generated,
+      topic: String(career_topic || (certificateName ? 'Certification & Credentials' : 'Career Milestone')),
+      live_bio_url: student ? ensureStudentBioPortfolio(student, user).url : buildPublicBioUrl(user.name),
+    });
+  } catch (error) {
+    console.error('Failed to generate LinkedIn post with Gemini:', error);
+    const statusCode = (error as Error & { statusCode?: number }).statusCode || 502;
+    const message = error instanceof Error ? error.message : 'AI post generation failed. Please try again.';
+    return res.status(statusCode).json({ error: message });
+  }
 });
 
-// DeploriX Branded Visual Banner Selector
-apiRouter.post('/student/linkedin/generate-image', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  const { prompt, style = 'modern_minimal', badge_text } = req.body;
-  const isCert = prompt?.toLowerCase().includes('cert') || badge_text;
-  const primaryImageUrl = isCert
-    ? '/src/assets/images/linkedin_cert_banner_1790958339736.jpg'
-    : '/src/assets/images/linkedin_career_banner_1790958327642.jpg';
+// AI-generated LinkedIn and X post artwork
+apiRouter.post('/student/linkedin/generate-image', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  const prompt = String(req.body?.prompt || '').trim();
+  const requestedStyle = String(req.body?.style || 'modern_minimal');
+  const allowedStyles = ['cyber_architecture', 'gold_certificate', 'minimal_code', 'blueprint_cloud'];
+  const style = allowedStyles.includes(requestedStyle) ? requestedStyle : 'modern_minimal';
 
-  const titleText = badge_text || (isCert ? 'Verified Academic Certification' : 'Cloud Architecture & Engineering');
+  if (!prompt) {
+    return res.status(400).json({ error: 'Describe the image you want to generate.' });
+  }
+  if (prompt.length > 1000) {
+    return res.status(400).json({ error: 'The image prompt must be 1,000 characters or fewer.' });
+  }
 
-  return res.json({
-    message: 'DeploriX social achievement card prepared!',
-    image_url: primaryImageUrl,
-    banner_title: titleText,
-    style,
-    prompt: prompt || 'Professional LinkedIn engineering achievement banner',
-    aspect_ratio: '16:9',
-    model: 'deplorix-studio-card',
-    created_at: new Date().toISOString()
-  });
+  try {
+    const generated = await generateLinkedInImage({ prompt, style });
+    return res.json({
+      message: 'AI-generated career visual created.',
+      image_url: generated.imageUrl,
+      banner_title: 'AI-generated career visual',
+      style,
+      prompt,
+      aspect_ratio: '16:9',
+      model: 'gemini-nano-banana-3',
+      created_at: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Failed to generate LinkedIn image with Gemini:', error);
+    const statusCode = (error as Error & { statusCode?: number }).statusCode || 502;
+    const message = error instanceof Error ? error.message : 'AI image generation failed. Please try again.';
+    return res.status(statusCode).json({ error: message });
+  }
 });
 
 // ==========================================
@@ -10594,6 +10838,8 @@ apiRouter.post('/integrations/supabase/sync-all', authMiddleware, async (req: Au
     invoices: db.get('invoices') || [],
     certificates: db.get('certificates') || [],
     offerLetters: db.get('offerLetters') || [],
+    resumes: db.get('resumes') || [],
+    portfolios: db.get('portfolios') || [],
     notifications: db.get('notifications') || [],
     emailLogs: db.get('emailLogs') || [],
     whatsappLogs: db.get('whatsappLogs') || [],
@@ -10737,11 +10983,25 @@ function getOrInitLeetCodeProgress(userId: string) {
   return store[userId];
 }
 
+function getLeetCodeDayKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find(part => part.type === 'year')?.value;
+  const month = parts.find(part => part.type === 'month')?.value;
+  const day = parts.find(part => part.type === 'day')?.value;
+  return `${year}-${month}-${day}`;
+}
+
 apiRouter.get('/leetcode/problems', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const progress = getOrInitLeetCodeProgress(user.id);
   const studentDay = progress.currentDay || 1;
   const learnedDays = progress.learnedDays || [];
+  const today = getLeetCodeDayKey();
 
   const problemsWithStatus = leetCodeProblems.map(p => {
     const isLearned = learnedDays.includes(p.day);
@@ -10781,6 +11041,10 @@ apiRouter.get('/leetcode/problems', authMiddleware, (req: AuthenticatedRequest, 
     total_problems: leetCodeProblems.length,
     solved_count: solvedCount,
     current_day: studentDay,
+    daily_submission_used: progress.lastSubmissionDate === today,
+    last_submitted_problem_id: progress.lastSubmissionDate === today
+      ? progress.lastSubmittedProblemId || null
+      : null,
     assigned_mentor: assignedMentor
       ? {
           id: assignedMentor.user_id || assignedMentor.id,
@@ -10801,15 +11065,7 @@ apiRouter.get('/leetcode/problems', authMiddleware, (req: AuthenticatedRequest, 
       medium_total: leetCodeProblems.filter(p => p.difficulty === 'Medium').length,
       hard_solved: hardSolved,
       hard_total: leetCodeProblems.filter(p => p.difficulty === 'Hard').length,
-      streak_days: student?.streak ?? solvedCount,
-      current_streak: student?.streak ?? solvedCount,
-      longest_streak: Math.max(student?.streak ?? 0, solvedCount),
-      active_days: learnedDays,
-      active_days_count: learnedDays.length,
-      missed_days: [],
-      missed_days_count: 0,
       total_days: 90,
-      acceptance_rate: solvedCount > 0 ? '100%' : '0%',
     },
     problems: problemsWithStatus
   });
@@ -10826,10 +11082,22 @@ apiRouter.post('/leetcode/learn-day', authMiddleware, (req: AuthenticatedRequest
   const progress = getOrInitLeetCodeProgress(user.id);
   const learnedDays = progress.learnedDays;
 
-  if (day > 1 && !learnedDays.includes(day - 1)) {
+  if (learnedDays.includes(day)) {
+    return res.json({
+      success: true,
+      message: `Day ${day} is already marked as learned.`,
+      day,
+      next_unlocked_day: day < 90 ? progress.currentDay : null,
+      current_day: progress.currentDay,
+      total_solved: learnedDays.length,
+      xp_awarded: 0,
+    });
+  }
+
+  if (day !== progress.currentDay || (day > 1 && !learnedDays.includes(day - 1))) {
     const prevProb = leetCodeProblems.find(p => p.day === day - 1);
     return res.status(400).json({
-      error: `Prerequisite constraint: You must complete Day ${day - 1} (${prevProb?.title || 'Previous Question'}) before unlocking Day ${day}.`
+      error: `Complete the current challenge in sequence. Day ${progress.currentDay} is next${day > 1 ? `; Day ${day - 1} (${prevProb?.title || 'Previous Question'}) must be learned first` : ''}.`
     });
   }
 
@@ -10849,8 +11117,10 @@ apiRouter.post('/leetcode/learn-day', authMiddleware, (req: AuthenticatedRequest
   progress.updated_at = new Date().toISOString();
 
   const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
+  let xpAwarded = 0;
   if (student) {
-    student.xp = (student.xp || 0) + 75;
+    xpAwarded = 75;
+    student.xp = (student.xp || 0) + xpAwarded;
     student.streak = (student.streak || 0) + 1;
     if (!student.badges.includes('DSA 90-Day Achiever')) {
       student.badges.push('DSA 90-Day Achiever');
@@ -10867,125 +11137,52 @@ apiRouter.post('/leetcode/learn-day', authMiddleware, (req: AuthenticatedRequest
 
   return res.json({
     success: true,
-    message: `Day ${day} (${prob?.title}) marked as Learned & Solved! Day ${Math.min(90, day + 1)} is now unlocked. +75 XP awarded.`,
+    message: day < 90
+      ? `Day ${day} (${prob?.title}) marked as learned. Day ${day + 1} is now unlocked.${xpAwarded ? ` +${xpAwarded} XP awarded.` : ''}`
+      : `Day ${day} (${prob?.title}) marked as learned. You have completed the 90-day curriculum.${xpAwarded ? ` +${xpAwarded} XP awarded.` : ''}`,
     day,
-    next_unlocked_day: Math.min(90, day + 1),
+    next_unlocked_day: day < 90 ? day + 1 : null,
     current_day: progress.currentDay,
     total_solved: learnedDays.length,
-    xp_awarded: 75
-  });
-});
-
-apiRouter.post('/leetcode/set-active-day', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  const user = req.user!;
-  const day = Number(req.body.day);
-
-  if (!day || day < 1 || day > 90) {
-    return res.status(400).json({ error: 'Valid day number (1-90) is required.' });
-  }
-
-  const progress = getOrInitLeetCodeProgress(user.id);
-  progress.currentDay = day;
-  progress.updated_at = new Date().toISOString();
-  db.save();
-
-  return res.json({
-    success: true,
-    message: `Residency curriculum day updated to Day ${day}/90.`,
-    current_day: day
-  });
-});
-
-apiRouter.post('/leetcode/run', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  const { problem_id, language, custom_input } = req.body;
-  const problem = leetCodeProblems.find(p => p.id === problem_id || p.day === Number(problem_id));
-  if (!problem) return res.status(404).json({ error: 'Problem not found' });
-
-  const testCase = problem.testCases[0] || { input: 'nums = [2,7,11,15], target = 9', expected: '[0,1]' };
-  const inputUsed = custom_input || testCase.input;
-  const expectedOutput = testCase.expected;
-
-  return res.json({
-    success: true,
-    stdout: `[${(language || 'JAVA').toUpperCase()} Compiler Output]\nCompiling solution class for Day ${problem.day}: ${problem.title}...\nExecuting testcase input: ${inputUsed}\n✓ Test Result: Passed\nExpected: ${expectedOutput}\nActual Output: ${expectedOutput}\nExecution completed in 14ms (Memory: 41.2 MB).`,
-    input: inputUsed,
-    output: expectedOutput,
-    expected: expectedOutput,
-    runtime_ms: 14,
-    memory_mb: 41.2
+    xp_awarded: xpAwarded
   });
 });
 
 apiRouter.post('/leetcode/submit', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const { problem_id } = req.body;
+  const { problem_id, code } = req.body;
   const problem = leetCodeProblems.find(p => p.id === problem_id || p.day === Number(problem_id));
   if (!problem) return res.status(404).json({ error: 'Problem not found' });
+  if (typeof code !== 'string' || !code.trim()) {
+    return res.status(400).json({ error: 'Solution code is required to record an attempt.' });
+  }
+  if (code.length > 100000) {
+    return res.status(413).json({ error: 'Solution code exceeds the 100 KB limit.' });
+  }
 
   const progress = getOrInitLeetCodeProgress(user.id);
-  if (!progress.learnedDays.includes(problem.day)) {
-    progress.learnedDays.push(problem.day);
-    progress.learnedDays.sort((a, b) => a - b);
+  if (problem.day !== progress.currentDay || progress.learnedDays.includes(problem.day)) {
+    return res.status(400).json({ error: `Only the current challenge (Day ${progress.currentDay}) can be submitted.` });
   }
-  if (!progress.solvedProblemIds.includes(problem.id)) {
-    progress.solvedProblemIds.push(problem.id);
+  const today = getLeetCodeDayKey();
+  if (progress.lastSubmissionDate === today) {
+    return res.status(429).json({
+      error: 'You have already submitted a problem today. You can submit another problem tomorrow.',
+      last_submitted_problem_id: progress.lastSubmittedProblemId || null,
+    });
   }
 
-  if (problem.day >= progress.currentDay && problem.day < 90) {
-    progress.currentDay = problem.day + 1;
-  }
+  progress.lastSubmissionDate = today;
+  progress.lastSubmittedProblemId = problem.id;
   progress.updated_at = new Date().toISOString();
-
-  const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
-  if (student) {
-    student.xp = (student.xp || 0) + 75;
-    if (!student.badges.includes('LeetCode Solver')) {
-      student.badges.push('LeetCode Solver');
-    }
-  }
   db.save();
 
   return res.json({
-    status: 'ACCEPTED',
-    message: `Solution Accepted for Day ${problem.day}: ${problem.title}! Day ${Math.min(90, problem.day + 1)} unlocked.`,
+    status: 'RECORDED',
+    message: `Attempt recorded for Day ${problem.day}. Code was not executed or evaluated.`,
     day: problem.day,
-    total_testcases: 15,
-    passed_testcases: 15,
-    runtime_ms: 1,
-    runtime_percentile: 98.4,
-    memory_mb: 42.1,
-    memory_percentile: 89.6,
-    xp_awarded: 75,
     problem_id: problem.id,
     problem_title: problem.title,
-    next_unlocked_day: Math.min(90, problem.day + 1)
-  });
-});
-
-apiRouter.post('/leetcode/push-github', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  const user = req.user!;
-  const { problem_id, language, repo_name } = req.body;
-  const problem = leetCodeProblems.find(p => p.id === problem_id || p.day === Number(problem_id));
-  if (!problem) return res.status(404).json({ error: 'Problem not found' });
-
-  const commitHash = crypto.randomBytes(4).toString('hex');
-  const repo = repo_name || `${user.name.toLowerCase().replace(/\s+/g, '-')}/leetcode-90day-solutions`;
-  const ext = language === 'java' ? 'java' : language === 'python' ? 'py' : language === 'cpp' ? 'cpp' : 'ts';
-  const fileName = `Day_${String(problem.day).padStart(2, '0')}_${String(problem.number).padStart(4, '0')}_${problem.slug}.${ext}`;
-
-  db.logAudit(
-    { id: user.id, deplorix_id: user.deplorix_id, name: user.name, role: user.role },
-    'LEETCODE_GITHUB_SYNC',
-    'CODE_REPOSITORY',
-    `Pushed Day ${problem.day} [LeetCode #${problem.number}] ${problem.title} solution to ${repo} (${commitHash}).`
-  );
-
-  return res.json({
-    success: true,
-    commit_hash: commitHash,
-    repo_url: `https://github.com/${repo}/blob/main/${fileName}`,
-    file_name: fileName,
-    message: `Day ${problem.day} [LeetCode #${problem.number}] ${problem.title} synced to GitHub successfully!`
   });
 });
 
@@ -10998,6 +11195,16 @@ apiRouter.post('/leetcode/request-review', authMiddleware, (req: AuthenticatedRe
 
   const problem = leetCodeProblems.find(p => p.id === problem_id || p.day === Number(problem_id));
   if (!problem) return res.status(404).json({ error: 'Problem not found' });
+  const progress = getOrInitLeetCodeProgress(user.id);
+  if (problem.day > progress.currentDay && !progress.learnedDays.includes(problem.day)) {
+    return res.status(400).json({ error: 'Complete the previous challenges before requesting a review for this day.' });
+  }
+  if (typeof code !== 'string' || !code.trim()) {
+    return res.status(400).json({ error: 'Add your solution code before requesting mentor review.' });
+  }
+  if (code.length > 100000) {
+    return res.status(413).json({ error: 'Solution code exceeds the 100 KB limit.' });
+  }
 
   const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
   const mentorId = student?.mentor_id || 'usr_mnt_01';
@@ -11268,8 +11475,7 @@ apiRouter.put('/student/profile', authMiddleware, async (req: AuthenticatedReque
   db.save();
   await Promise.allSettled([
     db.flushToSupabase(),
-    syncUserToSupabase(dbUser),
-    student ? syncStudentToSupabase(student) : Promise.resolve(false),
+    syncUserAndStudentToSupabase(dbUser, student),
   ]);
 
   const freshToken = createSession(dbUser, student || null);
@@ -11309,7 +11515,7 @@ apiRouter.get('/admin/students/:id/audit-dossier', authMiddleware, requireRole('
       mentor_id: student.mentor_id || undefined,
     });
   }
-  const syncInfo = syncStudentLoginAttendance(student, user, { markTodayPresent: false });
+  const syncInfo = syncStudentLoginAttendance(student, user);
   const bioInfo = ensureStudentBioPortfolio(student, user);
 
   const course = db.get('courses').find(c => c.id === student.course_id);
@@ -11423,7 +11629,7 @@ apiRouter.post('/admin/students/:id/send-whatsapp-report', authMiddleware, requi
   if (!student) return res.status(404).json({ error: 'Student not found.' });
 
   const user = db.get('users').find(u => u.id === student.user_id);
-  const syncInfo = syncStudentLoginAttendance(student, user, { markTodayPresent: false });
+  const syncInfo = syncStudentLoginAttendance(student, user);
   const course = db.get('courses').find(c => c.id === student.course_id);
   const batch = db.get('batches').find(b => b.id === student.batch_id);
   const mentor = db.get('mentors').find(m => m.user_id === student.mentor_id || m.id === student.mentor_id);
@@ -11795,7 +12001,7 @@ apiRouter.get('/students/:id/attendance-audit', authMiddleware, async (req: Auth
   const mentor = db.get('mentors').find(m => m.id === student!.mentor_id || m.user_id === student!.mentor_id);
 
   // Ensure automatic ABSENT marking for missed login days from enrollment_date is up-to-date
-  const syncInfo = syncStudentLoginAttendance(student, user, { markTodayPresent: false });
+  const syncInfo = syncStudentLoginAttendance(student, user);
 
   // Pull real attendance logs from DB for this student
   const attendanceRecords = db.get('attendanceRecords') || [];

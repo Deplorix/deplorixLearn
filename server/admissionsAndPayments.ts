@@ -18,6 +18,7 @@ import { hashPassword, createSession, normalizeIdStr, persistUserCredentialHash,
 import {
   syncUserToSupabase,
   syncStudentToSupabase,
+  syncUserAndStudentToSupabase,
   syncPaymentToSupabase,
   syncInvoiceToSupabase,
   syncLeadToSupabase,
@@ -592,8 +593,7 @@ export async function issueStudentAccountWithCredentials(params: {
   const savedStudentProfile = students.find(s => s.user_id === userId);
   const [snapshotFlush] = await Promise.all([
     db.saveAndFlush(),
-    syncUserToSupabase(studentUser).catch(() => false),
-    savedStudentProfile ? syncStudentToSupabase(savedStudentProfile).catch(() => false) : Promise.resolve(false),
+    syncUserAndStudentToSupabase(studentUser, savedStudentProfile || null).catch(() => ({ userOk: false, studentOk: false })),
     syncPaymentToSupabase(paymentRecord).catch(() => false),
     syncInvoiceToSupabase(newInvoice).catch(() => false),
     params.lead ? syncLeadToSupabase(params.lead).catch(() => false) : Promise.resolve(false),
@@ -1130,8 +1130,11 @@ admissionsRouter.post('/bde/admissions/book-with-payment', authMiddleware, requi
   });
 
   if (duplicateLead || duplicateUser) {
+    const matchInfo = duplicateLead
+      ? `lead ${duplicateLead.id} (${duplicateLead.email || duplicateLead.phone})`
+      : `user ${duplicateUser!.deplorix_id || duplicateUser!.id} (${duplicateUser!.email || duplicateUser!.phone})`;
     return res.status(400).json({
-      error: 'Duplicate registration rejected: A lead or student with this mobile number or email already exists.',
+      error: `Duplicate registration rejected: An existing ${matchInfo} with this mobile number or email already exists.`,
       duplicate_type: duplicateLead ? 'EXISTING_LEAD' : 'EXISTING_STUDENT',
     });
   }

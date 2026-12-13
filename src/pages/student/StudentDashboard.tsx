@@ -224,7 +224,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     fetchDashboard();
   }, [fetchDashboard]);
 
-  useRealtimeRefresh(fetchDashboard, ['ACADEMIC', 'COURSE']);
+  useRealtimeRefresh(fetchDashboard, ['ACADEMIC', 'COURSE', 'ATTENDANCE']);
 
   if (isLoading || !data) {
     return (
@@ -586,17 +586,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <span>Overview & Learning Tasks</span>
           </button>
 
-          <button
-            onClick={() => setDashboardTab('progress_analytics')}
-            className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              dashboardTab === 'progress_analytics'
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-800'
-            }`}
-          >
-            <TrendingUp className="w-4 h-4" />
-            <span>Progress & Assignments Analytics</span>
-          </button>
         </div>
 
         <div className="text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:flex items-center gap-2">
@@ -898,7 +887,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div
                 onClick={() => {
                   if (todaysTasks?.quiz?.id && onOpenQuizModal) onOpenQuizModal(todaysTasks.quiz.id);
-                  else onNavigate('/student/modules');
+                  else onNavigate('/student/course');
                 }}
                 className="p-4 rounded-2xl bg-slate-50/80 hover:bg-purple-50/60 border border-slate-100 hover:border-purple-200 transition-all cursor-pointer group"
               >

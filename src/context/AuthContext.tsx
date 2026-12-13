@@ -391,6 +391,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     authEpochRef.current += 1;
     try {
+      await api.stopAttendanceSession().catch(() => {});
       if (typeof navigator === 'undefined' || navigator.onLine) {
         await api.logout();
       }
@@ -410,23 +411,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const quickSwitchRole = async (targetRole: Role) => {
     setIsLoading(true);
-    const roleIdMap: Record<Role, string> = {
+    const roleIdMap: Partial<Record<Role, string>> = {
       SUPER_ADMIN: 'DLX-SAD-000001',
       ADMIN: 'DLX-ADM-000001',
       MENTOR: 'DLX-MNT-000001',
       BDE: 'DLX-BDE-000001',
-      STUDENT: 'DLX-STU-000001',
     };
     try {
-      let targetId = roleIdMap[targetRole];
+      let targetId = roleIdMap[targetRole] || '';
       if (targetRole === 'STUDENT') {
-        try {
-          const students = await api.getStudents({});
-          const activeStudent = Array.isArray(students) && students.find((s: any) => s?.deplorix_id);
-          if (activeStudent?.deplorix_id) {
-            targetId = activeStudent.deplorix_id;
-          }
-        } catch {}
+        const students = await api.getStudents({});
+        const activeStudent = Array.isArray(students) && students.find((s: any) => s?.deplorix_id);
+        if (!activeStudent?.deplorix_id) {
+          throw new Error('No student accounts exist in the database yet. Create a student first.');
+        }
+        targetId = activeStudent.deplorix_id;
       }
       await login(targetId, 'Password@123');
     } catch (err) {

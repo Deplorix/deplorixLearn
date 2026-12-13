@@ -8,6 +8,7 @@ interface ModalProps {
   subtitle?: string;
   children: React.ReactNode;
   maxWidth?: string;
+  fullScreen?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -17,6 +18,7 @@ export const Modal: React.FC<ModalProps> = ({
   subtitle,
   children,
   maxWidth = 'max-w-xl',
+  fullScreen = false,
 }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,16 +37,26 @@ export const Modal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
+    <div
+      className={
+        fullScreen
+          ? 'fixed inset-0 z-50 flex overflow-hidden bg-white'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto'
+      }
+    >
+      {!fullScreen && (
+        <div
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+          onClick={onClose}
+        />
+      )}
 
-      {/* Modal Surface */}
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-3xl shadow-2xl border border-slate-100 z-10 overflow-hidden transform transition-all my-8 animate-in fade-in zoom-in-95 duration-200`}
+        className={
+          fullScreen
+            ? 'relative flex h-full w-full flex-col overflow-hidden bg-white'
+            : `relative z-10 my-8 w-full ${maxWidth} transform overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl transition-all animate-in fade-in zoom-in-95 duration-200`
+        }
       >
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
           <div>
@@ -60,7 +72,15 @@ export const Modal: React.FC<ModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div
+          className={
+            fullScreen
+              ? 'min-h-0 flex-1 overflow-y-auto p-4 sm:p-6'
+              : 'p-6 max-h-[80vh] overflow-y-auto'
+          }
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

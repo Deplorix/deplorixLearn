@@ -1,18 +1,26 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const envObj = (typeof import.meta !== 'undefined' && (import.meta as any).env) || (typeof process !== 'undefined' ? process.env : {}) || {};
-const SUPABASE_PROJECT_ID = 'xtgitpxvtpczgyxlyqjd';
-const rawUrl = envObj.VITE_SUPABASE_URL;
-const SUPABASE_URL =
-  (typeof rawUrl === 'string' && rawUrl.startsWith('http'))
-    ? rawUrl
-    : 'https://xtgitpxvtpczgyxlyqjd.supabase.co';
+const rawUrl = typeof envObj.VITE_SUPABASE_URL === 'string' ? envObj.VITE_SUPABASE_URL.trim() : '';
+const isConfiguredUrl = Boolean(rawUrl.startsWith('http') && !rawUrl.includes('YOUR_PROJECT_ID'));
+const SUPABASE_URL = isConfiguredUrl
+  ? rawUrl.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '')
+  : 'https://placeholder.supabase.co';
 
-const rawKey = envObj.VITE_SUPABASE_ANON_KEY;
-const SUPABASE_ANON_KEY =
-  (typeof rawKey === 'string' && rawKey.trim().length > 10)
-    ? rawKey
-    : 'sb_publishable_POXeJdZtJoHT8eqElKKYIQ_aE79dLbW';
+const rawKey = typeof envObj.VITE_SUPABASE_ANON_KEY === 'string' ? envObj.VITE_SUPABASE_ANON_KEY.trim() : '';
+const isConfiguredKey = Boolean(rawKey.length > 10 && !rawKey.includes('YOUR_SUPABASE'));
+const SUPABASE_ANON_KEY = isConfiguredKey ? rawKey : 'placeholder-anon-key';
+
+const SUPABASE_PROJECT_ID = (() => {
+  const explicit = typeof envObj.VITE_SUPABASE_PROJECT_ID === 'string' ? envObj.VITE_SUPABASE_PROJECT_ID.trim() : '';
+  if (explicit && !explicit.includes('YOUR_PROJECT_ID')) return explicit;
+  if (isConfiguredUrl) {
+    try {
+      return new URL(SUPABASE_URL).hostname.split('.')[0] || '';
+    } catch {}
+  }
+  return '';
+})();
 
 export const supabase: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -32,9 +40,9 @@ export interface SupabaseConfigInfo {
 export function getSupabaseConfig(): SupabaseConfigInfo {
   return {
     projectId: SUPABASE_PROJECT_ID,
-    url: SUPABASE_URL,
-    isReady: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY),
-    hasKey: Boolean(SUPABASE_ANON_KEY),
+    url: isConfiguredUrl ? SUPABASE_URL : '',
+    isReady: Boolean(isConfiguredUrl && isConfiguredKey),
+    hasKey: isConfiguredKey,
   };
 }
 

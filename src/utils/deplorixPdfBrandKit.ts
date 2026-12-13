@@ -588,9 +588,10 @@ export async function generateAndDownloadStudentIdCardPdf(student: PdfStudentDet
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.text('DEPLORIX', 8, 12);
+  const brandName = 'DEPLORIX';
+  doc.text(brandName, 8, 12);
   doc.setTextColor(168, 85, 247);
-  doc.text('LEARN', 38, 12);
+  doc.text('LEARN', 8 + doc.getTextWidth(brandName) + 2, 12);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.5);

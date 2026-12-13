@@ -408,7 +408,7 @@ export const StudentChatPage: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               placeholder={activeContact ? `Message ${activeContact.name}...` : 'Select a contact to start messaging...'}
               disabled={!activeContact}
-              className="flex-1 px-4 py-2.5 bg-slate-100 border border-transparent rounded-2xl text-xs focus:bg-white focus:border-purple-300 focus:outline-none disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 bg-slate-100 border border-transparent rounded-2xl text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:border-purple-300 focus:outline-none disabled:opacity-50"
             />
 
             <button

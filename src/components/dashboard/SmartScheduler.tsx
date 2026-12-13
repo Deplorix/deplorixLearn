@@ -270,7 +270,7 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
       if (task.quiz_id && onOpenQuizModal) {
         onOpenQuizModal(task.quiz_id);
       } else {
-        onNavigate('/student/modules');
+        onNavigate('/student/course');
       }
       return;
     }

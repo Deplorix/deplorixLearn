@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -21,12 +22,28 @@ import type {
   StudentPortfolio,
 } from './types.ts';
 
-const SUPABASE_PROJECT_ID = process.env.SUPABASE_PROJECT_ID || 'xtgitpxvtpczgyxlyqjd';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xtgitpxvtpczgyxlyqjd.supabase.co';
+const rawSupabaseUrl = (process.env.SUPABASE_URL || '').trim();
+const SUPABASE_URL = rawSupabaseUrl.startsWith('http') && !rawSupabaseUrl.includes('YOUR_PROJECT_ID')
+  ? rawSupabaseUrl.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '')
+  : '';
+
+function deriveProjectId(explicitId: string | undefined, url: string): string {
+  const clean = (explicitId || '').trim();
+  if (clean && !clean.includes('YOUR_PROJECT_ID')) return clean;
+  if (url) {
+    try {
+      return new URL(url).hostname.split('.')[0] || '';
+    } catch {}
+  }
+  return '';
+}
+
+const SUPABASE_PROJECT_ID = deriveProjectId(process.env.SUPABASE_PROJECT_ID, SUPABASE_URL);
+const rawServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const rawAnonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
 const SUPABASE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  'sb_publishable_POXeJdZtJoHT8eqElKKYIQ_aE79dLbW';
+  (rawServiceKey && !rawServiceKey.includes('YOUR_SUPABASE') ? rawServiceKey : '') ||
+  (rawAnonKey && !rawAnonKey.includes('YOUR_SUPABASE') ? rawAnonKey : '');
 
 export const REQUIRED_SUPABASE_TABLES = [
   'users',
@@ -72,6 +89,9 @@ function recordSupabaseError(context: string, error: any) {
 }
 
 export function getSupabaseClient(): SupabaseClient | null {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    return null;
+  }
   if (!supabaseClient) {
     try {
       supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -442,14 +462,19 @@ export async function syncUserToSupabase(user: User): Promise<boolean> {
         },
         { onConflict: 'id' }
       );
-    if (!error && String(user.role || '').toUpperCase() === 'STUDENT') {
+    if (error) {
+      recordSupabaseError('users', error);
+      return false;
+    }
+    if (String(user.role || '').toUpperCase() === 'STUDENT') {
       syncStudentZeroStateTablesToSupabase({
         user_id: user.id,
         deplorix_id: user.deplorix_id,
       }).catch(() => {});
     }
-    return !error;
-  } catch {
+    return true;
+  } catch (err) {
+    recordSupabaseError('users', err);
     return false;
   }
 }
@@ -574,6 +599,16 @@ export async function syncStudentToSupabase(student: StudentProfile): Promise<bo
       const retry = await client.from('students').upsert(basePayload, { onConflict: 'id' });
       error = retry.error;
     }
+    if (error && error.code === '23503') {
+      // Foreign-key parent row in public.users may still be committing; retry briefly once
+      await new Promise((r) => setTimeout(r, 250));
+      const fkRetry = await client.from('students').upsert(extendedPayload, { onConflict: 'id' });
+      error = fkRetry.error;
+      if (error && (error.code === 'PGRST204' || error.message?.includes('column'))) {
+        const baseRetry = await client.from('students').upsert(basePayload, { onConflict: 'id' });
+        error = baseRetry.error;
+      }
+    }
 
     if (error) {
       recordSupabaseError('students', error);
@@ -591,6 +626,18 @@ export async function syncStudentToSupabase(student: StudentProfile): Promise<bo
     recordSupabaseError('students', err);
     return false;
   }
+}
+
+/**
+ * Syncs the parent User row first so public.students.user_id FK never fails on concurrent upserts.
+ */
+export async function syncUserAndStudentToSupabase(
+  user?: User | null,
+  student?: StudentProfile | null
+): Promise<{ userOk: boolean; studentOk: boolean }> {
+  const userOk = user ? await syncUserToSupabase(user) : false;
+  const studentOk = student ? await syncStudentToSupabase(student) : false;
+  return { userOk, studentOk };
 }
 
 export async function syncStudentZeroStateTablesToSupabase(params: {

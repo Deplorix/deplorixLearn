@@ -176,11 +176,19 @@ export const StudentMeetingsPage: React.FC = () => {
       return;
     }
 
+    const targetStudent = studentsRoster.find((s) => s.id === selectedStudentId);
+    const targetMentor = mentorsRoster.find((m) => m.id === selectedMentorId);
+    if (!isStaff && !targetMentor) {
+      setFormError('Please select a valid mentor before booking.');
+      return;
+    }
+    if (isStaff && !targetStudent) {
+      setFormError('Please select a valid student before scheduling.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const targetStudent = studentsRoster.find((s) => s.id === selectedStudentId);
-      const targetMentor = mentorsRoster.find((m) => m.id === selectedMentorId);
-
       await api.scheduleMeeting({
         attendee_id: isStaff ? selectedStudentId : targetMentor?.id,
         attendee_name: isStaff ? targetStudent?.name : targetMentor?.name,
@@ -201,7 +209,7 @@ export const StudentMeetingsPage: React.FC = () => {
         'success',
         isStaff
           ? `Confirmed 1-on-1 session scheduled with ${targetStudent?.name || 'student'}.`
-          : `Appointment requested for ${formatScheduledSlot(date, time)}. Notification sent to your mentor.`
+          : `Request sent to ${targetMentor?.name || 'your mentor'} for ${formatScheduledSlot(date, time)}. It will appear in their Pending Confirmation queue.`
       );
     } catch (err: any) {
       setFormError(err?.message || 'Unable to book appointment.');
@@ -551,7 +559,7 @@ export const StudentMeetingsPage: React.FC = () => {
               <select
                 value={selectedStudentId}
                 onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none font-semibold [color-scheme:light]"
               >
                 {studentsRoster.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -566,7 +574,7 @@ export const StudentMeetingsPage: React.FC = () => {
               <select
                 value={selectedMentorId}
                 onChange={(e) => setSelectedMentorId(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-purple-50/60 border border-purple-200 rounded-xl text-purple-900 font-semibold focus:outline-none"
+                className="w-full px-3.5 py-2.5 bg-purple-50/60 border border-purple-200 rounded-xl text-purple-900 font-semibold focus:outline-none [color-scheme:light]"
                 required
               >
                 {mentorsRoster.length === 0 ? (
@@ -590,7 +598,7 @@ export const StudentMeetingsPage: React.FC = () => {
               onChange={(e) => setTopic(e.target.value)}
               required
               placeholder="e.g. Project Architecture Review, Code Debugging, Career Guidance"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -603,7 +611,7 @@ export const StudentMeetingsPage: React.FC = () => {
                 min={getTomorrowYmd().slice(0, 10)}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none [color-scheme:light]"
               />
             </div>
             <div>
@@ -613,7 +621,7 @@ export const StudentMeetingsPage: React.FC = () => {
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 required
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none [color-scheme:light]"
               />
             </div>
             <div>
@@ -621,7 +629,7 @@ export const StudentMeetingsPage: React.FC = () => {
               <select
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none font-semibold [color-scheme:light]"
               >
                 <option value="30 mins">30 mins</option>
                 <option value="45 mins">45 mins</option>
@@ -633,7 +641,7 @@ export const StudentMeetingsPage: React.FC = () => {
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as any)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none font-semibold [color-scheme:light]"
               >
                 <option value="VIDEO_CALL">Video Call</option>
                 <option value="IN_PERSON">In-Person</option>
@@ -651,7 +659,7 @@ export const StudentMeetingsPage: React.FC = () => {
               value={agendaNotes}
               onChange={(e) => setAgendaNotes(e.target.value)}
               placeholder="Share context or specific questions so your mentor prepares ahead..."
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none resize-none"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none resize-none"
             />
           </div>
 
@@ -706,7 +714,7 @@ export const StudentMeetingsPage: React.FC = () => {
                   value={actionDate}
                   onChange={(e) => setActionDate(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none [color-scheme:light]"
                 />
               </div>
               <div>
@@ -716,7 +724,7 @@ export const StudentMeetingsPage: React.FC = () => {
                   value={actionTime}
                   onChange={(e) => setActionTime(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none [color-scheme:light]"
                 />
               </div>
             </div>
@@ -732,7 +740,7 @@ export const StudentMeetingsPage: React.FC = () => {
                 value={actionMeetLink}
                 onChange={(e) => setActionMeetLink(e.target.value)}
                 placeholder="https://meet.google.com/..."
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none"
               />
             </div>
           )}
@@ -751,7 +759,7 @@ export const StudentMeetingsPage: React.FC = () => {
                   ? 'Suggest another available day/time...'
                   : 'e.g. Please bring your GitHub PR link ready.'
               }
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none resize-none"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none resize-none"
             />
           </div>
 

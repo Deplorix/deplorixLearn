@@ -25,7 +25,9 @@ import {
   PlayCircle,
   FolderGit2,
   Calendar,
+  GripVertical,
 } from 'lucide-react';
+import { moveLessonToTarget } from '../../utils/lessonOrder.ts';
 
 interface AdminCoursesPageProps {
   onNavigate?: (path: string) => void;
@@ -67,6 +69,8 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
     quizzes: any[];
   } | null>(null);
   const [isCurriculumLoading, setIsCurriculumLoading] = useState(false);
+  const [draggedLessonId, setDraggedLessonId] = useState<string | null>(null);
+  const [isReorderingModuleId, setIsReorderingModuleId] = useState<string | null>(null);
 
   // Module Modal (Add / Edit)
   const [isModuleModalOpen, setIsModuleModalOpen] = useState(false);
@@ -157,6 +161,33 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
     } catch (err: any) {
       console.error(err);
       notifyError(err?.message || 'Failed to refresh curriculum.');
+    }
+  };
+
+  const handleLessonDrop = async (
+    event: React.DragEvent<HTMLDivElement>,
+    moduleId: string,
+    targetLessonId: string,
+    moduleLessons: any[]
+  ) => {
+    event.preventDefault();
+    const movingLessonId = event.dataTransfer.getData('text/plain') || draggedLessonId;
+    setDraggedLessonId(null);
+    if (!movingLessonId || isReorderingModuleId) return;
+
+    const reorderedLessons = moveLessonToTarget(moduleLessons, movingLessonId, targetLessonId);
+    if (reorderedLessons === moduleLessons) return;
+
+    setIsReorderingModuleId(moduleId);
+    try {
+      await api.reorderModuleLessons(moduleId, reorderedLessons.map((lesson) => lesson.id));
+      showToast('Lesson order saved. The first video is now Day 1.');
+      await refreshCurriculum();
+    } catch (err: any) {
+      console.error(err);
+      notifyError(err?.message || 'Failed to save the new lesson order.');
+    } finally {
+      setIsReorderingModuleId(null);
     }
   };
 
@@ -669,7 +700,12 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               </div>
             ) : (
               curriculumData.modules.map((mod: any, idx: number) => {
-                const modLessons = curriculumData.lessons.filter((l: any) => l.module_id === mod.id);
+                const modLessons = curriculumData.lessons
+                  .filter((l: any) => l.module_id === mod.id)
+                  .sort((a: any, b: any) =>
+                    (a.day_number || a.order || 0) - (b.day_number || b.order || 0) ||
+                    (a.order || 0) - (b.order || 0)
+                  );
                 const modQuiz = curriculumData.quizzes.find((q: any) => q.module_id === mod.id || q.id === mod.quiz_id);
 
                 return (
@@ -726,6 +762,11 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                         Lessons & Video Lectures ({modLessons.length})
                       </span>
+                      {modLessons.length > 1 && (
+                        <p className="text-[10px] text-slate-500">
+                          Drag lessons within this module to set the Day 1, Day 2, and following video order.
+                        </p>
+                      )}
 
                       {modLessons.length === 0 ? (
                         <p className="text-xs text-slate-400 italic py-2">
@@ -733,12 +774,28 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                         </p>
                       ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                          {modLessons.map((les: any) => (
+                          {modLessons.map((les: any, lessonIndex: number) => (
                             <div
                               key={les.id}
-                              className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3 shadow-2xs hover:border-purple-200 transition-all"
+                              draggable={!isReorderingModuleId}
+                              onDragStart={(event) => {
+                                event.dataTransfer.effectAllowed = 'move';
+                                event.dataTransfer.setData('text/plain', les.id);
+                                setDraggedLessonId(les.id);
+                              }}
+                              onDragOver={(event) => {
+                                event.preventDefault();
+                                event.dataTransfer.dropEffect = 'move';
+                              }}
+                              onDrop={(event) => handleLessonDrop(event, mod.id, les.id, modLessons)}
+                              onDragEnd={() => setDraggedLessonId(null)}
+                              aria-label={`Day ${lessonIndex + 1}: ${les.title}. Drag to reorder within this module.`}
+                              className={`p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3 shadow-2xs hover:border-purple-200 transition-all ${
+                                draggedLessonId === les.id ? 'opacity-50' : ''
+                              } ${isReorderingModuleId ? 'cursor-wait' : 'cursor-grab active:cursor-grabbing'}`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
+                                <GripVertical className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                                 <div className="p-2 rounded-lg bg-purple-50 text-purple-700 shrink-0">
                                   {les.type === 'VIDEO' ? (
                                     <Video className="w-3.5 h-3.5" />
@@ -751,6 +808,8 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                                     {les.title}
                                   </h5>
                                   <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-medium tabular-nums">
+                                    <span className="font-bold text-slate-700">Day {String(lessonIndex + 1).padStart(2, '0')}</span>
+                                    <span>·</span>
                                     <span>{les.duration || '45 mins'}</span>
                                     <span>·</span>
                                     <span className="uppercase text-purple-600 font-bold">{les.type}</span>
@@ -910,7 +969,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
                 required
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
+                className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
               />
             </div>
 
@@ -960,7 +1019,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
+                  className="w-full px-3 py-2 text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
                 >
                   <option value="PUBLISHED">PUBLISHED</option>
                   <option value="DRAFT">DRAFT</option>
@@ -1034,7 +1093,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               value={moduleOrder}
               onChange={(e) => setModuleOrder(e.target.value)}
               required
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -1089,7 +1148,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
         subtitle="Attach a Google Drive or YouTube link to play strictly inside the DeploriX Classroom with exact schedule date & time."
         maxWidth="max-w-lg"
       >
-        <form onSubmit={handleSaveLesson} className="space-y-3 text-xs">
+        <form onSubmit={handleSaveLesson} className="admin-course-lesson-form space-y-3 text-xs">
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Lesson Title</label>
             <input
@@ -1122,7 +1181,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 value={lessonDuration}
                 onChange={(e) => setLessonDuration(e.target.value)}
                 placeholder="50 mins"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -1134,7 +1193,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 type="date"
                 value={lessonScheduledDate}
                 onChange={(e) => setLessonScheduledDate(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -1157,7 +1216,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               value={lessonVideoUrl}
               onChange={(e) => setLessonVideoUrl(e.target.value)}
               placeholder="https://drive.google.com/file/d/.../view or https://www.youtube.com/watch?v=..."
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-mono text-[11px]"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-mono text-[11px]"
             />
             {lessonVideoUrl.trim() && isSafeEmbedOrVideoUrl(lessonVideoUrl) && (
               <div className="mt-2">
@@ -1180,7 +1239,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setLessonContent(e.target.value)}
               rows={3}
               placeholder="Summary of code snippets, repository links, or guidance..."
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none text-[11px]"
+              className="w-full p-2.5 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none text-[11px]"
             />
           </div>
 
@@ -1220,7 +1279,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 value={quizTitle}
                 onChange={(e) => setQuizTitle(e.target.value)}
                 required
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
+                className="w-full px-3 py-2 text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
               />
             </div>
             <div>
@@ -1232,7 +1291,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 value={quizPassingScore}
                 onChange={(e) => setQuizPassingScore(e.target.value)}
                 required
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
+                className="w-full px-3 py-2 text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
               />
             </div>
           </div>
@@ -1245,7 +1304,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setQuizQuestion1(e.target.value)}
               required
               placeholder="Enter question statement..."
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none font-semibold text-xs"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-white border border-slate-200 rounded-xl focus:outline-none font-semibold text-xs"
             />
 
             <div className="space-y-1.5 pt-1">
@@ -1264,7 +1323,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                     onChange={(e) => setQuizOpt1A(e.target.value)}
                     placeholder="Option A"
                     required
-                    className="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    className="flex-1 px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-white border border-slate-200 rounded-lg text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -1280,7 +1339,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                     onChange={(e) => setQuizOpt1B(e.target.value)}
                     placeholder="Option B"
                     required
-                    className="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    className="flex-1 px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-white border border-slate-200 rounded-lg text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -1295,7 +1354,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                     value={quizOpt1C}
                     onChange={(e) => setQuizOpt1C(e.target.value)}
                     placeholder="Option C"
-                    className="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    className="flex-1 px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-white border border-slate-200 rounded-lg text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -1310,7 +1369,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                     value={quizOpt1D}
                     onChange={(e) => setQuizOpt1D(e.target.value)}
                     placeholder="Option D"
-                    className="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    className="flex-1 px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500 placeholder:opacity-100 bg-white border border-slate-200 rounded-lg text-xs"
                   />
                 </div>
               </div>

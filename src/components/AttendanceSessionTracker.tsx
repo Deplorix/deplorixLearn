@@ -1,79 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { api } from '../services/api.ts';
-import { Clock, Play, Pause, Square, CheckCircle2, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { Play, Pause } from 'lucide-react';
+import { useAttendanceSession } from '../context/AttendanceSessionContext.tsx';
 
 export const AttendanceSessionTracker: React.FC = () => {
-  const [isActive, setIsActive] = useState(true);
-  const [seconds, setSeconds] = useState(0);
-  const [totalMinutesToday, setTotalMinutesToday] = useState(0);
-  const timerRef = useRef<any>(null);
-
-  useEffect(() => {
-    // 1. Initialize or resume active session
-    let isMounted = true;
-    const initSession = async () => {
-      try {
-        const res = await api.startAttendanceSession();
-        if (isMounted && res.session) {
-          setSeconds(res.session.duration_seconds || 0);
-          setIsActive(true);
-        }
-        const activeRes = await api.getActiveAttendanceSession();
-        if (isMounted) {
-          setTotalMinutesToday(activeRes.totalMinutesToday || 0);
-        }
-      } catch (err) {
-        console.error('Session init error:', err);
-      }
-    };
-
-    initSession();
-
-    // 2. Periodic heartbeat every 30 seconds
-    const heartbeatInterval = setInterval(() => {
-      if (isActive) {
-        api.heartbeatAttendanceSession().catch(() => {});
-      }
-    }, 30000);
-
-    // 3. Clean closure on window unload
-    const handleUnload = () => {
-      navigator.sendBeacon('/api/attendance/session/stop');
-    };
-    window.addEventListener('beforeunload', handleUnload);
-
-    return () => {
-      isMounted = false;
-      clearInterval(heartbeatInterval);
-      window.removeEventListener('beforeunload', handleUnload);
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, []);
-
-  // Timer ticker
-  useEffect(() => {
-    if (isActive) {
-      timerRef.current = setInterval(() => {
-        setSeconds((prev) => prev + 1);
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isActive]);
-
-  const togglePause = async () => {
-    if (isActive) {
-      setIsActive(false);
-      await api.stopAttendanceSession().catch(() => {});
-    } else {
-      setIsActive(true);
-      await api.startAttendanceSession().catch(() => {});
-    }
-  };
+  const { isActive, seconds, totalMinutesToday, togglePause } = useAttendanceSession();
 
   const formatTime = (totalSec: number) => {
     const hrs = Math.floor(totalSec / 3600);
@@ -98,7 +28,7 @@ export const AttendanceSessionTracker: React.FC = () => {
             </span>
           </div>
           <span className="text-[11px] text-slate-500 block">
-            Institutional attendance records auto-accrue while actively logged in · Today: {totalMinutesToday + Math.round(seconds / 60)} mins
+            Attendance is marked present after 5 minutes of active session time · Today: {totalMinutesToday} mins
           </span>
         </div>
       </div>

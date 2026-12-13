@@ -42,9 +42,8 @@ export interface CourseProgressionMeta {
 
 /**
  * Orders lessons sequentially across a course's modules (order ascending, then lesson order ascending)
- * and computes strict Day 1 -> Day 2 -> Day 3 unlocking based on Mon–Fri study days (Sat & Sun excluded):
- *   1) Working days elapsed from student.enrollment_date (Day N requires workingDaysElapsed >= N - 1)
- *   2) Previous day's class viewed or completed (Day N requires Day N-1 viewed/completed)
+ * and unlocks each next class only after the previous class is completed. Scheduled dates remain
+ * available as curriculum metadata but do not prevent students from progressing after completion.
  */
 export function hydrateCourseForStudent(params: {
   course: Course;
@@ -77,9 +76,8 @@ export function hydrateCourseForStudent(params: {
   const currentCalendarDay = Math.max(1, weekdaysCounted || 1);
 
   const completedIds = new Set(student?.completed_lesson_ids || []);
-  const viewedIds = new Set(student?.viewed_lesson_ids || []);
 
-  // Track cumulative sequential chain so Day N requires ALL Days 1..N-1 to have been seen/completed
+  // Track cumulative sequential completion so Day N requires every earlier day to be completed.
   let previousChainSatisfied = true;
 
   const hydratedLessons: HydratedLesson[] = sortedLessons.map((les, index) => {
@@ -106,7 +104,7 @@ export function hydrateCourseForStudent(params: {
 
     const isDateUnlocked = dayNumber === 1 || daysElapsed >= dayNumber - 1;
     const isPrevDone = dayNumber === 1 || previousChainSatisfied;
-    const isUnlocked = dayNumber === 1 || (isDateUnlocked && isPrevDone);
+    const isUnlocked = dayNumber === 1 || isPrevDone;
 
     let lockReason = '';
     if (!isUnlocked) {
@@ -119,9 +117,7 @@ export function hydrateCourseForStudent(params: {
       }
     }
 
-    // Current lesson satisfies "seen" for Day N+1 if it is either completed or viewed
-    const currentSatisfied = completedIds.has(les.id) || viewedIds.has(les.id);
-    previousChainSatisfied = previousChainSatisfied && currentSatisfied;
+    previousChainSatisfied = previousChainSatisfied && completedIds.has(les.id);
 
     return {
       ...les,

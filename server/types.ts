@@ -1350,6 +1350,8 @@ export interface LeetCodeUserProgressRecord {
   solvedProblemIds: string[];
   learnedDays: number[];
   currentDay: number;
+  lastSubmissionDate?: string;
+  lastSubmittedProblemId?: string;
   updated_at?: string;
 }
 

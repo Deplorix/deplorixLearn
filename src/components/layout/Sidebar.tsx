@@ -15,7 +15,6 @@ import {
   Award,
   Users,
   UserCheck,
-  Layers,
   DollarSign,
   TrendingUp,
   Settings,
@@ -87,7 +86,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { label: 'My Course', path: '/student/course', icon: BookOpen },
           { label: 'My Offer Letter', path: '/student/offer-letter', icon: FileCheck2 },
           { label: 'Academics Ledger', path: '/student/ledger', icon: FileText },
-          { label: 'Modules & Lessons', path: '/student/modules', icon: Layers },
           { label: 'Course Materials', path: '/student/materials', icon: FolderGit2 },
           ...(!isNonTech ? [{ label: 'LeetCode', path: '/student/leetcode', icon: Code }] : []),
           { label: 'Assignments', path: '/student/assignments', icon: FileCheck2 },
@@ -99,7 +97,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { group: 'Mentorship & Live', items: [
             { label: 'Attendance', path: '/student/attendance', icon: CalendarCheck },
             { label: 'Mentor & Schedule', path: '/student/mentor', icon: UserCheck },
-            { label: 'Messages', path: '/student/messages', icon: MessageSquare },
             { label: 'Meetings', path: '/student/meetings', icon: Video },
             { label: 'AI Assistant', path: '/student/ai', icon: Sparkles },
           ]},

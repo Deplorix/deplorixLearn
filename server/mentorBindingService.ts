@@ -50,6 +50,34 @@ const STUDY_PLAN_BATCH_TEMPLATES: Record<
     timing: 'Mon, Wed, Fri · 06:30 PM IST',
     keywords: ['ui', 'ux', 'design', 'figma', 'product'],
   },
+  crs_07: {
+    id: 'bat_crs_07',
+    code: 'DLX-CLOUD-2026',
+    name: 'Cloud Computing & Databases Cohort',
+    timing: 'Mon, Wed, Fri · 07:30 PM IST',
+    keywords: ['aws', 'cloud', 'docker', 'ci/cd', 'sql', 'nosql', 'database'],
+  },
+  crs_08: {
+    id: 'bat_crs_08',
+    code: 'DLX-DA-2026',
+    name: 'Data Analytics & BI Cohort',
+    timing: 'Tue, Thu, Sat · 07:00 PM IST',
+    keywords: ['excel', 'sql', 'power bi', 'tableau', 'analytics', 'bi'],
+  },
+  crs_09: {
+    id: 'bat_crs_09',
+    code: 'DLX-IOT-2026',
+    name: 'Embedded Systems & IoT Cohort',
+    timing: 'Mon, Wed, Fri · 08:00 PM IST',
+    keywords: ['arduino', 'esp32', 'raspberry pi', 'iot', 'embedded', 'sensors'],
+  },
+  crs_10: {
+    id: 'bat_crs_10',
+    code: 'DLX-AIML-2026',
+    name: 'Artificial Intelligence & ML Cohort',
+    timing: 'Tue, Thu, Sat · 08:00 PM IST',
+    keywords: ['ai', 'ml', 'numpy', 'pandas', 'machine learning', 'fault detection'],
+  },
 };
 
 export function toBioSubdomainSlug(rawInput?: string | null, fallbackId?: string): string {

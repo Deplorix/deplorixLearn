@@ -67,22 +67,22 @@ class NotificationService {
       year: 'numeric',
     });
 
-    const studentName = student.name || 'Student Fellow';
-    const courseTitle = student.course_title || 'Java Full-Stack Developer Course';
-    const studentId = student.deplorix_id || 'DLX-STU-000005';
-    const attendance = student.attendance_percentage ?? 96;
-    const completedVideos = student.completed_videos_count ?? 34;
-    const totalVideos = student.total_videos_count ?? 60;
-    const completedModules = student.completed_modules_count ?? 3;
-    const totalModules = student.total_modules_count ?? 5;
-    const quizAvg = student.quiz_average_pct ?? 92.5;
-    const projects = student.projects_approved ?? 3;
-    const leetCode = student.leetcode_solved_count ?? 74;
-    const commits = student.github_commits_count ?? 48;
-    const readiness = student.career_readiness_score ?? 84;
+    const studentName = student.name || 'Student';
+    const courseTitle = student.course_title || 'Enrolled Course';
+    const studentId = student.deplorix_id || 'DLX-STU-PENDING';
+    const attendance = student.attendance_percentage ?? 0;
+    const completedVideos = student.completed_videos_count ?? 0;
+    const totalVideos = student.total_videos_count ?? 0;
+    const completedModules = student.completed_modules_count ?? 0;
+    const totalModules = student.total_modules_count ?? 0;
+    const quizAvg = student.quiz_average_pct ?? 0;
+    const projects = student.projects_approved ?? 0;
+    const leetCode = student.leetcode_solved_count ?? 0;
+    const commits = student.github_commits_count ?? 0;
+    const readiness = student.career_readiness_score ?? 0;
     const dues = student.balance_due ?? 0;
     const mentor = student.mentor_name || 'Assigned Faculty Mentor';
-    const remarks = customNotes || student.notes || 'Consistent academic performance, punctual in video classes, and active in code lab sprints.';
+    const remarks = customNotes || student.notes || 'Consistent academic performance and active participation.';
 
     if (reportType === 'WEEKLY') {
       return `🎓 *DEPLORIX ACADEMY · WEEKLY PERFORMANCE AUDIT*

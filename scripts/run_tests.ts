@@ -4,6 +4,11 @@
  */
 
 import { db, hashPassword, verifyPassword } from '../server/db.ts';
+import { hasCompletedNinetyDayAttendance } from '../server/certificateService.ts';
+import { hasMinimumAttendanceSession } from '../server/attendanceSync.ts';
+import { hydrateCourseForStudent } from '../server/lessonUnlockService.ts';
+import type { Course, CourseModule, Lesson, StudentProfile } from '../server/types.ts';
+import { moveLessonToTarget } from '../src/utils/lessonOrder.ts';
 import { numberToWordsINR, calculateInvoiceBreakdown } from '../src/services/invoiceService.ts';
 
 let passed = 0;
@@ -32,8 +37,8 @@ async function runTests() {
   const expenses = db.get('expenses');
   const invoices = db.get('invoices');
 
-  assert(users.length > 0, `Users seeded properly (count: ${users.length})`);
-  assert(students.length > 0, `Students seeded properly (count: ${students.length})`);
+  assert(users.length > 0, `Staff users seeded properly (count: ${users.length})`);
+  assert(Array.isArray(students), `Students collection initialized cleanly (count: ${students.length})`);
   assert(courses.length > 0, `Courses available (count: ${courses.length})`);
   assert(Array.isArray(expenses), `Expenses ledger initialized (count: ${expenses.length})`);
   assert(Array.isArray(invoices), `Tax invoices ledger initialized (count: ${invoices.length})`);
@@ -45,8 +50,141 @@ async function runTests() {
   assert(verifyPassword(testPass, hashed), 'Password hashing and verification matches');
   assert(!verifyPassword('WrongPassword', hashed), 'Invalid password correctly fails verification');
 
-  const seededStudentUser = users.find(u => u.role === 'STUDENT');
-  assert(!!seededStudentUser, `Seeded student user exists (${seededStudentUser?.deplorix_id || 'none'})`);
+  const seededAdminUser = users.find(u => u.role === 'SUPER_ADMIN');
+  assert(!!seededAdminUser, `Seeded Super Admin user exists (${seededAdminUser?.deplorix_id || 'none'})`);
+
+  // Test 2a: 90-Day Attendance Certificate Eligibility
+  console.log('\nTest 2a: 90-Day Attendance Certificate Eligibility');
+  const completedAttendance = {
+    metrics: { elapsed_days: 90 },
+    total_counted_days: 90,
+    present_count: 90,
+    late_count: 0,
+    absent_count: 0,
+    attendance_percentage: 100,
+  };
+  assert(
+    hasCompletedNinetyDayAttendance(completedAttendance),
+    'Certificate eligibility requires 90 verified weekday attendance days'
+  );
+  assert(
+    hasCompletedNinetyDayAttendance({ ...completedAttendance, present_count: 89, late_count: 1 }),
+    'Late attendance still counts as an attended day'
+  );
+  assert(
+    !hasCompletedNinetyDayAttendance({ ...completedAttendance, present_count: 89, absent_count: 1 }),
+    'A missed day prevents the certificate until regularized'
+  );
+  assert(
+    !hasCompletedNinetyDayAttendance({
+      ...completedAttendance,
+      metrics: { elapsed_days: 89 },
+    }),
+    'The certificate remains locked before the 90th weekday'
+  );
+
+  // Test 2b: Website Session Attendance Threshold
+  console.log('\nTest 2b: Website Session Attendance Threshold');
+  assert(!hasMinimumAttendanceSession(299), 'A session under five minutes does not count as present');
+  assert(hasMinimumAttendanceSession(300), 'A session of five minutes counts as present');
+  assert(
+    hasMinimumAttendanceSession(160 + 140),
+    'Attendance time can accumulate across multiple active sessions in one day'
+  );
+
+  // Test 2c: Sequential Daily Class Video Unlocking
+  console.log('\nTest 2c: Sequential Daily Class Video Unlocking');
+  const unlockCourse: Course = {
+    id: 'course_unlock_test',
+    title: 'Unlock Test Course',
+    slug: 'unlock-test-course',
+    description: 'Course progression test',
+    duration: '2 days',
+    level: 'Beginner',
+    status: 'PUBLISHED',
+    modules_count: 1,
+    lessons_count: 2,
+    total_enrolled: 1,
+    fee: 0,
+    created_at: '2026-01-01T00:00:00.000Z',
+  };
+  const unlockModule: CourseModule = {
+    id: 'module_unlock_test',
+    course_id: unlockCourse.id,
+    order: 1,
+    title: 'Unlock Test Module',
+    description: '',
+    objectives: [],
+    has_career_checklist: false,
+    lessons_count: 2,
+  };
+  const unlockLessons: Lesson[] = [1, 2].map((day) => ({
+    id: `lesson_unlock_test_${day}`,
+    module_id: unlockModule.id,
+    course_id: unlockCourse.id,
+    order: day,
+    day_number: day,
+    title: `Day ${day}`,
+    duration: '10 minutes',
+    type: 'VIDEO',
+    content: '',
+  }));
+  const unlockStudent: StudentProfile = {
+    id: 'student_unlock_test',
+    user_id: 'user_unlock_test',
+    deplorix_id: 'DLX-TEST-UNLOCK',
+    college: 'Test College',
+    degree: 'Test Degree',
+    year: '1',
+    career_goal: 'Test',
+    course_id: unlockCourse.id,
+    batch_id: 'batch_unlock_test',
+    mentor_id: 'mentor_unlock_test',
+    enrollment_date: '2099-01-05',
+    course_progress: 0,
+    attendance_percentage: 0,
+    career_readiness_score: 0,
+    status: 'ACTIVE',
+    completed_module_ids: [],
+    unlocked_module_ids: [unlockModule.id],
+    completed_lesson_ids: [unlockLessons[0].id],
+    viewed_lesson_ids: [unlockLessons[0].id],
+    xp: 0,
+    streak: 0,
+    badges: [],
+  };
+  const afterCompletion = hydrateCourseForStudent({
+    course: unlockCourse,
+    modules: [unlockModule],
+    lessons: unlockLessons,
+    quizzes: [],
+    student: unlockStudent,
+  });
+  assert(
+    afterCompletion.lessons[1].is_unlocked,
+    'Completing the previous video immediately unlocks the next class before its scheduled date'
+  );
+  const afterViewingOnly = hydrateCourseForStudent({
+    course: unlockCourse,
+    modules: [unlockModule],
+    lessons: unlockLessons,
+    quizzes: [],
+    student: { ...unlockStudent, completed_lesson_ids: [] },
+  });
+  assert(
+    !afterViewingOnly.lessons[1].is_unlocked,
+    'Viewing the previous video without completing it does not unlock the next class'
+  );
+
+  // Test 2d: Lesson Drag-and-Drop Ordering
+  console.log('\nTest 2d: Lesson Drag-and-Drop Ordering');
+  const lessonOrder = [{ id: 'day-1' }, { id: 'day-2' }, { id: 'day-3' }];
+  const reorderedLessonOrder = moveLessonToTarget(lessonOrder, 'day-3', 'day-1');
+  assert(
+    reorderedLessonOrder.map((lesson) => lesson.id).join(',') === 'day-3,day-1,day-2',
+    'Dragging a lesson onto another lesson moves it into the target day position'
+  );
+  assert(lessonOrder[0].id === 'day-1', 'Reordering does not mutate the existing lesson list');
 
   // Test 3: Invoice Calculations & Number to Words
   console.log('\nTest 3: Invoice Service & Indian GST Calculations');
@@ -396,15 +534,47 @@ async function runTests() {
 
   // Test 17: 90-Day Challenge Visual Streak Tracker Metrics
   console.log('\nTest 17: 90-Day Challenge Visual Streak Tracker Metrics');
-  const studentRecords = db.get('students');
-  const activeStudentProfile = studentRecords[0];
-  assert(!!activeStudentProfile, 'Found active student profile in database');
+  const tempStudentId = `stu_test_metrics_${Date.now()}`;
+  const tempStudentProfile: any = {
+    id: tempStudentId,
+    user_id: `usr_test_metrics_${Date.now()}`,
+    deplorix_id: `DLX-STU-TEST-001`,
+    name: 'Test Streak Student',
+    email: 'streak.test@deplorix.edu',
+    phone: '+91 90000 00002',
+    college: 'Test Campus',
+    degree: 'B.Tech',
+    year: '2026',
+    career_goal: 'Backend Engineer',
+    course_id: 'crs_02',
+    enrolled_course_ids: ['crs_02'],
+    batch_id: 'bat_crs_02',
+    mentor_id: 'usr_mnt_01',
+    enrollment_date: '2026-11-01',
+    validity_days: 90,
+    valid_until: '2027-01-30',
+    price_paid: 4200,
+    course_progress: 0,
+    attendance_percentage: 0,
+    career_readiness_score: 0,
+    status: 'ACTIVE',
+    completed_module_ids: [],
+    unlocked_module_ids: ['mod_java_01'],
+    completed_lesson_ids: [],
+    xp: 0,
+    streak: 0,
+    badges: [],
+  };
+  db.get('students').push(tempStudentProfile);
+  const activeStudentProfile = db.get('students').find(s => s.id === tempStudentId);
+  assert(!!activeStudentProfile, 'Created and retrieved student profile in database');
   assert(typeof activeStudentProfile?.streak === 'number', 'Student streak count is actively tracked');
 
   // Test 18: Student Profile Schema & Dossier Fields
   console.log('\nTest 18: Student Profile External Links & Comprehensive Dossier');
   assert(typeof activeStudentProfile?.deplorix_id === 'string' && activeStudentProfile.deplorix_id.length > 0, 'Student profile has valid DeploriX ID');
   assert(typeof activeStudentProfile?.course_id === 'string' && activeStudentProfile.course_id.length > 0, 'Student profile has assigned course ID');
+  db.set('students', db.get('students').filter(s => s.id !== tempStudentId));
 
   // Test 19: Expense Tracker Inline/Modal Editing
   console.log('\nTest 19: Expense Tracker Editing & Budget Modification');

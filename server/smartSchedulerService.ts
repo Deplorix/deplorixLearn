@@ -9,6 +9,7 @@ import {
   getUtcWeekdayLabel,
   computeResidencyMetrics,
   getNextWeekdayYmd,
+  MINIMUM_ATTENDANCE_SESSION_SECONDS,
 } from './attendanceSync.ts';
 
 export type SchedulerDayStatus =
@@ -255,15 +256,19 @@ export function buildSmartSchedulerForStudent(params: {
     }
   }
 
+  const sessionSecondsByDay = new Map<string, number>();
   for (const sess of attendanceSessions) {
     if (sess.student_id !== student.user_id && sess.student_id !== student.id) continue;
     const dYmd = toUtcYmd(sess.session_date || sess.start_time);
     if (dYmd < metrics.enrollment_date || dYmd > metrics.valid_until) continue;
     if (isWeekendYmd(dYmd)) continue;
-    if (!dayStatusMap.has(dYmd) && (sess.duration_seconds >= 60 || sess.is_active)) {
+    sessionSecondsByDay.set(dYmd, (sessionSecondsByDay.get(dYmd) || 0) + (sess.duration_seconds || 0));
+  }
+  for (const [dYmd, totalSeconds] of sessionSecondsByDay) {
+    if (totalSeconds >= MINIMUM_ATTENDANCE_SESSION_SECONDS) {
       dayStatusMap.set(dYmd, {
         status: 'PRESENT',
-        remark: 'Active study session logged',
+        remark: 'Verified website session (5+ minutes)',
       });
     }
   }

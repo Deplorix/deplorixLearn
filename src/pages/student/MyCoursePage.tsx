@@ -390,7 +390,7 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
                 {course.title} ({modules.length} Modules · {lessons.length} Sequential Daily Classes)
               </h2>
               <p className="text-xs text-slate-500">
-                Classes unlock sequentially from Day 1 based on your enrollment date and prior day completion.
+                Complete each daily class to unlock the next video.
               </p>
             </div>
             <span className="text-xs font-bold text-purple-700">
@@ -404,7 +404,7 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <Calendar className="w-4 h-4 text-purple-300" />
-                  <span>Day-by-Day Sequential Unlock Schedule</span>
+                  <span>Completion-Based Daily Class Unlocks</span>
                 </div>
                 <span className="text-xs font-mono text-purple-200 tabular-nums">
                   Enrolled {progression.enrollment_date} · Day {progression.current_calendar_day} Active
@@ -691,9 +691,9 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
                       <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
                         <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                         <div>
-                          <strong className="font-extrabold">Module Schedule Locked</strong>
+                          <strong className="font-extrabold">Module Locked</strong>
                           <p className="text-[11px] text-amber-800 mt-0.5">
-                            Lessons in this module unlock automatically on their scheduled day once previous classes have been completed.
+                            Lessons in this module unlock automatically once previous classes have been completed.
                           </p>
                         </div>
                       </div>
