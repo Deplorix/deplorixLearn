@@ -3176,20 +3176,6 @@ var STUDY_PLAN_BATCH_TEMPLATES = {
     timing: "Mon - Fri \xB7 08:00 PM IST",
     keywords: ["python", "data science", "django", "fastapi", "ml"]
   },
-  crs_04: {
-    id: "bat_crs_04",
-    code: "DLX-DM-2026",
-    name: "Digital Marketing & Growth Accelerator Cohort",
-    timing: "Tue, Thu, Sat \xB7 06:30 PM IST",
-    keywords: ["marketing", "growth", "seo", "performance"]
-  },
-  crs_05: {
-    id: "bat_crs_05",
-    code: "DLX-HR-2026",
-    name: "HR & Talent Acquisition Leadership Cohort",
-    timing: "Tue, Thu, Sat \xB7 07:00 PM IST",
-    keywords: ["hr", "talent", "people", "recruitment"]
-  },
   crs_06: {
     id: "bat_crs_06",
     code: "DLX-UX-2026",
@@ -4447,36 +4433,6 @@ var DeplorixDatabase = class {
         created_at: "2026-01-12T00:00:00Z"
       },
       {
-        id: "crs_04",
-        title: "Digital Marketing & Growth Course",
-        slug: "digital-marketing-growth",
-        description: "Search Engine Optimization (SEO), Performance Marketing, Google Ads, Meta Ads Manager, analytics attribution, and viral copywriting.",
-        duration: "90 Days",
-        level: "Basic / Starter",
-        status: "PUBLISHED",
-        modules_count: 4,
-        lessons_count: 12,
-        total_enrolled: 0,
-        fee: 3500,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-01-15T00:00:00Z"
-      },
-      {
-        id: "crs_05",
-        title: "Human Resources & Talent Management Course",
-        slug: "human-resources-management",
-        description: "Talent acquisition, HR analytics, payroll compliance, labor laws, performance management systems, and employee engagement.",
-        duration: "90 Days",
-        level: "Basic / Starter",
-        status: "PUBLISHED",
-        modules_count: 4,
-        lessons_count: 12,
-        total_enrolled: 0,
-        fee: 3500,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-01-20T00:00:00Z"
-      },
-      {
         id: "crs_06",
         title: "UI/UX Design & Product Experience Course",
         slug: "ui-ux-product-design",
@@ -4661,52 +4617,6 @@ var DeplorixDatabase = class {
         description: "Scikit-Learn, regression, classification, random forests, hyperparameter tuning, and cross-validation.",
         objectives: ["Train supervised machine learning models", "Evaluate confusion matrices and ROC-AUC curves", "Deploy inference APIs with FastAPI"],
         quiz_id: "quiz_py_03",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      // Modules for crs_04 (Digital Marketing & Growth Course)
-      {
-        id: "mod_mkt_01",
-        course_id: "crs_04",
-        order: 1,
-        title: "Search Engine Optimization & Organic Growth",
-        description: "Technical SEO, keyword taxonomy, Core Web Vitals, backlink strategies, and search engine crawling algorithms.",
-        objectives: ["Conduct comprehensive technical SEO audits", "Optimize page speed and mobile indexing", "Build automated keyword monitoring dashboards"],
-        quiz_id: "quiz_mkt_01",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_mkt_02",
-        course_id: "crs_04",
-        order: 2,
-        title: "Performance Marketing & Paid Acquisition Channels",
-        description: "Google Search & Display Ads, Meta Ads Manager, ROAS attribution, CAC reduction, and A/B split testing.",
-        objectives: ["Launch scalable search and social campaign funnels", "Optimize cost-per-acquisition (CPA)", "Perform multivariate landing page experiments"],
-        quiz_id: "quiz_mkt_02",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      // Modules for crs_05 (Human Resources & Talent Management Course)
-      {
-        id: "mod_hr_01",
-        course_id: "crs_05",
-        order: 1,
-        title: "Talent Acquisition & Technical Recruiting Strategy",
-        description: "Strategic headcount planning, candidate persona modeling, technical sourcing, and competency-based interview design.",
-        objectives: ["Structure unbiased behavioral interview scorecards", "Shorten Time-to-Hire metrics", "Optimize applicant tracking systems (ATS)"],
-        quiz_id: "quiz_hr_01",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_hr_02",
-        course_id: "crs_05",
-        order: 2,
-        title: "Labor Laws, Compliance & Strategic People Ops",
-        description: "Statutory compliance, employee grievance arbitration, performance management OKRs, and executive culture design.",
-        objectives: ["Enforce labor code compliance and payroll audits", "Implement objective quarterly performance reviews", "Drive employee retention initiatives"],
-        quiz_id: "quiz_hr_02",
         has_career_checklist: true,
         lessons_count: 3
       },
@@ -5058,92 +4968,6 @@ var DeplorixDatabase = class {
       ...javaLessons,
       // Lessons for crs_03 (Python & Data Science Developer Course) - Day 01 .. Day 12 sequential daily classes
       ...pythonLessons,
-      // Lessons for crs_04 (Digital Marketing & Growth Course)
-      {
-        id: "les_mkt_01_01",
-        module_id: "mod_mkt_01",
-        course_id: "crs_04",
-        order: 1,
-        title: "Technical SEO Audits, Core Web Vitals & Search Crawlers",
-        duration: "45 mins",
-        type: "VIDEO",
-        content: "Mastering robots.txt, canonicalization, JSON-LD Schema structured data, crawl budgets, and lighthouse performance optimization.",
-        video_url: "https://www.youtube.com/embed/nU-IIXBWlS4"
-      },
-      {
-        id: "les_mkt_01_02",
-        module_id: "mod_mkt_01",
-        course_id: "crs_04",
-        order: 2,
-        title: "Keyword Intent Mapping & High-Converting Content Funnels",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Analyzing search intent, competitive keyword gap analysis, semantic search clusters, and skyscraper content strategy."
-      },
-      {
-        id: "les_mkt_02_01",
-        module_id: "mod_mkt_02",
-        course_id: "crs_04",
-        order: 1,
-        title: "Performance Marketing: Google Search & Meta Ads Architecture",
-        duration: "60 mins",
-        type: "VIDEO",
-        content: "Campaign hierarchy, custom audience lookalikes, pixel tracking conversion API (CAPI), and bid strategy automation.",
-        video_url: "https://www.youtube.com/embed/mQ_X0L2kL1c"
-      },
-      {
-        id: "les_mkt_02_02",
-        module_id: "mod_mkt_02",
-        course_id: "crs_04",
-        order: 2,
-        title: "ROAS Attribution, CAC Reduction & Multivariate A/B Testing",
-        duration: "55 mins",
-        type: "ASSIGNMENT",
-        content: "Conducting live landing page split experiments, calculating blended CAC, and building attribution dashboards."
-      },
-      // Lessons for crs_05 (Human Resources & Talent Management Course)
-      {
-        id: "les_hr_01_01",
-        module_id: "mod_hr_01",
-        course_id: "crs_05",
-        order: 1,
-        title: "Strategic Talent Acquisition & Technical Sourcing Architectures",
-        duration: "45 mins",
-        type: "VIDEO",
-        content: "Boolean search strings, LinkedIn Recruiter workflows, candidate persona engineering, and passive candidate engagement.",
-        video_url: "https://www.youtube.com/embed/7V2A_9fD2qM"
-      },
-      {
-        id: "les_hr_01_02",
-        module_id: "mod_hr_01",
-        course_id: "crs_05",
-        order: 2,
-        title: "Competency-Based Interview Scorecards & Offer Negotiation",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Designing structured STAR interview frameworks, calculating candidate conversion ratios, and competitive salary benchmarking."
-      },
-      {
-        id: "les_hr_02_01",
-        module_id: "mod_hr_02",
-        course_id: "crs_05",
-        order: 1,
-        title: "Indian Labor Laws, Statutory Compliance & Payroll Systems",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "PF, ESI, Gratuity, Bonus calculations, POSH compliance mandates, and automated payroll reconciliation systems.",
-        video_url: "https://www.youtube.com/embed/oZAgZZ_FpP0"
-      },
-      {
-        id: "les_hr_02_02",
-        module_id: "mod_hr_02",
-        course_id: "crs_05",
-        order: 2,
-        title: "Performance Management Systems, OKRs & Retention Culture",
-        duration: "50 mins",
-        type: "ASSIGNMENT",
-        content: "Developing quarterly OKR appraisal metrics, 360-degree feedback reviews, and talent retention intervention roadmaps."
-      },
       // Lessons for crs_06 (UI/UX Design & Product Experience Course)
       {
         id: "les_ux_01_01",
@@ -5763,100 +5587,6 @@ var DeplorixDatabase = class {
           }
         ]
       },
-      // Quizzes for crs_04 (Digital Marketing & Growth Course)
-      {
-        id: "quiz_mkt_01",
-        module_id: "mod_mkt_01",
-        course_id: "crs_04",
-        title: "Technical SEO & Core Web Vitals Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_mkt_1_1",
-            type: "MCQ",
-            question: 'What is the purpose of a canonical tag (`rel="canonical"`) on a webpage?',
-            options: [
-              "To encrypt user cookies for HTTPS compliance",
-              "To specify the master preferred URL and prevent duplicate content dilution penalties across search engines",
-              "To force Google to re-crawl the page within 60 seconds",
-              "To enable Facebook Pixel tracking"
-            ],
-            correctAnswers: [1],
-            explanation: "Canonical tags tell search crawlers which version of a page is the original source, consolidating search authority."
-          }
-        ]
-      },
-      {
-        id: "quiz_mkt_02",
-        module_id: "mod_mkt_02",
-        course_id: "crs_04",
-        title: "Performance Marketing & ROAS Attribution Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_mkt_2_1",
-            type: "MCQ",
-            question: "How is ROAS (Return on Ad Spend) calculated?",
-            options: [
-              "(Revenue Generated from Ads / Total Ad Spend)",
-              "(Ad Spend / Total Website Visitors)",
-              "(Cost Per Click * Impressions) / 100",
-              "Net Profit / Cost of Goods Sold"
-            ],
-            correctAnswers: [0],
-            explanation: "ROAS = Revenue generated divided by the total advertising dollars spent on that campaign."
-          }
-        ]
-      },
-      // Quizzes for crs_05 (Human Resources & Talent Management Course)
-      {
-        id: "quiz_hr_01",
-        module_id: "mod_hr_01",
-        course_id: "crs_05",
-        title: "Strategic Talent Acquisition Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_hr_1_1",
-            type: "MCQ",
-            question: "What is the primary benefit of structured STAR competency-based interviews over unstructured casual interviews?",
-            options: [
-              "They reduce interview duration to 5 minutes",
-              "They minimize unconscious interviewer bias and provide standardized, predictive scoring benchmarks against role competencies",
-              "They eliminate the need for reference checks",
-              "They automatically generate salary offers without approval"
-            ],
-            correctAnswers: [1],
-            explanation: "Structured competency interviews significantly reduce cognitive bias and correlate strongly with on-the-job performance."
-          }
-        ]
-      },
-      {
-        id: "quiz_hr_02",
-        module_id: "mod_hr_02",
-        course_id: "crs_05",
-        title: "Labor Compliance & People Operations Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_hr_2_1",
-            type: "MCQ",
-            question: "Under Indian statutory compliance, when is Employee Provident Fund (EPF) mandatory for an establishment?",
-            options: [
-              "For establishments employing 20 or more employees with basic salary up to \u20B915,000/month",
-              "Only for public sector undertakings",
-              "Only when company turnover exceeds \u20B9100 Crores",
-              "Optional for all software startups permanently"
-            ],
-            correctAnswers: [0],
-            explanation: "EPF registration and contribution are statutory requirements for establishments with 20 or more employees."
-          }
-        ]
-      },
       // Quizzes for crs_06 (UI/UX Design & Product Experience Course)
       {
         id: "quiz_ux_01",
@@ -6388,33 +6118,6 @@ var DeplorixDatabase = class {
         is_unlocked: true
       },
       {
-        id: "proj_mkt_01",
-        course_id: "crs_04",
-        title: "Project 01: Full-Funnel Technical SEO Audit & Paid ROAS Growth Blueprint",
-        description: "Deliver a complete growth marketing campaign plan combining Technical SEO fixes, keyword clustering, and Meta/Google Ads ROAS projections.",
-        introduction: "Growth teams balance sustainable organic search authority with measurable paid acquisition economics. You will audit a live SaaS or D2C funnel, resolve crawl & Core Web Vitals bottlenecks, and design a full-funnel paid campaign backed by unit-economics math.",
-        objectives: ["Perform technical crawl & Core Web Vitals audit", "Architect 3-tier Google Search + Meta retargeting funnel", "Build CAC/LTV/ROAS attribution tracker"],
-        tasks: [
-          "Task 1: Audit target domain robots.txt, sitemap.xml, canonical tags, Core Web Vitals, and JSON-LD Schema markup.",
-          "Task 2: Build a 30-keyword intent-mapped cluster matrix (Informational, Commercial, Transactional).",
-          "Task 3: Design Google Search Ad groups + Meta TOFU/MOFU/BOFU retargeting creatives with A/B test hypotheses.",
-          "Task 4: Model monthly spend, CTR, CVR, CAC, and 3-month ROAS projections in a clean dashboard."
-        ],
-        requirements: ["SEO audit scorecard & Schema JSON-LD", "Ad creative matrix & audience segmentation", "Weekly attribution forecasting sheet"],
-        deliverables: [
-          "Structured growth audit dossier + JSON-LD snippets",
-          "Paid media funnel deck and financial ROAS model link"
-        ],
-        rubric: [
-          { criteria: "Technical SEO Depth & Schema Accuracy", weight: "35%" },
-          { criteria: "Paid Funnel Targeting & Creative Strategy", weight: "35%" },
-          { criteria: "ROAS / CAC Unit Economics Rigor", weight: "30%" }
-        ],
-        technology: ["Technical SEO", "GA4", "Google Ads", "Meta CAPI", "CRO"],
-        deadline: "2026-05-30",
-        is_unlocked: true
-      },
-      {
         id: "proj_ux_01",
         course_id: "crs_06",
         title: "Project 01: Design System & High-Fidelity SaaS Prototype Case Study",
@@ -6657,28 +6360,6 @@ var DeplorixDatabase = class {
           { criteria: "Pure Vectorized Pandas / NumPy Usage", weight: "40%" },
           { criteria: "Cohort Retention Accuracy", weight: "35%" },
           { criteria: "Memory Optimization & Clean Code", weight: "25%" }
-        ],
-        deadline: "2026-05-15",
-        max_score: 100
-      },
-      {
-        id: "asg_mkt_01",
-        course_id: "crs_04",
-        module_id: "mod_mkt_01",
-        title: "Assignment 01: Technical SEO & Schema Markup Audit Dossier",
-        description: "Audit a target SaaS landing funnel for canonicalization, Core Web Vitals, and semantic keyword gaps.",
-        introduction: "Before scaling paid ad spend, growth engineers eliminate organic crawl waste and structured-data blind spots across key conversion pages.",
-        tasks: [
-          "Task 1: Inspect canonical URLs, meta robots directives, H1-H3 hierarchy, and broken internal links.",
-          "Task 2: Author valid Organization and FAQPage JSON-LD schema snippets for the target site.",
-          "Task 3: Compile a prioritized 10-point technical remediation roadmap with expected traffic impact."
-        ],
-        requirements: ["Structured SEO audit scorecard", "Validated JSON-LD Schema snippets", "Core Web Vitals analysis"],
-        deliverables: ["Audit PDF / Notion link", "Validated JSON-LD markup snippet"],
-        rubric: [
-          { criteria: "Diagnostic Depth & Accuracy", weight: "40%" },
-          { criteria: "Schema JSON-LD Validity", weight: "35%" },
-          { criteria: "Actionable Prioritization", weight: "25%" }
         ],
         deadline: "2026-05-15",
         max_score: 100
@@ -6930,38 +6611,6 @@ var DeplorixDatabase = class {
         passing_marks: 70,
         status: "ACTIVE",
         due_date: "2026-08-20"
-      },
-      {
-        id: "asm_mkt_01",
-        course_id: "crs_04",
-        title: "Performance Marketing & Analytics Attribution Assessment",
-        description: "CAC/LTV modeling, conversion funnel diagnostics, and technical SEO schema validation.",
-        introduction: "Tests your analytical mastery across Organic Search (Technical SEO) and Paid Acquisition metrics (ROAS, CAC, Funnel Attribution).",
-        included_topics: [
-          "Technical SEO: Crawlability, Canonicalization, Core Web Vitals & Schema JSON-LD",
-          "Google Ads Auction Mechanics, Quality Score & Keyword Match Types",
-          "Meta Ads Funnel Architecture, Pixel / CAPI Attribution & Lookalike Audiences",
-          "Unit Economics: CAC, LTV, Payback Period & Blended ROAS"
-        ],
-        tasks: [
-          "Diagnose a high-bounce SaaS landing funnel and recommend CRO + speed fixes.",
-          "Compute blended CAC and contribution margin given campaign spend data.",
-          "Structure retargeting exclusions to prevent wasted paid impressions."
-        ],
-        format_breakdown: [
-          { section: "Part A: Technical SEO & CRO Diagnostics", marks: 35, details: "Crawl & conversion analysis" },
-          { section: "Part B: Paid Media Architecture", marks: 35, details: "Meta & Google Ads funnel design" },
-          { section: "Part C: Growth Unit Economics Math", marks: 30, details: "CAC, LTV & ROAS calculations" }
-        ],
-        preparation_checklist: [
-          "Review SEO Technical Audit and Ads Funnel notes",
-          "Practice CAC/LTV ratio and ROAS break-even math"
-        ],
-        duration_minutes: 75,
-        total_marks: 100,
-        passing_marks: 70,
-        status: "ACTIVE",
-        due_date: "2026-08-25"
       },
       {
         id: "asm_ux_01",

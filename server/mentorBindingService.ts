@@ -29,20 +29,6 @@ const STUDY_PLAN_BATCH_TEMPLATES: Record<
     timing: 'Mon - Fri · 08:00 PM IST',
     keywords: ['python', 'data science', 'django', 'fastapi', 'ml'],
   },
-  crs_04: {
-    id: 'bat_crs_04',
-    code: 'DLX-DM-2026',
-    name: 'Digital Marketing & Growth Accelerator Cohort',
-    timing: 'Tue, Thu, Sat · 06:30 PM IST',
-    keywords: ['marketing', 'growth', 'seo', 'performance'],
-  },
-  crs_05: {
-    id: 'bat_crs_05',
-    code: 'DLX-HR-2026',
-    name: 'HR & Talent Acquisition Leadership Cohort',
-    timing: 'Tue, Thu, Sat · 07:00 PM IST',
-    keywords: ['hr', 'talent', 'people', 'recruitment'],
-  },
   crs_06: {
     id: 'bat_crs_06',
     code: 'DLX-UX-2026',
