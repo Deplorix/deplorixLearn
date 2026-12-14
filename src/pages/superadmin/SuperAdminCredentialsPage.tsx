@@ -635,7 +635,7 @@ export const SuperAdminCredentialsPage: React.FC = () => {
                 value={directForm.name}
                 onChange={(e) => setDirectForm({ ...directForm, name: e.target.value })}
                 placeholder="e.g. Aarav Nair"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-purple-500"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -647,7 +647,7 @@ export const SuperAdminCredentialsPage: React.FC = () => {
                 value={directForm.phone}
                 onChange={(e) => setDirectForm({ ...directForm, phone: e.target.value })}
                 placeholder="e.g. +91 98765 43210"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-1 focus:ring-purple-500"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -659,7 +659,7 @@ export const SuperAdminCredentialsPage: React.FC = () => {
                 value={directForm.email}
                 onChange={(e) => setDirectForm({ ...directForm, email: e.target.value })}
                 placeholder="student@email.com"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-purple-500"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -671,7 +671,7 @@ export const SuperAdminCredentialsPage: React.FC = () => {
                 value={directForm.college}
                 onChange={(e) => setDirectForm({ ...directForm, college: e.target.value })}
                 placeholder="e.g. RV College of Engineering"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-purple-500"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -724,7 +724,7 @@ export const SuperAdminCredentialsPage: React.FC = () => {
               <select
                 value={directForm.mentor_id}
                 onChange={(e) => setDirectForm({ ...directForm, mentor_id: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-purple-500"
               >
                 {mentors.map((m) => (
                   <option key={m.user_id || m.id} value={m.user_id || m.id}>
@@ -741,7 +741,7 @@ export const SuperAdminCredentialsPage: React.FC = () => {
                 value={directForm.transaction_id}
                 onChange={(e) => setDirectForm({ ...directForm, transaction_id: e.target.value })}
                 placeholder="UTR / Cash / Direct Receipt Ref"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 

@@ -547,7 +547,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 placeholder="Student Name *"
                 value={directForm.name}
                 onChange={(e) => setDirectForm({ ...directForm, name: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-xl"
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
               <input
                 type="tel"
@@ -555,7 +555,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 placeholder="Mobile Number *"
                 value={directForm.phone}
                 onChange={(e) => setDirectForm({ ...directForm, phone: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-xl font-mono"
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
               <input
                 type="email"
@@ -563,7 +563,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 placeholder="Registered Email *"
                 value={directForm.email}
                 onChange={(e) => setDirectForm({ ...directForm, email: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-xl"
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
               <input
                 type="text"
@@ -571,7 +571,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 placeholder="College *"
                 value={directForm.college}
                 onChange={(e) => setDirectForm({ ...directForm, college: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-xl"
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
               <select
                 value={directForm.course_id}
@@ -580,7 +580,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                   const c = courses.find((x) => x.id === cid);
                   setDirectForm({ ...directForm, course_id: cid, price: c?.fee ? String(c.fee) : directForm.price });
                 }}
-                className="px-3 py-2 border border-slate-200 rounded-xl font-bold"
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-purple-500"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -595,7 +595,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 placeholder="Course Price (₹) *"
                 value={directForm.price}
                 onChange={(e) => setDirectForm({ ...directForm, price: e.target.value })}
-                className="px-3 py-2 border border-slate-200 rounded-xl font-bold"
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
               <input
                 type="text"
@@ -609,7 +609,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 required
                 value={directForm.temp_password}
                 onChange={(e) => setDirectForm({ ...directForm, temp_password: e.target.value })}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
               />
             </div>
 

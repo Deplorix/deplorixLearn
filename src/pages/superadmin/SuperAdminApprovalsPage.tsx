@@ -488,7 +488,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                 value={directForm.name}
                 onChange={(e) => setDirectForm({ ...directForm, name: e.target.value })}
                 placeholder="Full student name"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -500,7 +500,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                 value={directForm.phone}
                 onChange={(e) => setDirectForm({ ...directForm, phone: e.target.value })}
                 placeholder="+91 98765 43210"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -512,7 +512,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                 value={directForm.email}
                 onChange={(e) => setDirectForm({ ...directForm, email: e.target.value })}
                 placeholder="student@domain.com"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -524,7 +524,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                 value={directForm.college}
                 onChange={(e) => setDirectForm({ ...directForm, college: e.target.value })}
                 placeholder="College name"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -541,7 +541,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                     price: c?.fee ? String(c.fee) : directForm.price,
                   });
                 }}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-purple-500"
               >
                 {coursesList.length > 0 ? (
                   coursesList.map((c) => (
@@ -574,7 +574,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                 required
                 value={directForm.price}
                 onChange={(e) => setDirectForm({ ...directForm, price: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -583,7 +583,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
               <select
                 value={directForm.mentor_id}
                 onChange={(e) => setDirectForm({ ...directForm, mentor_id: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-purple-500"
               >
                 {mentors.map((m) => (
                   <option key={m.user_id || m.id} value={m.user_id || m.id}>
@@ -600,7 +600,7 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
                 value={directForm.transaction_id}
                 onChange={(e) => setDirectForm({ ...directForm, transaction_id: e.target.value })}
                 placeholder="Direct payment reference"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
