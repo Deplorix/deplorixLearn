@@ -229,7 +229,7 @@ app.get(['/api/health', '/health'], (req, res) => {
 
 // 10.5 Automatic cross-Lambda Supabase hydration (cached via short TTL)
 app.use('/api', async (req, _res, next) => {
-  if (req.path !== '/health') {
+  if (req.path !== '/health' && req.path !== '/realtime/events') {
     try {
       await Promise.race([
         db.hydrateFromSupabase(),

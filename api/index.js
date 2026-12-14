@@ -16131,6 +16131,15 @@ apiRouter.get("/realtime/events", (req, res) => {
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders?.();
+  if (process.env.VERCEL) {
+    res.write(`retry: 30000
+event: connected
+data: ${JSON.stringify({ ok: true, serverless: true, timestamp: (/* @__PURE__ */ new Date()).toISOString() })}
+
+`);
+    res.end();
+    return;
+  }
   const clientId = "sse_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
   registerSseClient(clientId, res, sessionUser?.id, sessionUser?.role);
   res.write(`event: connected
@@ -26981,7 +26990,7 @@ app.get(["/api/health", "/health"], (req, res) => {
   });
 });
 app.use("/api", async (req, _res, next) => {
-  if (req.path !== "/health") {
+  if (req.path !== "/health" && req.path !== "/realtime/events") {
     try {
       await Promise.race([
         db.hydrateFromSupabase(),

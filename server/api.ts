@@ -283,6 +283,14 @@ apiRouter.get('/realtime/events', (req, res: Response) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders?.();
 
+  // Vercel Serverless Functions cannot hold infinite SSE streams open (causes 15s Task Timeout).
+  // Return an immediate valid SSE frame with a 30s retry directive and close cleanly.
+  if (process.env.VERCEL) {
+    res.write(`retry: 30000\nevent: connected\ndata: ${JSON.stringify({ ok: true, serverless: true, timestamp: new Date().toISOString() })}\n\n`);
+    res.end();
+    return;
+  }
+
   const clientId = 'sse_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
   registerSseClient(clientId, res, sessionUser?.id, sessionUser?.role);
   res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, clientId, timestamp: new Date().toISOString() })}\n\n`);
