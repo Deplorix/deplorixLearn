@@ -973,7 +973,8 @@ class DeplorixDatabase {
     details: string,
     entity_id?: string,
     ip = '127.0.0.1',
-    extra?: { status_code?: number; request_id?: string; method?: string; path?: string }
+    extra?: { status_code?: number; request_id?: string; method?: string; path?: string },
+    skipSnapshot = false
   ) {
     const now = new Date().toISOString();
     const log: AuditLog = {
@@ -1000,7 +1001,9 @@ class DeplorixDatabase {
     if (this.data.auditLogs.length > 500) {
       this.data.auditLogs = this.data.auditLogs.slice(0, 500);
     }
-    this.save();
+    if (!skipSnapshot) {
+      this.save();
+    }
     return log;
   }
 

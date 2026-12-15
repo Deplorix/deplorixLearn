@@ -4289,7 +4289,7 @@ var DeplorixDatabase = class {
     this.data[table] = value;
     this.save();
   }
-  logAudit(actor, action, entity, details, entity_id, ip = "127.0.0.1", extra) {
+  logAudit(actor, action, entity, details, entity_id, ip = "127.0.0.1", extra, skipSnapshot = false) {
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const log = {
       id: "log_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7),
@@ -4315,7 +4315,9 @@ var DeplorixDatabase = class {
     if (this.data.auditLogs.length > 500) {
       this.data.auditLogs = this.data.auditLogs.slice(0, 500);
     }
-    this.save();
+    if (!skipSnapshot) {
+      this.save();
+    }
     return log;
   }
   addNotification(user_id, title, message, type = "SYSTEM", link, meta) {
@@ -16190,18 +16192,15 @@ apiRouter.post("/auth/login", async (req, res) => {
           });
         }
         try {
-          await withTimeout2(ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync), 2e3, void 0);
+          ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync).catch((error) => {
+            console.error("Failed to issue 90-day attendance certificate after login:", error);
+          });
         } catch (error) {
           console.error("Failed to issue 90-day attendance certificate after login:", error);
         }
       }
     }
     user.last_login_at = (/* @__PURE__ */ new Date()).toISOString();
-    try {
-      db.save();
-    } catch (saveErr) {
-      console.warn("Non-fatal db.save warning on login:", saveErr);
-    }
     const token = createSession(user, studentProfile);
     try {
       const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production" || !!process.env.VERCEL;
@@ -16220,7 +16219,11 @@ apiRouter.post("/auth/login", async (req, res) => {
         { id: user.id, deplorix_id: user.deplorix_id, name: user.name, role: user.role },
         "LOGIN_SUCCESS",
         "AUTH",
-        `User logged in from ${req.ip || "127.0.0.1"}`
+        `User logged in from ${req.ip || "127.0.0.1"}`,
+        void 0,
+        req.ip || "127.0.0.1",
+        void 0,
+        true
       );
     } catch {
     }
@@ -16257,28 +16260,7 @@ apiRouter.post("/auth/login", async (req, res) => {
       roleData = { id: user.id, role: user.role, name: user.name };
     }
     const perms = db.get("permissions") || {};
-    let supabaseSession = null;
-    if (isSupabaseConfigured() && user.email) {
-      try {
-        supabaseSession = await Promise.race([
-          ensureSupabaseAuthSession({
-            email: user.email,
-            password: inputPassword,
-            deplorix_id: user.deplorix_id,
-            name: user.name,
-            role: user.role,
-            uid: user.id,
-            course_id: studentProfile?.course_id,
-            college: studentProfile?.college,
-            mentor_id: studentProfile?.mentor_id,
-            valid_until: studentProfile?.valid_until,
-            enrollment_date: studentProfile?.enrollment_date
-          }),
-          new Promise((resolve) => setTimeout(() => resolve(null), 1500))
-        ]);
-      } catch {
-      }
-    }
+    const supabaseSession = null;
     console.log(
       `[AUTH LOGIN] Step 5: Login SUCCEEDED -> deplorix_id=${user.deplorix_id}, role=${user.role}, first_login=${Boolean(user.first_login)}`
     );

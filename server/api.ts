@@ -701,20 +701,18 @@ apiRouter.post('/auth/login', async (req, res) => {
           });
         }
         try {
-          await withTimeout(ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync), 2000, undefined);
+          // Run certificate issuance asynchronously so it never slows down login
+          ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync).catch((error) => {
+            console.error('Failed to issue 90-day attendance certificate after login:', error);
+          });
         } catch (error) {
           console.error('Failed to issue 90-day attendance certificate after login:', error);
         }
       }
     }
 
-    // Update last login
+    // Update last login in memory (synced directly to public.users below; no 419 KB snapshot write on login)
     user.last_login_at = new Date().toISOString();
-    try {
-      db.save();
-    } catch (saveErr) {
-      console.warn('Non-fatal db.save warning on login:', saveErr);
-    }
 
     const token = createSession(user, studentProfile);
 
@@ -739,7 +737,11 @@ apiRouter.post('/auth/login', async (req, res) => {
         { id: user.id, deplorix_id: user.deplorix_id, name: user.name, role: user.role },
         'LOGIN_SUCCESS',
         'AUTH',
-        `User logged in from ${req.ip || '127.0.0.1'}`
+        `User logged in from ${req.ip || '127.0.0.1'}`,
+        undefined,
+        req.ip || '127.0.0.1',
+        undefined,
+        true
       );
     } catch {}
 
@@ -780,28 +782,8 @@ apiRouter.post('/auth/login', async (req, res) => {
     }
     const perms = db.get('permissions') || {};
 
-    // Obtain Supabase Auth session tokens transparently for silent session refresh on Vercel
-    let supabaseSession: { access_token: string; refresh_token: string; expires_at?: number } | null = null;
-    if (isSupabaseConfigured() && user.email) {
-      try {
-        supabaseSession = await Promise.race([
-          ensureSupabaseAuthSession({
-            email: user.email,
-            password: inputPassword,
-            deplorix_id: user.deplorix_id,
-            name: user.name,
-            role: user.role,
-            uid: user.id,
-            course_id: studentProfile?.course_id,
-            college: studentProfile?.college,
-            mentor_id: studentProfile?.mentor_id,
-            valid_until: studentProfile?.valid_until,
-            enrollment_date: studentProfile?.enrollment_date,
-          }),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-        ]);
-      } catch {}
-    }
+    // Skip blocking Supabase Auth session creation on login (app JWT + HTTP-only cookie authenticate immediately)
+    const supabaseSession: { access_token: string; refresh_token: string; expires_at?: number } | null = null;
 
     console.log(
       `[AUTH LOGIN] Step 5: Login SUCCEEDED -> deplorix_id=${user.deplorix_id}, role=${user.role}, first_login=${Boolean(user.first_login)}`
