@@ -24724,13 +24724,16 @@ apiRouter.post("/student/email-90day-summary", authMiddleware, async (req, res) 
     record
   });
 });
-setInterval(() => {
-  try {
-    processDeadLeads72hScan();
-  } catch (err) {
-    console.error("Background 72h lead scanner error:", err);
-  }
-}, 60 * 1e3);
+if (!process.env.VERCEL) {
+  const deadLeadsInterval = setInterval(() => {
+    try {
+      processDeadLeads72hScan();
+    } catch (err) {
+      console.error("Background 72h lead scanner error:", err);
+    }
+  }, 60 * 1e3);
+  deadLeadsInterval.unref?.();
+}
 apiRouter.post("/student/push-code", authMiddleware, (req, res) => {
   const user = req.user;
   const { lesson_id, file_name, code, commit_message, repo_name, branch } = req.body;

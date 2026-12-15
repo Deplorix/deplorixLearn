@@ -10918,13 +10918,17 @@ apiRouter.post('/student/email-90day-summary', authMiddleware, async (req: Authe
 });
 
 // Background Worker: 72-Hour Dead Leads Inactivity Auto-Flagging Daemon
-setInterval(() => {
-  try {
-    processDeadLeads72hScan();
-  } catch (err) {
-    console.error('Background 72h lead scanner error:', err);
-  }
-}, 60 * 1000);
+// Never run background intervals on Vercel Serverless (keeps event loop pinned -> FUNCTION_INVOCATION_TIMEOUT).
+if (!process.env.VERCEL) {
+  const deadLeadsInterval = setInterval(() => {
+    try {
+      processDeadLeads72hScan();
+    } catch (err) {
+      console.error('Background 72h lead scanner error:', err);
+    }
+  }, 60 * 1000);
+  deadLeadsInterval.unref?.();
+}
 
 // ==========================================
 // 23. IN-CLASS CODE NOTEPAD & GITHUB PUSH
