@@ -693,6 +693,52 @@ class DeplorixDatabase {
     return Array.from(map.values());
   }
 
+  /**
+   * Lightweight auth hydration for POST /api/auth/login:
+   * Fetches only public.users and public.students (~11 KB) instead of the full 9-table + 419 KB snapshot,
+   * preventing Vercel FUNCTION_INVOCATION_TIMEOUT on cold starts.
+   */
+  public async hydrateAuthFromSupabase(): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    try {
+      const [remoteUsers, remoteStudents] = await Promise.all([
+        fetchAllUsersFromSupabase().catch(() => null),
+        fetchAllStudentsFromSupabase().catch(() => null),
+      ]);
+      let changed = false;
+      if (Array.isArray(remoteUsers)) {
+        const prevUserMap = new Map<string, any>();
+        for (const u of this.data.users || []) {
+          if (u?.id) prevUserMap.set(String(u.id), u);
+        }
+        this.data.users = remoteUsers.map((ru: any) => {
+          const existing = prevUserMap.get(String(ru.id));
+          if (!existing) return ru;
+          const combined = { ...existing, ...ru };
+          if (!ru.password_hash && existing.password_hash) {
+            combined.password_hash = existing.password_hash;
+          }
+          return combined;
+        });
+        changed = true;
+      }
+      if (Array.isArray(remoteStudents)) {
+        const prevStudentMap = new Map<string, any>();
+        for (const s of this.data.students || []) {
+          if (s?.id) prevStudentMap.set(String(s.id), s);
+        }
+        this.data.students = remoteStudents.map((rs: any) => {
+          const existing = prevStudentMap.get(String(rs.id));
+          return existing ? { ...existing, ...rs } : rs;
+        });
+        changed = true;
+      }
+      return changed;
+    } catch {
+      return false;
+    }
+  }
+
   public async hydrateFromSupabase(force = false): Promise<boolean> {
     if (!isSupabaseConfigured()) return false;
     const ttlMs = isVercelServerless ? 2500 : 15000;

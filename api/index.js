@@ -4032,6 +4032,51 @@ var DeplorixDatabase = class {
     }
     return Array.from(map.values());
   }
+  /**
+   * Lightweight auth hydration for POST /api/auth/login:
+   * Fetches only public.users and public.students (~11 KB) instead of the full 9-table + 419 KB snapshot,
+   * preventing Vercel FUNCTION_INVOCATION_TIMEOUT on cold starts.
+   */
+  async hydrateAuthFromSupabase() {
+    if (!isSupabaseConfigured()) return false;
+    try {
+      const [remoteUsers, remoteStudents] = await Promise.all([
+        fetchAllUsersFromSupabase().catch(() => null),
+        fetchAllStudentsFromSupabase().catch(() => null)
+      ]);
+      let changed = false;
+      if (Array.isArray(remoteUsers)) {
+        const prevUserMap = /* @__PURE__ */ new Map();
+        for (const u of this.data.users || []) {
+          if (u?.id) prevUserMap.set(String(u.id), u);
+        }
+        this.data.users = remoteUsers.map((ru) => {
+          const existing = prevUserMap.get(String(ru.id));
+          if (!existing) return ru;
+          const combined = { ...existing, ...ru };
+          if (!ru.password_hash && existing.password_hash) {
+            combined.password_hash = existing.password_hash;
+          }
+          return combined;
+        });
+        changed = true;
+      }
+      if (Array.isArray(remoteStudents)) {
+        const prevStudentMap = /* @__PURE__ */ new Map();
+        for (const s of this.data.students || []) {
+          if (s?.id) prevStudentMap.set(String(s.id), s);
+        }
+        this.data.students = remoteStudents.map((rs) => {
+          const existing = prevStudentMap.get(String(rs.id));
+          return existing ? { ...existing, ...rs } : rs;
+        });
+        changed = true;
+      }
+      return changed;
+    } catch {
+      return false;
+    }
+  }
   async hydrateFromSupabase(force = false) {
     if (!isSupabaseConfigured()) return false;
     const ttlMs = isVercelServerless ? 2500 : 15e3;
@@ -15813,6 +15858,21 @@ data: ${JSON.stringify({ ok: true, clientId, timestamp: (/* @__PURE__ */ new Dat
 function cleanPasswordStr(val) {
   return String(val ?? "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
 }
+async function withTimeout2(promise, ms, fallback) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      })
+    ]);
+  } catch {
+    return fallback;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 apiRouter.post("/auth/login", async (req, res) => {
   try {
     let body = req.body || {};
@@ -15833,13 +15893,7 @@ apiRouter.post("/auth/login", async (req, res) => {
       `[AUTH LOGIN] Step 1: Login request received -> identifier="${rawInput}" (type=${rawInput.includes("@") ? "EMAIL" : /^\d+$/.test(rawInput.replace(/[\s+\-()]/g, "")) ? "PHONE_OR_NUM" : "ID_OR_NAME"})`
     );
     if (isSupabaseConfigured()) {
-      try {
-        await Promise.race([
-          db.hydrateFromSupabase(false),
-          new Promise((r) => setTimeout(r, 1500))
-        ]);
-      } catch {
-      }
+      await withTimeout2(db.hydrateAuthFromSupabase(), 2500, false);
     }
     const normalizedInput = normalizeIdStr(rawInput);
     const normalizedUpper = normalizedInput.toUpperCase();
@@ -15944,7 +15998,10 @@ apiRouter.post("/auth/login", async (req, res) => {
     }
     if (candidateUsers.length === 0 && isSupabaseConfigured()) {
       try {
-        const suUser = await fetchUserFromSupabase(normalizedUpper) || await fetchUserFromSupabase(rawInput);
+        let suUser = await withTimeout2(fetchUserFromSupabase(normalizedUpper), 2500, null);
+        if (!suUser && rawInput.toUpperCase() !== normalizedUpper) {
+          suUser = await withTimeout2(fetchUserFromSupabase(rawInput), 2e3, null);
+        }
         if (suUser) {
           if (!users.some((u) => u && (u.id === suUser.id || normalizeIdStr(u.deplorix_id).toUpperCase() === normalizeIdStr(suUser.deplorix_id).toUpperCase()))) {
             users.push(suUser);
@@ -16102,7 +16159,7 @@ apiRouter.post("/auth/login", async (req, res) => {
       studentProfile = students.find((s) => s && (s.user_id === user.id || normalizeIdStr(s.deplorix_id).toUpperCase() === normUserDid)) || null;
       if (!studentProfile && isSupabaseConfigured()) {
         try {
-          const suStudent = await fetchStudentFromSupabase(user.deplorix_id || user.id);
+          const suStudent = await withTimeout2(fetchStudentFromSupabase(user.deplorix_id || user.id), 2e3, null);
           if (suStudent) {
             studentProfile = suStudent;
             students.push(suStudent);
@@ -16133,7 +16190,7 @@ apiRouter.post("/auth/login", async (req, res) => {
           });
         }
         try {
-          await ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync);
+          await withTimeout2(ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync), 2e3, void 0);
         } catch (error) {
           console.error("Failed to issue 90-day attendance certificate after login:", error);
         }
@@ -26639,13 +26696,18 @@ app.get(["/api/health", "/health"], (req, res) => {
   });
 });
 app.use("/api", async (req, _res, next) => {
-  if (req.path !== "/health" && req.path !== "/realtime/events") {
+  if (req.path !== "/health" && req.path !== "/realtime/events" && req.path !== "/auth/login") {
+    let timer;
     try {
       await Promise.race([
         db.hydrateFromSupabase(),
-        new Promise((resolve) => setTimeout(resolve, 2e3))
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, 2e3);
+        })
       ]);
     } catch {
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
   next();

@@ -228,14 +228,20 @@ app.get(['/api/health', '/health'], (req, res) => {
 });
 
 // 10.5 Automatic cross-Lambda Supabase hydration (cached via short TTL)
+// Skip /health, /realtime/events, and /auth/login (login runs lightweight hydrateAuthFromSupabase)
 app.use('/api', async (req, _res, next) => {
-  if (req.path !== '/health' && req.path !== '/realtime/events') {
+  if (req.path !== '/health' && req.path !== '/realtime/events' && req.path !== '/auth/login') {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
         db.hydrateFromSupabase(),
-        new Promise((resolve) => setTimeout(resolve, 2000)),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, 2000);
+        }),
       ]);
-    } catch {}
+    } catch {} finally {
+      if (timer) clearTimeout(timer);
+    }
   }
   next();
 });

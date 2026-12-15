@@ -320,6 +320,22 @@ function cleanPasswordStr(val: unknown): string {
     .trim();
 }
 
+async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
+  } catch {
+    return fallback;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 apiRouter.post('/auth/login', async (req, res) => {
   try {
     let body: any = req.body || {};
@@ -344,14 +360,9 @@ apiRouter.post('/auth/login', async (req, res) => {
       })`
     );
 
-    // Hydrate latest snapshot from Supabase on cold start / cross-Lambda before user lookup
+    // Lightweight auth hydration (only users + students, ~11 KB) to stay fast on Vercel cold starts
     if (isSupabaseConfigured()) {
-      try {
-        await Promise.race([
-          db.hydrateFromSupabase(false),
-          new Promise((r) => setTimeout(r, 1500)),
-        ]);
-      } catch {}
+      await withTimeout(db.hydrateAuthFromSupabase(), 2500, false);
     }
 
     const normalizedInput = normalizeIdStr(rawInput);
@@ -484,10 +495,13 @@ apiRouter.post('/auth/login', async (req, res) => {
       }
     }
 
-    // Fallback 3: Check Supabase database if configured
+    // Fallback 3: Check Supabase database if configured (bounded timeout to prevent FUNCTION_INVOCATION_TIMEOUT)
     if (candidateUsers.length === 0 && isSupabaseConfigured()) {
       try {
-        const suUser = await fetchUserFromSupabase(normalizedUpper) || await fetchUserFromSupabase(rawInput);
+        let suUser = await withTimeout(fetchUserFromSupabase(normalizedUpper), 2500, null);
+        if (!suUser && rawInput.toUpperCase() !== normalizedUpper) {
+          suUser = await withTimeout(fetchUserFromSupabase(rawInput), 2000, null);
+        }
         if (suUser) {
           if (!users.some((u) => u && (u.id === suUser.id || normalizeIdStr(u.deplorix_id).toUpperCase() === normalizeIdStr(suUser.deplorix_id).toUpperCase()))) {
             users.push(suUser);
@@ -657,7 +671,7 @@ apiRouter.post('/auth/login', async (req, res) => {
       studentProfile = students.find((s) => s && (s.user_id === user!.id || normalizeIdStr(s.deplorix_id).toUpperCase() === normUserDid)) || null;
       if (!studentProfile && isSupabaseConfigured()) {
         try {
-          const suStudent = await fetchStudentFromSupabase(user.deplorix_id || user.id);
+          const suStudent = await withTimeout(fetchStudentFromSupabase(user.deplorix_id || user.id), 2000, null);
           if (suStudent) {
             studentProfile = suStudent;
             students.push(suStudent);
@@ -687,7 +701,7 @@ apiRouter.post('/auth/login', async (req, res) => {
           });
         }
         try {
-          await ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync);
+          await withTimeout(ensureNinetyDayAttendanceCertificate(studentProfile, user, loginSync), 2000, undefined);
         } catch (error) {
           console.error('Failed to issue 90-day attendance certificate after login:', error);
         }
