@@ -3172,6 +3172,18 @@ apiRouter.get('/courses/:id', optionalAuthMiddleware, (req: AuthenticatedRequest
       ? db.get('students').find(s => s.user_id === req.user!.id || s.deplorix_id === req.user!.deplorix_id) || null
       : null;
 
+  if (req.user?.role === 'STUDENT' && student) {
+    const enrolledIds = new Set<string>([
+      ...(student.enrolled_course_ids || []),
+      ...(student.course_id ? [student.course_id] : []),
+    ]);
+    if (enrolledIds.size > 0 && !enrolledIds.has(course.id)) {
+      return res.status(403).json({
+        error: 'Access restricted: This course is not part of your enrolled track.',
+      });
+    }
+  }
+
   const hydrated = hydrateCourseForStudent({
     course,
     modules,
@@ -4006,10 +4018,15 @@ apiRouter.get('/assignments', authMiddleware, (req: AuthenticatedRequest, res: R
   const projectSubmissions = db.get('projectSubmissions');
 
   if (user.role === 'STUDENT') {
-    const student = db.get('students').find(s => s.user_id === user.id);
-    if (student?.course_id) {
-      const match = assignments.filter(a => a.course_id === student.course_id);
-      if (match.length > 0) assignments = match;
+    const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
+    if (!student) {
+      assignments = [];
+    } else {
+      const enrolledIds = new Set<string>([
+        ...(student.enrolled_course_ids || []),
+        ...(student.course_id ? [student.course_id] : []),
+      ]);
+      assignments = assignments.filter(a => enrolledIds.has(a.course_id));
     }
   }
 
