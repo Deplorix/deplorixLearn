@@ -110,7 +110,44 @@ export const AppShell: React.FC<AppShellProps> = ({
   const requireFirstLoginPasswordChange = Boolean(user && user.first_login);
 
   return (
-    <div className="min-h-screen bg-[#F3F4FA] dark:bg-slate-950 flex flex-col antialiased text-slate-800 dark:text-slate-100 transition-colors duration-200 relative">
+    <div className="min-h-screen bg-[#FAF8FF] dark:bg-slate-950 flex flex-col antialiased text-slate-800 dark:text-slate-100 transition-colors duration-200 relative overflow-x-hidden">
+      {/* Light-mode Lavender Aurora Flowing Background Waves (matching DeploriX Academy OS) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden dark:hidden" aria-hidden="true">
+        <div
+          className="absolute -top-32 -left-24 w-[520px] h-[420px] rounded-full blur-3xl opacity-55"
+          style={{ background: 'radial-gradient(circle, rgba(216,180,254,0.45) 0%, rgba(243,232,255,0.15) 65%, transparent 100%)' }}
+        />
+        <div
+          className="absolute -top-24 right-[-6%] w-[680px] h-[520px] rounded-full blur-3xl opacity-65"
+          style={{ background: 'radial-gradient(circle, rgba(167,139,250,0.34) 0%, rgba(221,214,254,0.22) 55%, transparent 100%)' }}
+        />
+        <div
+          className="absolute bottom-[-12%] right-[12%] w-[560px] h-[420px] rounded-full blur-3xl opacity-45"
+          style={{ background: 'radial-gradient(circle, rgba(196,181,253,0.30) 0%, rgba(245,243,255,0.12) 65%, transparent 100%)' }}
+        />
+        <svg
+          viewBox="0 0 1440 520"
+          preserveAspectRatio="none"
+          className="absolute top-0 right-0 w-full h-[460px] opacity-60"
+        >
+          <defs>
+            <linearGradient id="dlxAuroraWave1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#F5F3FF" stopOpacity="0.1" />
+              <stop offset="55%" stopColor="#DDD6FE" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M420,0 C680,140 940,30 1220,160 C1340,215 1400,200 1440,180 L1440,0 Z"
+            fill="url(#dlxAuroraWave1)"
+          />
+          <path
+            d="M720,0 C930,190 1160,90 1440,280 L1440,0 Z"
+            fill="url(#dlxAuroraWave1)"
+            opacity="0.55"
+          />
+        </svg>
+      </div>
       {/* Real-time Role Alert Live Toast Banner */}
       {activeAlert && (
         <div className="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-full bg-slate-900 text-white rounded-2xl p-4 shadow-2xl border border-indigo-500/30 animate-in slide-in-from-top-4 duration-300">
@@ -160,7 +197,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       />
 
       {/* Main Content Area */}
-      <div className="lg:pl-64 flex flex-col min-h-screen">
+      <div className="lg:pl-64 flex flex-col min-h-screen relative z-10">
         <TopNavigation
           currentPath={currentPath}
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}

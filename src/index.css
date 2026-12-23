@@ -8,6 +8,19 @@
   }
 }
 
+/* Light-mode Lavender-White Aurora surface harmony */
+html:not(.dark) body {
+  background-color: #FAF8FF;
+  color: #0F172A;
+}
+
+html:not(.dark) ::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.22);
+}
+html:not(.dark) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 58, 237, 0.38);
+}
+
 .dark .resume-details-editor {
   color: #e2e8f0;
   background-color: #0f172a;

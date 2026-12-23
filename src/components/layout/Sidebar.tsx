@@ -189,23 +189,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white/90 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-100 dark:border-slate-800 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-[#EDE9FE] dark:border-slate-800 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
-        <div className="h-18 flex items-center px-6 border-b border-slate-100/80 dark:border-slate-800/80">
+        <div className="h-18 flex items-center px-6 border-b border-[#EDE9FE]/80 dark:border-slate-800/80">
           <button
             onClick={() => onNavigate('/')}
             className="flex items-center gap-2.5 text-left group"
           >
-            <div className="w-9 h-9 rounded-2xl bg-purple-600 text-white flex items-center justify-center font-black text-lg shadow-md shadow-purple-500/20 group-hover:scale-105 transition-all">
+            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#6D28D9] text-white flex items-center justify-center font-black text-lg shadow-md shadow-purple-600/25 group-hover:scale-105 transition-all">
               D
             </div>
             <div>
               <div className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
                 <span>DeploriX</span>
-                <span className="text-purple-600 dark:text-purple-400 font-bold">Learn</span>
+                <span className="text-[#7C3AED] dark:text-purple-400 font-bold">Learn</span>
               </div>
               <div className="text-[10px] font-semibold text-slate-400 dark:text-slate-400 uppercase tracking-widest">
                 Academy OS
@@ -234,8 +234,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-semibold transition-all ${
                       isActive
-                        ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/60 dark:hover:bg-slate-800'
+                        ? 'bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-white shadow-[0_8px_18px_-4px_rgba(124,58,237,0.38)]'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#6D28D9] dark:hover:text-purple-400 hover:bg-[#F5F3FF] dark:hover:bg-slate-800'
                     }`}
                   >
                     <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400 dark:text-slate-400'}`} />
@@ -248,8 +248,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Bottom User Quick Info Card */}
-        <div className="p-4 border-t border-slate-100/80 dark:border-slate-800/80">
-          <div className="p-3 rounded-2xl bg-purple-50/50 dark:bg-slate-800/80 border border-purple-100/60 dark:border-slate-700/60 flex items-center gap-3">
+        <div className="p-4 border-t border-[#EDE9FE]/80 dark:border-slate-800/80">
+          <div className="p-3 rounded-2xl bg-[#F8F5FF] dark:bg-slate-800/80 border border-[#EDE9FE] dark:border-slate-700/60 flex items-center gap-3">
             <img
               src={user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
               alt={user.name}

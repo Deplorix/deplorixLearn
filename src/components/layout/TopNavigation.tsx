@@ -118,7 +118,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 h-18 bg-white/80 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4 transition-colors duration-200">
+    <header className="sticky top-0 z-30 h-18 bg-white/65 dark:bg-slate-900/90 backdrop-blur-xl border-b border-[#EDE9FE]/80 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4 transition-colors duration-200">
       {/* Left: Mobile Toggle & Page Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -143,7 +143,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
       <div className="flex-1 max-w-md hidden md:block">
         <button
           onClick={onOpenSearch}
-          className="w-full flex items-center justify-between px-3.5 py-2 text-xs text-slate-400 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 rounded-full transition-all text-left shadow-2xs"
+          className="w-full flex items-center justify-between px-3.5 py-2 text-xs text-slate-400 dark:text-slate-400 bg-white/90 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 border border-[#E9D5FF]/80 dark:border-slate-700/60 rounded-full transition-all text-left shadow-[0_2px_12px_-3px_rgba(124,58,237,0.10)]"
         >
           <div className="flex items-center gap-2">
             <Search className="w-4 h-4 text-slate-400 dark:text-slate-400" />
