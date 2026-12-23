@@ -112,15 +112,54 @@ export const AdminStudentsPage: React.FC = () => {
   const [copiedExportCsv, setCopiedExportCsv] = useState(false);
 
   useEffect(() => {
-    loadData();
+    loadReferenceData();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadStudentsOnly();
+    }, search ? 250 : 0);
+    return () => clearTimeout(timer);
   }, [search]);
 
   useRealtimeRefresh(() => {
     loadData();
   }, ['STUDENT', 'USER', 'COURSE', 'PAYMENT']);
 
+  const loadReferenceData = async () => {
+    try {
+      const [crsData, mntData, batchData, checkInData] = await Promise.all([
+        api.getCourses().catch(() => []),
+        api.getMentors().catch(() => []),
+        api.getBatches().catch(() => []),
+        api.getMorningCheckInStatus().catch(() => null),
+      ]);
+      setCourses(crsData || []);
+      setMentors(mntData || []);
+      setBatches(batchData || []);
+      setMorningCheckInStatus(checkInData);
+      if (crsData?.length > 0 && !newCourseId) {
+        setNewCourseId(crsData[0].id);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const loadStudentsOnly = async () => {
+    if (students.length === 0) setIsLoading(true);
+    try {
+      const stuData = await api.getStudents({ search });
+      setStudents(stuData);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const loadData = async () => {
-    setIsLoading(true);
+    if (students.length === 0) setIsLoading(true);
     try {
       const [stuData, crsData, mntData, batchData, checkInData] = await Promise.all([
         api.getStudents({ search }),
@@ -1328,7 +1367,7 @@ export const AdminStudentsPage: React.FC = () => {
                 onChange={(e) => setNewName(e.target.value)}
                 required
                 placeholder="Full Student Name"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
             </div>
 
@@ -1341,7 +1380,7 @@ export const AdminStudentsPage: React.FC = () => {
                   onChange={(e) => setNewEmail(e.target.value)}
                   required
                   placeholder="student@domain.com"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1351,7 +1390,7 @@ export const AdminStudentsPage: React.FC = () => {
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
                   placeholder="+91 98450 11223"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
             </div>
@@ -1364,7 +1403,7 @@ export const AdminStudentsPage: React.FC = () => {
                   value={newCollege}
                   onChange={(e) => setNewCollege(e.target.value)}
                   placeholder="NIT Surathkal"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1372,7 +1411,7 @@ export const AdminStudentsPage: React.FC = () => {
                 <select
                   value={newDegree}
                   onChange={(e) => setNewDegree(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   <option value="B.Tech CSE">B.Tech CSE</option>
                   <option value="B.E ISE">B.E ISE</option>
@@ -1398,7 +1437,7 @@ export const AdminStudentsPage: React.FC = () => {
                       setNewBatchId('');
                     }
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   {courses.map((c: any) => (
                     <option key={c.id} value={c.id}>
@@ -1417,7 +1456,7 @@ export const AdminStudentsPage: React.FC = () => {
                     const selectedB = batches.find((b: any) => b.id === nextBatchId);
                     if (selectedB?.mentor_id) setNewMentorId(selectedB.mentor_id);
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   <option value="">Auto-Bind by Study Plan</option>
                   {batches.map((b: any) => (
@@ -1432,7 +1471,7 @@ export const AdminStudentsPage: React.FC = () => {
                 <select
                   value={newMentorId}
                   onChange={(e) => setNewMentorId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   <option value="">Auto-Resolve from Study Plan &amp; Batch</option>
                   {mentors.map((m) => (
@@ -1451,7 +1490,7 @@ export const AdminStudentsPage: React.FC = () => {
                 value={newEnrollmentDate}
                 onChange={(e) => setNewEnrollmentDate(e.target.value)}
                 required
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
               {newEnrollmentDate && (
                 <p className="text-[11px] text-slate-500 mt-1">
@@ -1504,7 +1543,7 @@ export const AdminStudentsPage: React.FC = () => {
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1514,7 +1553,7 @@ export const AdminStudentsPage: React.FC = () => {
                   required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1523,7 +1562,7 @@ export const AdminStudentsPage: React.FC = () => {
                   type="text"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1531,7 +1570,7 @@ export const AdminStudentsPage: React.FC = () => {
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="SUSPENDED">SUSPENDED</option>
@@ -1544,7 +1583,7 @@ export const AdminStudentsPage: React.FC = () => {
                   type="text"
                   value={editCollege}
                   onChange={(e) => setEditCollege(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1553,7 +1592,7 @@ export const AdminStudentsPage: React.FC = () => {
                   type="text"
                   value={editDegree}
                   onChange={(e) => setEditDegree(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1568,7 +1607,7 @@ export const AdminStudentsPage: React.FC = () => {
                     const anchored = addDaysYmd(nextJoin, days);
                     if (anchored) setEditValidUntil(anchored);
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div>
@@ -1577,7 +1616,7 @@ export const AdminStudentsPage: React.FC = () => {
                   type="date"
                   value={editValidUntil}
                   onChange={(e) => setEditValidUntil(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1601,7 +1640,7 @@ export const AdminStudentsPage: React.FC = () => {
                       if (matchedBatch.mentor_id) setEditMentorId(matchedBatch.mentor_id);
                     }
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   {courses.map((c: any) => (
                     <option key={c.id} value={c.id}>
@@ -1620,7 +1659,7 @@ export const AdminStudentsPage: React.FC = () => {
                     const selectedB = batches.find((b: any) => b.id === nextBatchId);
                     if (selectedB?.mentor_id) setEditMentorId(selectedB.mentor_id);
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   <option value="">Auto-Bind by Study Plan</option>
                   {batches.map((b: any) => (
@@ -1635,7 +1674,7 @@ export const AdminStudentsPage: React.FC = () => {
                 <select
                   value={editMentorId}
                   onChange={(e) => setEditMentorId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 >
                   <option value="">Auto-Resolve from Study Plan &amp; Batch</option>
                   {mentors.map((m) => (
