@@ -60,18 +60,27 @@ export function generateOfferLetterPdf(offer: OfferLetter): jsPDF {
   const workModeText = offer.mode || 'On-site / Offline';
   const offerRef = offer.offer_number || 'DLX-OFR-2026-0001';
 
-  // 1. Header: DX DeploriX TECHNOLOGIES + Learn. Develop. Deploy. (Left)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(15, 23, 42);
-  doc.text('DX', margin, 20);
+  // 1. Header: Geometric DX Mark + DeploriX TECHNOLOGIES + Learn. Develop. Deploy. (Left)
+  // D outer + inner cutout
+  doc.setFillColor(15, 23, 42);
+  doc.roundedRect(margin, 11.5, 9, 10, 2, 2, 'F');
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(margin + 2.2, 13.5, 4.6, 6, 1, 1, 'F');
+  // Interlocking X strokes
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(1.8);
+  doc.line(margin + 6.5, 11.8, margin + 13.5, 21.2);
+  doc.line(margin + 13.5, 11.8, margin + 6.5, 21.2);
+  doc.setLineWidth(0.2);
 
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(17);
-  doc.text('DeploriX', margin + 13, 18.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text('DeploriX', margin + 16, 17.5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('T E C H N O L O G I E S', margin + 13.5, 22.5);
+  doc.setFontSize(7.2);
+  doc.setTextColor(51, 65, 85);
+  doc.text('T E C H N O L O G I E S', margin + 16.3, 21.8);
 
   doc.setDrawColor(203, 213, 225);
   doc.line(margin, 26, margin + 7, 26);
@@ -261,23 +270,19 @@ export function generateOfferLetterPdf(offer: OfferLetter): jsPDF {
   y += 7;
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(offer.authorized_signatory_title || 'Founder / HR Team', margin, y);
+  doc.text('Founder / HR Team', margin, y);
   y += 4.8;
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
   doc.text('DeploriX Technologies Pvt. Ltd.', margin, y);
 
-  // 11. Acceptance & Signature Lines
-  const accY = Math.max(y + 11, pageHeight - 38);
-  doc.setDrawColor(226, 232, 240);
-  doc.line(margin, accY - 5, pageWidth - margin, accY - 5);
-
-  doc.setFont('helvetica', 'bold');
+  // 11. Acceptance & Signature Lines (no top divider line, matches template)
+  const accY = Math.max(y + 13, pageHeight - 36);
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
   const accText = `Acceptance: I, ${studentName}, accept this offer and agree to the terms and conditions stated above.`;
   const accLines = doc.splitTextToSize(accText, contentWidth);
-  doc.setFont('helvetica', 'normal');
   doc.text(accLines, margin, accY);
 
   const sigY = accY + accLines.length * 4.5 + 9;

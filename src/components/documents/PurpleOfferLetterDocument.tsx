@@ -18,6 +18,33 @@ function formatDateReadable(val?: string): string {
   return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/**
+ * Geometric interlocking DX logo mark matching the official DeploriX Technologies letterhead.
+ */
+const DeplorixDxMark: React.FC = () => (
+  <svg
+    viewBox="0 0 64 44"
+    className="w-12 h-8 shrink-0"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-label="DeploriX Logo"
+  >
+    {/* D outer frame */}
+    <path
+      d="M4 5H24C34.5 5 41 11.8 41 22C41 32.2 34.5 39 24 39H4V5Z"
+      fill="#0F172A"
+    />
+    {/* D inner cutout */}
+    <path
+      d="M12.5 12.5H23C29 12.5 32.5 16.2 32.5 22C32.5 27.8 29 31.5 23 31.5H12.5V12.5Z"
+      fill="#FFFFFF"
+    />
+    {/* Interlocking X diagonal strokes */}
+    <path d="M29 5H38.5L59 39H49.5L29 5Z" fill="#0F172A" stroke="#FFFFFF" strokeWidth="1.8" />
+    <path d="M49.5 5H59L38.5 39H29L49.5 5Z" fill="#0F172A" stroke="#FFFFFF" strokeWidth="1.8" />
+  </svg>
+);
+
 export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
   id = 'offer-letter-letterhead',
   offer,
@@ -79,35 +106,35 @@ export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
   return (
     <div
       id={id}
-      className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-slate-800 font-sans print:shadow-none print:border-none print:rounded-none"
+      className="bg-white rounded-none border border-slate-200 shadow-sm overflow-hidden text-slate-900 font-sans print:shadow-none print:border-none"
     >
       <div className="p-8 sm:p-12 space-y-5 text-[13px] leading-relaxed">
-        {/* Header Bar matching corporate Offer of Internship letterhead */}
+        {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-200">
           <div className="space-y-1">
             {customLogoUrl ? (
               <img src={customLogoUrl} alt="DeploriX Technologies" className="h-11 object-contain" />
             ) : (
               <div className="flex items-center gap-2.5">
-                <span className="text-3xl font-black tracking-tighter text-slate-900 leading-none">DX</span>
+                <DeplorixDxMark />
                 <div className="leading-none">
-                  <div className="text-2xl font-extrabold tracking-tight text-slate-900">DeploriX</div>
-                  <div className="text-[10px] font-semibold tracking-[0.28em] text-slate-600 uppercase mt-0.5">
+                  <div className="text-[22px] font-extrabold tracking-tight text-slate-900">DeploriX</div>
+                  <div className="text-[9.5px] font-semibold tracking-[0.26em] text-slate-700 uppercase mt-0.5">
                     TECHNOLOGIES
                   </div>
                 </div>
               </div>
             )}
             <div className="flex items-center gap-2 pt-0.5">
-              <span className="w-6 h-px bg-slate-300" />
-              <span className="text-[10px] font-medium text-slate-600 tracking-wide">
+              <span className="w-7 h-px bg-slate-300" />
+              <span className="text-[9.5px] font-medium text-slate-600 tracking-wide">
                 Learn. Develop. Deploy.
               </span>
-              <span className="w-6 h-px bg-slate-300" />
+              <span className="w-7 h-px bg-slate-300" />
             </div>
           </div>
 
-          <div className="text-[11px] text-slate-600 sm:text-right leading-snug">
+          <div className="text-[11px] text-slate-500 sm:text-right leading-snug">
             <div className="font-bold text-slate-800">DeploriX Technologies Pvt. Ltd.</div>
             <div>Electronic City Post, Hosur Road</div>
             <div>Bengaluru, Karnataka – 560100</div>
@@ -120,27 +147,30 @@ export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
             Date: <span className="font-semibold text-slate-900 tabular-nums">{issueDate}</span>
           </div>
           <div>
-            Ref: <span className="font-mono font-semibold text-slate-900">{offerRef}</span>
+            Ref: <span className="font-semibold text-slate-900 tabular-nums">{offerRef}</span>
           </div>
         </div>
 
         {/* Recipient */}
         <div className="text-xs text-slate-800 leading-snug">
           <div>To,</div>
-          <div className="font-bold text-slate-900 text-sm mt-0.5">{studentName}</div>
+          <div className="font-bold text-slate-900 text-[13px] mt-0.5">{studentName}</div>
         </div>
 
-        {/* Subject */}
+        {/* Subject with crisp purple left accent bar */}
         <div>
-          <h1 className="text-sm sm:text-base font-extrabold text-slate-900">
+          <h1 className="text-sm sm:text-[15px] font-extrabold text-slate-900">
             Subject: Offer of Internship – {position}
           </h1>
-          <div className="h-[2px] w-full bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-transparent mt-2" />
+          <div className="flex items-center mt-2.5">
+            <span className="h-[2px] w-44 bg-[#7C3AED] shrink-0" />
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
         </div>
 
         {/* Salutation & Body */}
-        <div className="space-y-2.5 text-slate-700 text-xs sm:text-[13px]">
-          <p className="text-slate-900 font-medium">Dear {studentName},</p>
+        <div className="space-y-3 text-slate-700 text-xs sm:text-[13px]">
+          <p className="text-slate-900">Dear {studentName},</p>
           <p>
             We are pleased to inform you that you have been selected for the position of{' '}
             <strong className="font-bold text-slate-900">{position}</strong> at DeploriX Technologies Pvt. Ltd. Based
@@ -150,32 +180,32 @@ export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
           <p>The details of your internship are as follows:</p>
         </div>
 
-        {/* Internship Details Table with Left Accent Border */}
-        <div className="pl-5 border-l-2 border-slate-200 ml-2 py-1 space-y-2 text-xs sm:text-[13px]">
-          <div className="grid grid-cols-[110px_1fr] gap-4">
+        {/* Internship Details Block with Left Vertical Line */}
+        <div className="pl-5 border-l-2 border-slate-200 ml-3 py-0.5 space-y-1.5 text-xs sm:text-[13px]">
+          <div className="grid grid-cols-[115px_1fr] gap-4">
             <span className="text-slate-500">Position</span>
             <span className="font-bold text-slate-900">{position}</span>
           </div>
-          <div className="grid grid-cols-[110px_1fr] gap-4">
+          <div className="grid grid-cols-[115px_1fr] gap-4">
             <span className="text-slate-500">Department</span>
             <span className="font-bold text-slate-900">{department}</span>
           </div>
-          <div className="grid grid-cols-[110px_1fr] gap-4">
+          <div className="grid grid-cols-[115px_1fr] gap-4">
             <span className="text-slate-500">Start Date</span>
             <span className="font-bold text-slate-900 tabular-nums">{startDate}</span>
           </div>
-          <div className="grid grid-cols-[110px_1fr] gap-4">
+          <div className="grid grid-cols-[115px_1fr] gap-4">
             <span className="text-slate-500">Duration</span>
             <span className="font-bold text-slate-900">{duration}</span>
           </div>
-          <div className="grid grid-cols-[110px_1fr] gap-4">
+          <div className="grid grid-cols-[115px_1fr] gap-4">
             <span className="text-slate-500">Work Mode</span>
             <span className="font-bold text-slate-900">{mode}</span>
           </div>
         </div>
 
         {/* Roles & Responsibilities */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 pt-1">
           <h2 className="text-xs sm:text-[13px] font-bold text-slate-900">Roles &amp; Responsibilities</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-[13px] text-slate-700">
             {responsibilities.map((item, idx) => (
@@ -212,35 +242,31 @@ export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
             Kindly confirm your acceptance by replying to this email.
           </p>
           <p>Regards,</p>
-          <div className="pt-1">
-            <div className="font-bold text-slate-900">
-              {offer.authorized_signatory_title || 'Founder / HR Team'}
-            </div>
+          <div className="pt-2">
+            <div className="font-bold text-slate-900">Founder / HR Team</div>
             <div className="text-slate-600">DeploriX Technologies Pvt. Ltd.</div>
           </div>
         </div>
 
         {/* Acceptance & Signature Lines */}
-        <div className="pt-4 border-t border-slate-200 space-y-5 text-xs text-slate-800">
+        <div className="pt-5 space-y-6 text-xs text-slate-800">
           <p>
-            <strong className="font-bold text-slate-900">Acceptance:</strong> I,{' '}
-            <strong className="font-semibold text-slate-900">{studentName}</strong>, accept this offer and agree to the
-            terms and conditions stated above.
+            Acceptance: I, {studentName}, accept this offer and agree to the terms and conditions stated above.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-10 pt-3">
             <div>
-              <div className="border-b border-slate-400 h-5" />
-              <div className="text-[10px] tracking-wider uppercase text-slate-500 mt-1">SIGNATURE</div>
+              <div className="border-b border-slate-400 h-4" />
+              <div className="text-[10px] tracking-wider uppercase text-slate-500 mt-1.5">SIGNATURE</div>
             </div>
             <div>
-              <div className="border-b border-slate-400 h-5" />
-              <div className="text-[10px] tracking-wider uppercase text-slate-500 mt-1">DATE</div>
+              <div className="border-b border-slate-400 h-4" />
+              <div className="text-[10px] tracking-wider uppercase text-slate-500 mt-1.5">DATE</div>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <span>deplorix.tech@gmail.com</span>
           <span>www.deplorixtechnologies.site</span>
         </div>
