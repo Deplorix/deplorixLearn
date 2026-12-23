@@ -5,6 +5,7 @@ import { useNotification } from '../../context/NotificationContext.tsx';
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh.ts';
 import { subscribeToNotifications, pushStudentCredentialsActivatedAlert } from '../../services/firebase.ts';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import { getNextSequentialStudentId } from '../../utils/studentId.ts';
 import { StatusBadge } from '../../components/common/StatusBadge.tsx';
 import { Modal } from '../../components/common/Modal.tsx';
 import { fallbackSuperAdminDashboard } from '../../data/fallbackData.ts';
@@ -113,7 +114,8 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
     }
   };
 
-  const genId = () => `DLX-STU-${new Date().getFullYear()}-${String(Math.floor(10000 + Math.random() * 90000))}`;
+  const genId = () =>
+    getNextSequentialStudentId((data?.recent_students || []).map((s: any) => s.deplorix_id));
   const genPwd = () => `DLX#${Math.floor(1000 + Math.random() * 9000)}@${new Date().getFullYear()}`;
 
   const handleOpenDirectModal = () => {

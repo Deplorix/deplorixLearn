@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { OfferLetter, Course } from '../../types/index.ts';
-import { downloadOfferLetterPdf } from '../../utils/generateOfferLetterPdf.ts';
+import { downloadOfferLetterPdf, formatOfferLetterFilename } from '../../utils/generateOfferLetterPdf.ts';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
 import {
   FileCheck2,
@@ -75,7 +75,7 @@ export const AdminOfferLettersPage: React.FC<AdminOfferLettersPageProps> = ({ on
     })
   );
   const [commencementDate, setCommencementDate] = useState('');
-  const [duration, setDuration] = useState('1 Month');
+  const [duration, setDuration] = useState('3 Months');
   const [mode, setMode] = useState('on-site/offline');
 
   // Action Modals State
@@ -137,7 +137,7 @@ export const AdminOfferLettersPage: React.FC<AdminOfferLettersPageProps> = ({ on
     setStudentName(candidate.name);
     setStudentEmail(candidate.email || '');
     setStudentPhone(candidate.phone || '');
-    setDeplorixId(candidate.deplorix_id || 'DLX-STU-' + Math.floor(100000 + Math.random() * 900000));
+    setDeplorixId(candidate.deplorix_id || `DLX-STU-${new Date().getFullYear()}-0101`);
     setCourseId(candidate.course_id || 'crs_01');
     setCourseTitle(candidate.course_title || 'Web Development Internship');
     
@@ -151,7 +151,7 @@ export const AdminOfferLettersPage: React.FC<AdminOfferLettersPageProps> = ({ on
     }
 
     setCommencementDate('May 20, 2026');
-    setDuration('1 Month');
+    setDuration('3 Months');
     setMode('on-site/offline');
     showToast(`Template prefilled for ${candidate.name}`);
   };
@@ -166,7 +166,7 @@ export const AdminOfferLettersPage: React.FC<AdminOfferLettersPageProps> = ({ on
     setPosition('Web Development Intern');
     setDepartment('Software / Development Team');
     setCommencementDate('May 20, 2026');
-    setDuration('1 Month');
+    setDuration('3 Months');
     setMode('on-site/offline');
     setIssueDate(new Date().toLocaleDateString('en-GB', {
       weekday: 'long',
@@ -189,7 +189,7 @@ export const AdminOfferLettersPage: React.FC<AdminOfferLettersPageProps> = ({ on
     setCourseTitle(offer.course_title);
     setIssueDate(offer.issue_date);
     setCommencementDate(offer.commencement_date);
-    setDuration(offer.duration || '1 Month');
+    setDuration(offer.duration || '3 Months');
     setMode(offer.mode || 'on-site/offline');
     setActiveTab('EDITOR');
   };
@@ -289,7 +289,7 @@ Based on your profile, leadership potential, and performance during the selectio
 • Position: ${pos}
 • Department: Software / Development Team
 • Start Date: ${offer.commencement_date || 'May 20, 2026'}
-• Duration: ${offer.duration || '1 Month'}
+• Duration: ${offer.duration || '3 Months'}
 • Work Mode: ${offer.mode || 'on-site/offline'}
 
 🎯 *ROLES & RESPONSIBILITIES:*
@@ -371,10 +371,9 @@ Kindly confirm your acceptance of this offer by replying to this message or emai
         // @ts-ignore
         const html2pdfModule: any = await import('html2pdf.js');
         const html2pdf: any = html2pdfModule.default || html2pdfModule;
-        const safeName = (offer.student_name || 'Candidate').replace(/[^a-zA-Z0-9]/g, '_');
         const opt = {
           margin: [8, 8, 8, 8] as [number, number, number, number],
-          filename: `DeploriX_Offer_Letter_${safeName}_${offer.offer_number || '2026'}.pdf`,
+          filename: formatOfferLetterFilename(offer.student_name),
           image: { type: 'jpeg' as const, quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, letterRendering: true, logging: false },
           jsPDF: { unit: 'mm' as const, format: 'a4', orientation: 'portrait' as const },
@@ -425,7 +424,7 @@ Kindly confirm your acceptance of this offer by replying to this message or emai
     batch_name: 'Individual Mentored Track',
     issue_date: issueDate || new Date().toLocaleDateString('en-GB'),
     commencement_date: commencementDate || 'TBD',
-    duration: duration || '1 Month',
+    duration: duration || '3 Months',
     mode: mode || 'on-site/offline',
     tuition_fee: 0,
     payment_status: 'PAID',
@@ -635,7 +634,7 @@ Kindly confirm your acceptance of this offer by replying to this message or emai
 
                           <td className="py-3.5 px-4">
                             <span className="text-slate-800 block">Software / Development Team</span>
-                            <span className="text-[10px] text-indigo-600 font-semibold">{offer.duration || '1 Month'}</span>
+                            <span className="text-[10px] text-indigo-600 font-semibold">{offer.duration || '3 Months'}</span>
                           </td>
 
                           <td className="py-3.5 px-4">

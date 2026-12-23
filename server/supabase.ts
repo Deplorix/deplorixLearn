@@ -1189,7 +1189,7 @@ export async function syncOfferLetterToSupabase(offer: OfferLetter): Promise<boo
         course_title: offer.course_title || '',
         issue_date: offer.issue_date || null,
         commencement_date: offer.commencement_date || null,
-        duration: offer.duration || '1 Month',
+        duration: offer.duration || '3 Months',
         mode: offer.mode || 'On-site / Offline',
         status: offer.status || 'ISSUED',
         issued_by_name: offer.issued_by_name || 'HR Team',

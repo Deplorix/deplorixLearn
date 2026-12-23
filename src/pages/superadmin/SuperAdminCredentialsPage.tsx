@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useNotification } from '../../context/NotificationContext.tsx';
 import { subscribeToNotifications, pushStudentCredentialsActivatedAlert } from '../../services/firebase.ts';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import { getNextSequentialStudentId } from '../../utils/studentId.ts';
 import { Modal } from '../../components/common/Modal.tsx';
 import { DeploriXQRCode } from '../../components/common/DeploriXQRCode.tsx';
 import {
@@ -133,7 +134,10 @@ export const SuperAdminCredentialsPage: React.FC = () => {
     `DLX#${Math.floor(1000 + Math.random() * 9000)}@${new Date().getFullYear()}`;
 
   const generateStudentId = () =>
-    `DLX-STU-${new Date().getFullYear()}-${String(Math.floor(10000 + Math.random() * 90000))}`;
+    getNextSequentialStudentId([
+      ...students.map((s) => s.deplorix_id),
+      ...invoices.map((inv) => inv.deplorix_id),
+    ]);
 
   const handleOpenDirectIssueModal = () => {
     const defaultCourse = courses.find((c) => c.id === 'crs_03') || courses[0];

@@ -7602,7 +7602,7 @@ apiRouter.post('/finance/invoices', authMiddleware, requireRole('SUPER_ADMIN'), 
     invoice_number: invoiceNumber,
     payment_id: `pay_${Date.now().toString(36)}`,
     student_name: student_name.trim(),
-    deplorix_id: deplorix_id ? deplorix_id.trim() : `DLX-STU-${String(db.get('students').length + 10).padStart(6, '0')}`,
+    deplorix_id: deplorix_id ? deplorix_id.trim() : generateStudentId(),
     course_title: course_title.trim(),
     amount: taxableSubtotal,
     subtotal: taxableSubtotal,
@@ -7983,7 +7983,7 @@ apiRouter.post('/offer-letters', authMiddleware, requireRole('SUPER_ADMIN', 'ADM
     batch_name: batch_name || '1-on-1 Mentored Track',
     issue_date: issue_date || now.split('T')[0],
     commencement_date: commencement_date || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
-    duration: duration || '1 Month',
+    duration: duration || '3 Months',
     mode: mode || 'on-site/offline',
     stipend_or_grant: stipend_or_grant || '',
     tuition_fee: 0,
@@ -8196,7 +8196,7 @@ apiRouter.post('/offer-letters/:id/send-whatsapp', authMiddleware, requireRole('
     `• Position: ${pos}\n` +
     `• Department: Software / Development Team\n` +
     `• Start Date: ${offer.commencement_date || 'Upon Enrollment'}\n` +
-    `• Duration: ${offer.duration || '90 Days'}\n` +
+    `• Duration: ${offer.duration || '3 Months'}\n` +
     `• Work Mode: ${offer.mode || 'Hybrid'}\n\n` +
     `🎯 *ROLES & RESPONSIBILITIES:*\n` +
     `• Lead and deliver assigned engineering & capstone milestones on schedule\n` +

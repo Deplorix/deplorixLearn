@@ -73,6 +73,7 @@ export function generateAdmissionId(): string {
 export function generateStudentId(): string {
   const year = new Date().getFullYear();
   const prefix = `DLX-STU-${year}-`;
+  const fourDigitRegex = new RegExp(`^DLX-STU-${year}-(\\d{4})$`);
   const users = db.get('users') || [];
   const students = db.get('students') || [];
   const attRecs = db.get('attendanceRecords') || [];
@@ -80,12 +81,24 @@ export function generateStudentId(): string {
     ...users.filter(u => u.role === 'STUDENT').map(u => u.deplorix_id),
     ...students.map(s => s.deplorix_id),
     ...(attRecs.flatMap(g => (g.records || []).map(r => r.deplorix_id)).filter(Boolean) as string[]),
-  ];
-  let nextNum = extractMaxSuffix(allDids, prefix) + 1;
-  while (allDids.some(d => d === `${prefix}${String(nextNum).padStart(5, '0')}`)) {
+  ].filter(Boolean) as string[];
+
+  let maxSuffix = 100; // First issued ID becomes 0101
+  for (const did of allDids) {
+    const match = String(did).trim().toUpperCase().match(fourDigitRegex);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (!isNaN(num) && num > maxSuffix) {
+        maxSuffix = num;
+      }
+    }
+  }
+
+  let nextNum = maxSuffix + 1;
+  while (allDids.some(d => String(d).trim().toUpperCase() === `${prefix}${String(nextNum).padStart(4, '0')}`)) {
     nextNum++;
   }
-  return `${prefix}${String(nextNum).padStart(5, '0')}`;
+  return `${prefix}${String(nextNum).padStart(4, '0')}`;
 }
 
 export function generateInvoiceNumber(): string {

@@ -2859,7 +2859,7 @@ async function syncOfferLetterToSupabase(offer) {
         course_title: offer.course_title || "",
         issue_date: offer.issue_date || null,
         commencement_date: offer.commencement_date || null,
-        duration: offer.duration || "1 Month",
+        duration: offer.duration || "3 Months",
         mode: offer.mode || "On-site / Offline",
         status: offer.status || "ISSUED",
         issued_by_name: offer.issued_by_name || "HR Team",
@@ -11779,6 +11779,7 @@ function generateAdmissionId() {
 function generateStudentId() {
   const year = (/* @__PURE__ */ new Date()).getFullYear();
   const prefix = `DLX-STU-${year}-`;
+  const fourDigitRegex = new RegExp(`^DLX-STU-${year}-(\\d{4})$`);
   const users = db.get("users") || [];
   const students = db.get("students") || [];
   const attRecs = db.get("attendanceRecords") || [];
@@ -11786,12 +11787,22 @@ function generateStudentId() {
     ...users.filter((u) => u.role === "STUDENT").map((u) => u.deplorix_id),
     ...students.map((s) => s.deplorix_id),
     ...attRecs.flatMap((g) => (g.records || []).map((r) => r.deplorix_id)).filter(Boolean)
-  ];
-  let nextNum = extractMaxSuffix(allDids, prefix) + 1;
-  while (allDids.some((d) => d === `${prefix}${String(nextNum).padStart(5, "0")}`)) {
+  ].filter(Boolean);
+  let maxSuffix = 100;
+  for (const did of allDids) {
+    const match = String(did).trim().toUpperCase().match(fourDigitRegex);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (!isNaN(num) && num > maxSuffix) {
+        maxSuffix = num;
+      }
+    }
+  }
+  let nextNum = maxSuffix + 1;
+  while (allDids.some((d) => String(d).trim().toUpperCase() === `${prefix}${String(nextNum).padStart(4, "0")}`)) {
     nextNum++;
   }
-  return `${prefix}${String(nextNum).padStart(5, "0")}`;
+  return `${prefix}${String(nextNum).padStart(4, "0")}`;
 }
 function generateInvoiceNumber() {
   const year = (/* @__PURE__ */ new Date()).getFullYear();
@@ -21912,7 +21923,7 @@ apiRouter.post("/finance/invoices", authMiddleware, requireRole("SUPER_ADMIN"), 
     invoice_number: invoiceNumber,
     payment_id: `pay_${Date.now().toString(36)}`,
     student_name: student_name.trim(),
-    deplorix_id: deplorix_id ? deplorix_id.trim() : `DLX-STU-${String(db.get("students").length + 10).padStart(6, "0")}`,
+    deplorix_id: deplorix_id ? deplorix_id.trim() : generateStudentId(),
     course_title: course_title.trim(),
     amount: taxableSubtotal,
     subtotal: taxableSubtotal,
@@ -22236,7 +22247,7 @@ apiRouter.post("/offer-letters", authMiddleware, requireRole("SUPER_ADMIN", "ADM
     batch_name: batch_name || "1-on-1 Mentored Track",
     issue_date: issue_date || now.split("T")[0],
     commencement_date: commencement_date || new Date(Date.now() + 7 * 864e5).toISOString().split("T")[0],
-    duration: duration || "1 Month",
+    duration: duration || "3 Months",
     mode: mode || "on-site/offline",
     stipend_or_grant: stipend_or_grant || "",
     tuition_fee: 0,
@@ -22437,7 +22448,7 @@ Based on your profile, leadership potential, and performance during the selectio
 \u2022 Position: ${pos}
 \u2022 Department: Software / Development Team
 \u2022 Start Date: ${offer.commencement_date || "Upon Enrollment"}
-\u2022 Duration: ${offer.duration || "90 Days"}
+\u2022 Duration: ${offer.duration || "3 Months"}
 \u2022 Work Mode: ${offer.mode || "Hybrid"}
 
 \u{1F3AF} *ROLES & RESPONSIBILITIES:*

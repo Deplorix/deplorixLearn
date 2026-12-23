@@ -1,17 +1,4 @@
 import React from 'react';
-import {
-  Globe,
-  Mail,
-  Phone,
-  MapPin,
-  FileText,
-  Calendar,
-  Briefcase,
-  Users,
-  Gift,
-  FileCheck,
-  PenTool,
-} from 'lucide-react';
 import { OfferLetter } from '../../types/index.ts';
 
 export interface PurpleOfferLetterProps {
@@ -23,10 +10,12 @@ export interface PurpleOfferLetterProps {
 }
 
 function formatDateReadable(val?: string): string {
-  if (!val) return new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  if (!val) {
+    return new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
   const dt = new Date(val);
   if (isNaN(dt.getTime())) return val;
-  return dt.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
@@ -40,35 +29,42 @@ export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
     positionOverride ||
     offer.degree ||
     (offer.course_title?.toLowerCase().includes('python')
-      ? 'Python AI & ML Engineer Intern'
+      ? 'Python & Data Science Intern'
       : offer.course_title?.toLowerCase().includes('java')
-      ? 'Java Full-Stack Developer Intern'
+      ? 'Java & Backend Engineering Intern'
       : offer.course_title?.toLowerCase().includes('ui')
-      ? 'UI/UX Product Designer Intern'
-      : offer.course_title?.toLowerCase().includes('marketing')
-      ? 'Digital Marketing Strategist Intern'
+      ? 'UI/UX Design Intern'
+      : offer.course_title?.toLowerCase().includes('cloud')
+      ? 'Cloud Computing Intern'
+      : offer.course_title?.toLowerCase().includes('analytics')
+      ? 'Data Analytics Intern'
+      : offer.course_title?.toLowerCase().includes('embedded') || offer.course_title?.toLowerCase().includes('iot')
+      ? 'Embedded Systems & IoT Intern'
+      : offer.course_title?.toLowerCase().includes('ai') || offer.course_title?.toLowerCase().includes('machine')
+      ? 'AI & Machine Learning Intern'
       : 'Web Development Intern');
 
   const department = departmentOverride || 'Software / Development Team';
-  const duration = offer.duration || '90 Days';
+  const duration = offer.duration || '3 Months';
   const mode = offer.mode || 'On-site / Offline';
   const startDate = formatDateReadable(offer.commencement_date || offer.issue_date);
   const issueDate = formatDateReadable(offer.issue_date);
+  const offerRef = offer.offer_number || 'DLX-OFR-2026-0001';
+  const studentName = offer.student_name || 'Candidate';
 
   const responsibilities =
     Array.isArray(offer.learning_outcomes) && offer.learning_outcomes.length > 0
       ? offer.learning_outcomes
       : [
-          'Lead and build real-time software projects to ensure timely milestone delivery',
-          'Track daily GitHub commits, LinkedIn sprints, and maintain accountability',
-          'Collaborate with faculty mentors and peers to align engineering goals',
-          'Participate in code reviews, assessments, and project defense sessions',
+          'Lead and manage a team of interns to ensure timely project delivery.',
+          'Assign tasks, track progress, and maintain accountability within the team.',
+          'Coordinate with other departments to align project goals.',
+          'Conduct regular meetings, performance reviews, and feedback sessions.',
         ];
 
   const benefits = [
-    'Internship / Employment Completion Certificate',
-    'Offer Letter & Experience Certificate',
-    '1-on-1 Mentorship and Real-Time Project Exposure',
+    'Internship Completion Certificate, and Offer Letter & Experience Certificate',
+    'Mentorship and real-time project exposure',
     'Letter of Recommendation (based on performance)',
   ];
 
@@ -76,284 +72,178 @@ export const PurpleOfferLetterDocument: React.FC<PurpleOfferLetterProps> = ({
     Array.isArray(offer.terms_and_conditions) && offer.terms_and_conditions.length > 0
       ? offer.terms_and_conditions
       : [
-          'You are required to maintain strict confidentiality of company and student information.',
+          'You are required to maintain strict confidentiality of company and employee information.',
           'You must adhere to company policies and maintain professional conduct at all times.',
         ];
 
   return (
     <div
       id={id}
-      className="relative bg-white rounded-3xl border border-[#EDE9FE] shadow-sm overflow-hidden text-slate-800 font-sans print:shadow-none print:border-none print:rounded-none"
+      className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-slate-800 font-sans print:shadow-none print:border-none print:rounded-none"
     >
-      {/* Subtle top-right lavender accent matching template */}
-      <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#F3E8FF]/60" />
-
-      <div className="relative z-10 p-6 sm:p-10 space-y-6">
-        {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
-          <div className="flex items-start gap-3.5">
+      <div className="p-8 sm:p-12 space-y-5 text-[13px] leading-relaxed">
+        {/* Header Bar matching corporate Offer of Internship letterhead */}
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="space-y-1">
             {customLogoUrl ? (
-              <img src={customLogoUrl} alt="DeploriX Technologies" className="h-12 object-contain shrink-0" />
+              <img src={customLogoUrl} alt="DeploriX Technologies" className="h-11 object-contain" />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] text-white font-extrabold text-2xl flex items-center justify-center shadow-sm shrink-0">
-                D
+              <div className="flex items-center gap-2.5">
+                <span className="text-3xl font-black tracking-tighter text-slate-900 leading-none">DX</span>
+                <div className="leading-none">
+                  <div className="text-2xl font-extrabold tracking-tight text-slate-900">DeploriX</div>
+                  <div className="text-[10px] font-semibold tracking-[0.28em] text-slate-600 uppercase mt-0.5">
+                    TECHNOLOGIES
+                  </div>
+                </div>
               </div>
             )}
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-                DeploriX <span className="text-[#7C3AED]">Technologies</span>
-              </h2>
-              <p className="text-[10px] font-semibold tracking-[0.26em] text-slate-400 uppercase mt-1">
-                BUILD · LEARN · GROW
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 text-[11px] text-slate-600">
-            <div className="flex items-center gap-2">
-              <Globe className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span>www.deplorixtechnologies.site</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="font-medium text-slate-700">deplorixtechnologies@gmail.com</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="font-medium tabular-nums">+91 9945831090</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <MapPin className="w-3.5 h-3.5 text-[#7C3AED] shrink-0 mt-0.5" />
-              <span className="leading-snug">
-                Electronic City Post, Hosur Road,<br />
-                Bengaluru, Karnataka - 560100
+            <div className="flex items-center gap-2 pt-0.5">
+              <span className="w-6 h-px bg-slate-300" />
+              <span className="text-[10px] font-medium text-slate-600 tracking-wide">
+                Learn. Develop. Deploy.
               </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Lavender Offer Letter Banner */}
-        <div className="rounded-2xl bg-[#F6F3FF] border border-[#E9D5FF] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center shrink-0">
-              <FileText className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <span className="text-[11px] font-bold tracking-[0.16em] text-[#7C3AED] uppercase block">
-                OFFER LETTER
-              </span>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
-                Offer of Employment
-              </h1>
-              <p className="text-xs text-slate-500 pt-1">
-                We are excited to have you on board and look forward to your contribution to our team.
-              </p>
+              <span className="w-6 h-px bg-slate-300" />
             </div>
           </div>
 
-          <div className="self-start sm:self-center">
-            <span className="inline-block px-3.5 py-1.5 rounded-lg bg-[#EDE9FE] text-[#6D28D9] font-mono text-xs font-bold tracking-wide">
-              {offer.offer_number}
-            </span>
+          <div className="text-[11px] text-slate-600 sm:text-right leading-snug">
+            <div className="font-bold text-slate-800">DeploriX Technologies Pvt. Ltd.</div>
+            <div>Electronic City Post, Hosur Road</div>
+            <div>Bengaluru, Karnataka – 560100</div>
           </div>
         </div>
 
-        {/* Date of Issue & Offer Reference Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-100 pb-4 text-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="text-slate-400">Date of Issue</span>
-            <Calendar className="w-4 h-4 text-[#7C3AED]" />
-            <span className="font-bold text-slate-900 tabular-nums">{issueDate}</span>
+        {/* Date & Ref Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-700">
+          <div>
+            Date: <span className="font-semibold text-slate-900 tabular-nums">{issueDate}</span>
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <span className="text-slate-400">Offer Reference</span>
-            <FileCheck className="w-4 h-4 text-[#7C3AED]" />
-            <span className="font-bold font-mono text-[#6D28D9]">{offer.offer_number}</span>
+          <div>
+            Ref: <span className="font-mono font-semibold text-slate-900">{offerRef}</span>
           </div>
         </div>
 
-        {/* Salutation & Selection Prose */}
-        <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
-          <p className="font-extrabold text-slate-900 text-sm sm:text-base">
-            Dear {offer.student_name},
-          </p>
+        {/* Recipient */}
+        <div className="text-xs text-slate-800 leading-snug">
+          <div>To,</div>
+          <div className="font-bold text-slate-900 text-sm mt-0.5">{studentName}</div>
+        </div>
+
+        {/* Subject */}
+        <div>
+          <h1 className="text-sm sm:text-base font-extrabold text-slate-900">
+            Subject: Offer of Internship – {position}
+          </h1>
+          <div className="h-[2px] w-full bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-transparent mt-2" />
+        </div>
+
+        {/* Salutation & Body */}
+        <div className="space-y-2.5 text-slate-700 text-xs sm:text-[13px]">
+          <p className="text-slate-900 font-medium">Dear {studentName},</p>
           <p>
             We are pleased to inform you that you have been selected for the position of{' '}
-            <strong className="text-slate-900 font-bold">{position}</strong> at{' '}
-            <strong className="text-slate-900 font-semibold">DeploriX Technologies Pvt. Ltd.</strong>
+            <strong className="font-bold text-slate-900">{position}</strong> at DeploriX Technologies Pvt. Ltd. Based
+            on your profile and performance during the selection process, we believe you will be a valuable addition to
+            our team.
           </p>
-          <p className="text-slate-600">
-            Based on your profile, leadership potential, and performance during the selection process, we believe you
-            will play a key role in driving team success and contributing to the company&apos;s growth.
-          </p>
+          <p>The details of your internship are as follows:</p>
         </div>
 
-        {/* OFFER DETAILS 2x3 Card Grid */}
-        <div className="rounded-2xl border border-[#EDE9FE] bg-white p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-2 text-[#7C3AED] font-bold tracking-wider uppercase text-xs">
-            <Briefcase className="w-4 h-4" />
-            <span>OFFER DETAILS</span>
+        {/* Internship Details Table with Left Accent Border */}
+        <div className="pl-5 border-l-2 border-slate-200 ml-2 py-1 space-y-2 text-xs sm:text-[13px]">
+          <div className="grid grid-cols-[110px_1fr] gap-4">
+            <span className="text-slate-500">Position</span>
+            <span className="font-bold text-slate-900">{position}</span>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs">
-            <div className="flex items-center gap-3 py-1 border-b border-slate-100">
-              <span className="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-slate-400 font-medium w-32 shrink-0">
-                Company Name
-              </span>
-              <span className="font-bold text-slate-900">DeploriX Technologies Pvt. Ltd.</span>
-            </div>
-
-            <div className="flex items-center gap-3 py-1 border-b border-slate-100">
-              <span className="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-slate-400 font-medium w-32 shrink-0">
-                Start Date
-              </span>
-              <span className="font-bold text-slate-900 tabular-nums">{startDate}</span>
-            </div>
-
-            <div className="flex items-center gap-3 py-1 border-b border-slate-100">
-              <span className="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-slate-400 font-medium w-32 shrink-0">
-                Position
-              </span>
-              <span className="font-bold text-slate-900">{position}</span>
-            </div>
-
-            <div className="flex items-center gap-3 py-1 border-b border-slate-100">
-              <span className="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-slate-400 font-medium w-32 shrink-0">
-                Duration
-              </span>
-              <span className="font-bold text-slate-900">{duration}</span>
-            </div>
-
-            <div className="flex items-center gap-3 py-1 border-b border-slate-100 md:border-b-0">
-              <span className="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-slate-400 font-medium w-32 shrink-0">
-                Department
-              </span>
-              <span className="font-bold text-slate-900">{department}</span>
-            </div>
-
-            <div className="flex items-center gap-3 py-1">
-              <span className="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-slate-400 font-medium w-32 shrink-0">
-                Work Mode
-              </span>
-              <span className="font-bold text-slate-900">{mode}</span>
-            </div>
+          <div className="grid grid-cols-[110px_1fr] gap-4">
+            <span className="text-slate-500">Department</span>
+            <span className="font-bold text-slate-900">{department}</span>
+          </div>
+          <div className="grid grid-cols-[110px_1fr] gap-4">
+            <span className="text-slate-500">Start Date</span>
+            <span className="font-bold text-slate-900 tabular-nums">{startDate}</span>
+          </div>
+          <div className="grid grid-cols-[110px_1fr] gap-4">
+            <span className="text-slate-500">Duration</span>
+            <span className="font-bold text-slate-900">{duration}</span>
+          </div>
+          <div className="grid grid-cols-[110px_1fr] gap-4">
+            <span className="text-slate-500">Work Mode</span>
+            <span className="font-bold text-slate-900">{mode}</span>
           </div>
         </div>
 
-        {/* Two Cards Side-by-Side: ROLES & RESPONSIBILITIES + BENEFITS */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="rounded-2xl border border-[#EDE9FE] bg-white p-5 space-y-3 flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[#7C3AED] font-bold tracking-wider uppercase text-[11px]">
-                <Users className="w-4 h-4" />
-                <span>ROLES & RESPONSIBILITIES</span>
-              </div>
-              <ul className="space-y-2 text-slate-600 list-disc pl-4 marker:text-[#7C3AED] leading-relaxed">
-                {responsibilities.map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="pt-2">
-              <span className="inline-block px-2.5 py-1 rounded-md bg-[#F6F3FF] text-[#6D28D9] text-[10px] font-bold">
-                HR Team
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-[#EDE9FE] bg-white p-5 space-y-3">
-            <div className="flex items-center gap-2 text-[#7C3AED] font-bold tracking-wider uppercase text-[11px]">
-              <Gift className="w-4 h-4" />
-              <span>BENEFITS</span>
-            </div>
-            <ul className="space-y-2.5 text-slate-700 list-disc pl-4 marker:text-[#7C3AED] leading-relaxed">
-              {benefits.map((b, idx) => (
-                <li key={idx}>{b}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* TERMS & CONDITIONS Card */}
-        <div className="rounded-2xl border border-[#EDE9FE] bg-white p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-[#7C3AED] font-bold tracking-wider uppercase text-[11px]">
-            <FileText className="w-4 h-4" />
-            <span>TERMS & CONDITIONS</span>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-5 marker:text-[#7C3AED]">
-            {terms.map((t, idx) => (
-              <li key={idx}>{t}</li>
+        {/* Roles & Responsibilities */}
+        <div className="space-y-1.5">
+          <h2 className="text-xs sm:text-[13px] font-bold text-slate-900">Roles &amp; Responsibilities</h2>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-[13px] text-slate-700">
+            {responsibilities.map((item, idx) => (
+              <li key={idx}>{item}</li>
             ))}
           </ul>
         </div>
 
-        {/* Acceptance & Footer Block */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-2 text-xs">
-          <div className="space-y-3 text-slate-600">
-            <p className="leading-relaxed">
-              We look forward to welcoming you to DeploriX Technologies and wish you success in your journey with us.<br />
-              Kindly confirm your acceptance of this offer by replying to this email.
-            </p>
-            <div>
-              <p className="text-slate-500">Regards,</p>
-              <p className="font-extrabold text-[#7C3AED] mt-1">{offer.authorized_signatory_name || 'Kiran Shetty'}</p>
-              <p className="font-semibold text-slate-700">{offer.authorized_signatory_title || 'Founder, DeploriX Technologies'}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
-              <span className="inline-flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#7C3AED]" />
-                deplorixtechnologies@gmail.com
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-[#7C3AED]" />
-                +91 9945831090
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-[#7C3AED]" />
-                www.deplorixtechnologies.site
-              </span>
-            </div>
-          </div>
+        {/* Benefits */}
+        <div className="space-y-1.5">
+          <h2 className="text-xs sm:text-[13px] font-bold text-slate-900">Benefits</h2>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-[13px] text-slate-700">
+            {benefits.map((b, idx) => (
+              <li key={idx}>{b}</li>
+            ))}
+          </ul>
+        </div>
 
-          <div className="w-full sm:w-80 rounded-2xl border border-[#EDE9FE] bg-[#FAF8FF] p-5 space-y-4">
-            <div className="flex items-center gap-2 text-[#7C3AED] font-bold tracking-wider uppercase text-[10px]">
-              <PenTool className="w-3.5 h-3.5" />
-              <span>CANDIDATE ACCEPTANCE</span>
+        {/* Terms & Conditions */}
+        <div className="space-y-1.5">
+          <h2 className="text-xs sm:text-[13px] font-bold text-slate-900">Terms &amp; Conditions</h2>
+          <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-[13px] text-slate-700">
+            {terms.map((t, idx) => (
+              <li key={idx}>{t}</li>
+            ))}
+          </ol>
+        </div>
+
+        {/* Closing & Signatory */}
+        <div className="space-y-3 pt-1 text-xs sm:text-[13px] text-slate-700">
+          <p>
+            We look forward to welcoming you to DeploriX Technologies and wish you success in your journey with us.
+            <br />
+            Kindly confirm your acceptance by replying to this email.
+          </p>
+          <p>Regards,</p>
+          <div className="pt-1">
+            <div className="font-bold text-slate-900">
+              {offer.authorized_signatory_title || 'Founder / HR Team'}
             </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              I, <strong className="text-slate-900">{offer.student_name}</strong>, accept the offer and agree to the
-              terms and conditions stated above.
-            </p>
-            <div className="space-y-3 pt-2 text-[11px] text-slate-400">
-              <div className="flex items-center gap-3">
-                <span className="w-16">Signature:</span>
-                <span className="flex-1 border-b border-slate-300" />
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="w-16">Date:</span>
-                <span className="flex-1 border-b border-slate-300" />
-              </div>
+            <div className="text-slate-600">DeploriX Technologies Pvt. Ltd.</div>
+          </div>
+        </div>
+
+        {/* Acceptance & Signature Lines */}
+        <div className="pt-4 border-t border-slate-200 space-y-5 text-xs text-slate-800">
+          <p>
+            <strong className="font-bold text-slate-900">Acceptance:</strong> I,{' '}
+            <strong className="font-semibold text-slate-900">{studentName}</strong>, accept this offer and agree to the
+            terms and conditions stated above.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4">
+            <div>
+              <div className="border-b border-slate-400 h-5" />
+              <div className="text-[10px] tracking-wider uppercase text-slate-500 mt-1">SIGNATURE</div>
+            </div>
+            <div>
+              <div className="border-b border-slate-400 h-5" />
+              <div className="text-[10px] tracking-wider uppercase text-slate-500 mt-1">DATE</div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Smooth Purple Gradient Wave */}
-      <div className="w-full overflow-hidden leading-none">
-        <svg viewBox="0 0 1200 44" preserveAspectRatio="none" className="w-full h-7 sm:h-9 block">
-          <defs>
-            <linearGradient id="dlxOfferWave" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#7C3AED" />
-              <stop offset="55%" stopColor="#9333EA" />
-              <stop offset="100%" stopColor="#C084FC" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M0,18 C320,44 740,0 1200,20 L1200,44 L0,44 Z"
-            fill="url(#dlxOfferWave)"
-          />
-        </svg>
+        {/* Footer */}
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>deplorix.tech@gmail.com</span>
+          <span>www.deplorixtechnologies.site</span>
+        </div>
       </div>
     </div>
   );
