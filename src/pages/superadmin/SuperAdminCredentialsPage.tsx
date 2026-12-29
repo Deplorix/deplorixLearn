@@ -695,14 +695,10 @@ export const SuperAdminCredentialsPage: React.FC = () => {
                   ))
                 ) : (
                   <>
-                    <option value="crs_01">Full-Stack Modern Cloud Software Engineering</option>
-                    <option value="crs_02">Java Full-Stack Developer Course</option>
-                    <option value="crs_03">Python &amp; Data Science Developer Course</option>
-                    <option value="crs_06">UI/UX Design &amp; Product Experience Course</option>
-                    <option value="crs_07">Cloud Computing &amp; Databases</option>
-                    <option value="crs_08">Data Analytics</option>
-                    <option value="crs_09">Embedded Systems &amp; IoT Development</option>
-                    <option value="crs_10">Artificial Intelligence &amp; Machine Learning</option>
+                    <option value="crs_02">Java Full-Stack Web Development Intern</option>
+                    <option value="crs_01">Python Full-Stack Web Development Intern</option>
+                    <option value="crs_03">Python And Data Science</option>
+                    <option value="crs_06">UI/UX Design &amp; Product Prototyping</option>
                   </>
                 )}
               </select>

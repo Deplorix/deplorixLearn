@@ -6396,46 +6396,6 @@ apiRouter.get('/student/curriculum-progress', authMiddleware, (req: Authenticate
       { skill: 'Usability Testing & WCAG Accessibility', category: 'Quality' },
       { skill: 'Developer Handoff & Product Thinking', category: 'Strategy' },
     ],
-    crs_04: [
-      { skill: 'Technical SEO & Keyword Strategy', category: 'Organic Growth' },
-      { skill: 'Meta & Google Paid Acquisition', category: 'Performance Ads' },
-      { skill: 'Conversion Funnels & Landing CRO', category: 'Conversion' },
-      { skill: 'GA4 Attribution & Cohort Analytics', category: 'Analytics' },
-      { skill: 'Email Lifecycle & CRM Automation', category: 'Retention' },
-      { skill: 'Content Strategy & Brand Storytelling', category: 'Content' },
-    ],
-    crs_07: [
-      { skill: 'AWS VPC, IAM & Cloud Compute', category: 'Cloud Infra' },
-      { skill: 'Docker Containers & Orchestration', category: 'Containers' },
-      { skill: 'GitHub Actions CI/CD Automation', category: 'DevOps' },
-      { skill: 'PostgreSQL Query Tuning & Indexing', category: 'SQL Databases' },
-      { skill: 'NoSQL Data Modeling & Redis Caching', category: 'NoSQL' },
-      { skill: 'Cloud Security & Observability', category: 'Reliability' },
-    ],
-    crs_08: [
-      { skill: 'Excel Modeling & Dynamic Arrays', category: 'Spreadsheets' },
-      { skill: 'SQL CTEs & Window Analytics', category: 'SQL' },
-      { skill: 'Power BI Star Schema & DAX', category: 'BI Modeling' },
-      { skill: 'Tableau Visual Storytelling', category: 'Visualization' },
-      { skill: 'Cohort, Funnel & Churn Diagnostics', category: 'Business Insights' },
-      { skill: 'Executive KPI Reporting', category: 'Strategy' },
-    ],
-    crs_09: [
-      { skill: 'Embedded C/C++ & Arduino/ESP32', category: 'Microcontrollers' },
-      { skill: 'UART, I2C & SPI Hardware Buses', category: 'Protocols' },
-      { skill: 'Raspberry Pi Edge & GPIO Control', category: 'Edge Computing' },
-      { skill: 'Sensor Calibration & Debouncing', category: 'Hardware' },
-      { skill: 'MQTT Brokers & IoT Cloud Telemetry', category: 'IoT Cloud' },
-      { skill: 'Smart Home Actuation & Safety', category: 'Systems' },
-    ],
-    crs_10: [
-      { skill: 'NumPy & Pandas Data Pipelines', category: 'Data Prep' },
-      { skill: 'Exploratory Analysis & Feature Scaling', category: 'Features' },
-      { skill: 'Supervised & Ensemble ML Models', category: 'Modeling' },
-      { skill: 'Cross-Validation & ROC-AUC Tuning', category: 'Evaluation' },
-      { skill: 'Anomaly & Sensor Fault Detection', category: 'Applied AI' },
-      { skill: 'FastAPI Inference Deployment', category: 'MLOps' },
-    ],
   };
 
   const defaultJavaSkills = [

@@ -11,1947 +11,8671 @@ import cookieParser from "cookie-parser";
 // server/db.ts
 import crypto from "crypto";
 
-// server/javaCourseLessons.ts
-var javaModules = [
+// server/plannedCourses.ts
+var PLANNED_COURSE_IDS = /* @__PURE__ */ new Set(["crs_01", "crs_02", "crs_03", "crs_06"]);
+var plannedCourses = [
   {
-    id: "mod_java_01",
-    course_id: "crs_02",
-    order: 1,
-    title: "Core Java 21, JVM Architecture & OOP Mastery",
-    description: "JVM architecture, memory management, garbage collection, OOP polymorphism, Generics, and modern Java Streams API.",
-    objectives: [
-      "Master JVM heap/stack architecture and multi-threading concurrency",
-      "Implement SOLID object-oriented class hierarchies and design patterns",
-      "Leverage modern Java 21 virtual threads, records, and pattern matching"
-    ],
-    quiz_id: "quiz_java_01",
-    has_career_checklist: true,
-    lessons_count: 12
+    "id": "crs_01",
+    "title": "Python Full-Stack Web Development Intern",
+    "slug": "python-full-stack-web-development-intern",
+    "description": "3-month Mon\u2013Fri program (Jan 4 \u2013 Mar 31, 2027): Python 1-Hour Quickstart, Core Python, HTML5/CSS3, JavaScript ES6+, React, SQL, Git/GitHub, Cloud/AWS & Capstone.",
+    "duration": "3 Months",
+    "level": "Starter / Intern",
+    "status": "PUBLISHED",
+    "modules_count": 1,
+    "lessons_count": 190,
+    "total_enrolled": 0,
+    "fee": 4200,
+    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "created_at": "2026-12-29T00:00:00Z"
   },
   {
-    id: "mod_java_02",
-    course_id: "crs_02",
-    order: 2,
-    title: "Spring Boot 3 & RESTful Microservices",
-    description: "Inversion of Control (IoC), Dependency Injection, Spring MVC controllers, custom exceptions, and Swagger OpenApi contracts.",
-    objectives: [
-      "Build layered Spring Boot service layers with DTO mappers and Bean Validation",
-      "Implement distributed microservices communication with Feign and Spring Cloud",
-      "Design resilient API rate limiting and circuit breakers with Resilience4j"
-    ],
-    quiz_id: "quiz_java_02",
-    has_career_checklist: true,
-    lessons_count: 12
+    "id": "crs_02",
+    "title": "Java Full-Stack Web Development Intern",
+    "slug": "java-full-stack-web-development-intern",
+    "description": "3-month Mon\u2013Fri program (Jan 4 \u2013 Mar 31, 2027): Core Java, HTML5/CSS3, JavaScript ES6+, React, SQL, Git/GitHub, Cloud/AWS & Capstone.",
+    "duration": "3 Months",
+    "level": "Starter / Intern",
+    "status": "PUBLISHED",
+    "modules_count": 1,
+    "lessons_count": 193,
+    "total_enrolled": 0,
+    "fee": 4200,
+    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "created_at": "2026-12-29T00:00:00Z"
   },
   {
-    id: "mod_java_03",
-    course_id: "crs_02",
-    order: 3,
-    title: "Spring Data JPA, Hibernate & MySQL Ledgers",
-    description: "Entity mapping, relationships, pagination, native JPQL queries, and database transaction isolation.",
-    objectives: [
-      "Design normalized MySQL schemas with Flyway database migrations",
-      "Solve N+1 query performance bottlenecks using entity graphs and joins",
-      "Ensure strict ACID transactional compliance for financial ledger balances"
-    ],
-    quiz_id: "quiz_java_03",
-    has_career_checklist: true,
-    lessons_count: 12
+    "id": "crs_03",
+    "title": "Python And Data Science",
+    "slug": "python-and-data-science",
+    "description": "3-month Mon\u2013Fri program (Jan 4 \u2013 Mar 31, 2027): Python Quickstart, Core Python, SQL, Python Machine Learning, Business Intelligence, Git/GitHub, Cloud/AWS & Capstone.",
+    "duration": "3 Months",
+    "level": "Starter / Intern",
+    "status": "PUBLISHED",
+    "modules_count": 1,
+    "lessons_count": 86,
+    "total_enrolled": 0,
+    "fee": 4200,
+    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "created_at": "2026-12-29T00:00:00Z"
   },
   {
-    id: "mod_java_04",
-    course_id: "crs_02",
-    order: 4,
-    title: "Spring Security 6, JWT & Docker Containerization",
-    description: "Stateless authentication filters, password hashing with BCrypt, role-based method security, and containerizing JAR artifacts.",
-    objectives: [
-      "Secure Spring Boot endpoints with custom JWT authentication filters",
-      "Enforce granular role-based access control (RBAC) across controller endpoints",
-      "Build optimized multi-stage Docker container images with Eclipse Temurin JRE"
-    ],
-    quiz_id: "quiz_java_04",
-    has_career_checklist: true,
-    lessons_count: 12
-  },
-  {
-    id: "mod_java_05",
-    course_id: "crs_02",
-    order: 5,
-    title: "Enterprise Java Banking Capstone & Live Defense",
-    description: "Full-stack enterprise banking and wallet service with React frontend, Spring Boot backend, and live architectural committee defense.",
-    objectives: [
-      "Deliver an end-to-end banking microservice with audit trails and idempotency",
-      "Implement Kafka event-driven fund transfers with rollback recovery",
-      "Defend architectural patterns before the senior technical board"
-    ],
-    quiz_id: "quiz_java_05",
-    has_career_checklist: true,
-    lessons_count: 12
+    "id": "crs_06",
+    "title": "UI/UX Design & Product Prototyping",
+    "slug": "ui-ux-design-and-product-prototyping",
+    "description": "3-month Mon\u2013Fri program (Jan 4 \u2013 Mar 31, 2027): UX Research, Figma Essentials & Prototyping, HTML5/CSS3 Developer Handoff, Git/GitHub & Capstone.",
+    "duration": "3 Months",
+    "level": "Starter / Intern",
+    "status": "PUBLISHED",
+    "modules_count": 1,
+    "lessons_count": 28,
+    "total_enrolled": 0,
+    "fee": 3800,
+    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "created_at": "2026-12-29T00:00:00Z"
   }
 ];
-var javaLessons = [
-  // ==========================================
-  // MODULE 1: CORE JAVA 21 (12 Video Classes)
-  // Week 1 (Mon-Fri 5 classes, Sat Project, Sun Quiz)
-  // Week 2 (Mon-Fri 5 classes, Sat Lab, Sun Quiz)
-  // Week 3 (Mon-Tue 2 classes, Wed-Fri Capstone Sprint)
-  // ==========================================
+var plannedModules = [
   {
-    id: "les_java_01_01",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 1,
-    title: "Video 01: JVM Architecture, Bytecode & ClassLoader Internals",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 1 \xB7 Monday \xB7 Class 01",
-    content: "Comprehensive exploration of Java Virtual Machine mechanics: Bootstrap, Extension, and Application ClassLoaders, Just-In-Time (JIT) compilation tiers, and interpreting bytecode with javap.",
-    video_url: "",
-    practical_prompt: "Write a Java program that prints the ClassLoader hierarchy for custom and standard classes, and inspect generated bytecode structure.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-
-public class JvmClassLoaderDemo {
-    public static void main(String[] args) {
-        System.out.println("=== DeploriX Academy ClassLoader Analysis ===");
-        ClassLoader appLoader = JvmClassLoaderDemo.class.getClassLoader();
-        System.out.println("Application ClassLoader: " + appLoader);
-        System.out.println("Platform ClassLoader:    " + (appLoader != null ? appLoader.getParent() : "Bootstrap"));
-        System.out.println("Bootstrap ClassLoader:   " + String.class.getClassLoader()); // null means Bootstrap
-        System.out.println("Runtime JVM Version:     " + System.getProperty("java.version"));
-    }
-}`,
-    resources: [
-      { title: "JVM Specification & Memory Architecture Whitepaper", url: "https://docs.oracle.com/javase/specs/", type: "PDF" },
-      { title: "ClassLoaders Lab Starter Repository", url: "https://github.com/deplorix/java-foundations", type: "GITHUB" }
-    ]
+    "id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 1,
+    "title": "Python Full-Stack Web Development Intern \u2014 Day 1 to Day 190",
+    "description": "Exact sequential curriculum from the 3-month Deplorix Learn plan (starts Mon, 04 Jan 2027 \xB7 Sat & Sun holidays).",
+    "objectives": [
+      "Complete all 190 sequential planned video lessons"
+    ],
+    "quiz_id": "quiz_planned_pyfs",
+    "has_career_checklist": true,
+    "lessons_count": 190
   },
   {
-    id: "les_java_01_02",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 2,
-    title: "Video 02: Memory Management, Stack vs Heap & Garbage Collection",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 1 \xB7 Tuesday \xB7 Class 02",
-    content: "Deep dive into JVM memory layout: Eden space, Survivor spaces (S0/S1), Tenured Old Gen, Metaspace, and generational G1 & ZGC Garbage Collectors.",
-    video_url: "",
-    practical_prompt: "Implement a memory profiler tracking object allocation rates and observe GC activity with Runtime memory metrics.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-
-public class MemoryProfiler {
-    public static void main(String[] args) {
-        Runtime runtime = Runtime.getRuntime();
-        long maxMemory = runtime.maxMemory() / (1024 * 1024);
-        long totalMemory = runtime.totalMemory() / (1024 * 1024);
-        long freeMemory = runtime.freeMemory() / (1024 * 1024);
-
-        System.out.printf("Max JVM Heap:   %d MB%n", maxMemory);
-        System.out.printf("Allocated Heap: %d MB%n", totalMemory);
-        System.out.printf("Free Heap:      %d MB%n", freeMemory);
-        System.out.printf("Used Memory:    %d MB%n", (totalMemory - freeMemory));
-    }
-}`,
-    resources: [
-      { title: "Garbage Collection Tuning Guide", url: "https://docs.oracle.com/en/java/javase/21/gctuning/", type: "PDF" }
-    ]
+    "id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 1,
+    "title": "Java Full-Stack Web Development Intern \u2014 Day 1 to Day 193",
+    "description": "Exact sequential curriculum from the 3-month Deplorix Learn plan (starts Mon, 04 Jan 2027 \xB7 Sat & Sun holidays).",
+    "objectives": [
+      "Complete all 193 sequential planned video lessons"
+    ],
+    "quiz_id": "quiz_planned_java",
+    "has_career_checklist": true,
+    "lessons_count": 193
   },
   {
-    id: "les_java_01_03",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 3,
-    title: "Video 03: Deep OOP: Interfaces, Abstract Classes & SOLID Principles",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 1 \xB7 Wednesday \xB7 Class 03",
-    content: "Mastering Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, and Dependency Inversion with Java interfaces and default/static methods.",
-    video_url: "",
-    practical_prompt: "Design a decoupled PaymentProcessor interface supporting CreditCard, UPI, and BankTransfer with strategy pattern.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-
-public interface PaymentProcessor {
-    PaymentResult process(double amount, String recipient);
-
-    default void logAudit(String txId, double amount) {
-        System.out.println("[AUDIT] Tx " + txId + " processed: \u20B9" + amount);
-    }
-}
-
-record PaymentResult(boolean success, String transactionId, String message) {}`,
-    resources: [
-      { title: "SOLID Design Patterns in Enterprise Java", url: "https://github.com/deplorix/solid-patterns", type: "GITHUB" }
-    ]
+    "id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 1,
+    "title": "Python And Data Science \u2014 Day 1 to Day 86",
+    "description": "Exact sequential curriculum from the 3-month Deplorix Learn plan (starts Mon, 04 Jan 2027 \xB7 Sat & Sun holidays).",
+    "objectives": [
+      "Complete all 86 sequential planned video lessons"
+    ],
+    "quiz_id": "quiz_planned_pyds",
+    "has_career_checklist": true,
+    "lessons_count": 86
   },
   {
-    id: "les_java_01_04",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 4,
-    title: "Video 04: Java 21 Records, Pattern Matching & Sealed Hierarchies",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 1 \xB7 Thursday \xB7 Class 04",
-    content: "Modern Java 21 syntax: canonical and compact record constructors, pattern matching for switch, record deconstruction, and sealed interface permits.",
-    video_url: "",
-    practical_prompt: "Refactor mutable DTO classes into immutable records with validation and type-safe exhaustive pattern matching switch statements.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-
-public sealed interface AccountEvent permits Deposit, Withdrawal, Transfer {}
-
-record Deposit(String accountId, double amount) implements AccountEvent {}
-record Withdrawal(String accountId, double amount) implements AccountEvent {}
-record Transfer(String fromAccount, String toAccount, double amount) implements AccountEvent {}
-
-class EventHandler {
-    public static String handle(AccountEvent event) {
-        return switch (event) {
-            case Deposit(var acc, var amt) -> "Deposited \u20B9" + amt + " into " + acc;
-            case Withdrawal(var acc, var amt) -> "Withdrew \u20B9" + amt + " from " + acc;
-            case Transfer(var from, var to, var amt) -> "Transferred \u20B9" + amt + " from " + from + " to " + to;
-        };
-    }
-}`,
-    resources: [
-      { title: "Java 21 Pattern Matching Specification", url: "https://openjdk.org/jeps/440", type: "PDF" }
-    ]
-  },
-  {
-    id: "les_java_01_05",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 5,
-    title: "Video 05: Exception Architecture & Try-With-Resources AutoCloseable",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 1 \xB7 Friday \xB7 Class 05",
-    content: "Checked vs Unchecked exception philosophy, custom domain exception hierarchies, suppressed exceptions, and AutoCloseable resource management.",
-    video_url: "",
-    practical_prompt: "Construct a custom BankingBusinessException hierarchy with error codes and implement a self-closing transaction connection wrapper.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-
-public class InsufficientFundsException extends RuntimeException {
-    private final String accountId;
-    private final double attemptedAmount;
-    private final double currentBalance;
-
-    public InsufficientFundsException(String accountId, double attempted, double balance) {
-        super(String.format("Account %s overdraft: tried \u20B9%.2f, current balance \u20B9%.2f", accountId, attempted, balance));
-        this.accountId = accountId;
-        this.attemptedAmount = attempted;
-        this.currentBalance = balance;
-    }
-}`,
-    resources: [
-      { title: "Effective Java Exception Principles", url: "https://github.com/deplorix/java-exceptions", type: "GITHUB" }
-    ]
-  },
-  // Week 1 Gap: Saturday Project Lab, Sunday Quiz 1
-  {
-    id: "les_java_01_06",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 6,
-    title: "Video 06: Generics Architecture, Type Invariance & Bounded Wildcards",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 2 \xB7 Monday \xB7 Class 06",
-    content: "Java type erasure, invariant types, PECS (Producer Extends, Consumer Super) principle, recursive type bounds, and generic utility algorithms.",
-    video_url: "",
-    practical_prompt: "Implement a type-safe generic Repository<T, ID> interface with bounded wildcards for batch processing.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import java.util.List;
-
-public class GenericsLab {
-    // PECS: Producer Extends, Consumer Super
-    public static double sumOfNumbers(List<? extends Number> numbers) {
-        double sum = 0.0;
-        for (Number n : numbers) {
-            sum += n.doubleValue();
-        }
-        return sum;
-    }
-
-    public static void addIntegers(List<? super Integer> list) {
-        list.add(42);
-        list.add(100);
-    }
-}`,
-    resources: [
-      { title: "Generics Invariance Reference Guide", url: "https://docs.oracle.com/javase/tutorial/java/generics/", type: "PDF" }
-    ]
-  },
-  {
-    id: "les_java_01_07",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 7,
-    title: "Video 07: Collections Framework: ArrayList, LinkedList & HashMap Mechanics",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 2 \xB7 Tuesday \xB7 Class 07",
-    content: "Internal data structures of java.util: hash collision resolution (LinkedList to Red-Black Tree in Java 8+), dynamic array growth amortized complexity, and TreeMap comparators.",
-    video_url: "",
-    practical_prompt: "Benchmark HashMap vs TreeMap lookup and iteration speeds with 100,000 synthetic records.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import java.util.HashMap;
-import java.util.Map;
-
-public class HashMapBenchmark {
-    public static void main(String[] args) {
-        Map<String, Integer> cache = new HashMap<>(16, 0.75f);
-        long start = System.nanoTime();
-        for (int i = 0; i < 50000; i++) {
-            cache.put("user_key_" + i, i * 2);
-        }
-        long durationMs = (System.nanoTime() - start) / 1_000_000;
-        System.out.printf("Inserted 50,000 items in %d ms (Cache size: %d)%n", durationMs, cache.size());
-    }
-}`,
-    resources: [
-      { title: "Collections Performance Benchmarking Repository", url: "https://github.com/deplorix/collections-lab", type: "GITHUB" }
-    ]
-  },
-  {
-    id: "les_java_01_08",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 8,
-    title: "Video 08: Java 21 Streams API, Parallel Streams & Collector Pipelines",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 2 \xB7 Wednesday \xB7 Class 08",
-    content: "Declarative stream pipelines: filter, map, flatMap, reduce, groupingBy, partitioningBy, and avoiding parallel stream common pool thread contention.",
-    video_url: "",
-    practical_prompt: "Aggregate student admission leads by college, computing average quality scores and total revenue pipeline with Streams collectors.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import java.util.*;
-import java.util.stream.Collectors;
-
-record StudentLead(String name, String college, int score, double fee) {}
-
-public class StreamsAnalytics {
-    public static void main(String[] args) {
-        List<StudentLead> leads = List.of(
-            new StudentLead("Kiran", "BMSIT", 94, 45000),
-            new StudentLead("Sarah", "NIT", 96, 45000),
-            new StudentLead("Aisha", "PES", 88, 40000),
-            new StudentLead("Devin", "RVCE", 91, 45000)
-        );
-
-        Map<String, Double> avgScoreByCollege = leads.stream()
-            .collect(Collectors.groupingBy(StudentLead::college, Collectors.averagingInt(StudentLead::score)));
-
-        System.out.println("Average Score By College: " + avgScoreByCollege);
-    }
-}`,
-    resources: [
-      { title: "Streams In-Depth Guide & Collectors Catalog", url: "https://github.com/deplorix/streams-catalog", type: "PDF" }
-    ]
-  },
-  {
-    id: "les_java_01_09",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 9,
-    title: "Video 09: Multithreading, ThreadPools & Java 21 Virtual Threads (Loom)",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 2 \xB7 Thursday \xB7 Class 09",
-    content: "OS platform threads vs Virtual threads: carrier threads, parking on blocking I/O, Structured Concurrency, and ExecutorService newVirtualThreadPerTaskExecutor.",
-    video_url: "",
-    practical_prompt: "Launch 10,000 concurrent simulated HTTP tasks using Java 21 Virtual Threads and measure total memory footprint against a platform thread pool.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import java.util.concurrent.Executors;
-import java.time.Duration;
-
-public class VirtualThreadsDemo {
-    public static void main(String[] args) throws InterruptedException {
-        System.out.println("Spawning 10,000 Virtual Threads...");
-        long start = System.currentTimeMillis();
-
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            for (int i = 0; i < 10000; i++) {
-                final int id = i;
-                executor.submit(() -> {
-                    Thread.sleep(Duration.ofMillis(100));
-                    return id;
-                });
-            }
-        } // Auto-waits for all virtual threads to complete
-
-        long elapsed = System.currentTimeMillis() - start;
-        System.out.printf("10,000 tasks executed in %d ms on lightweight virtual threads!%n", elapsed);
-    }
-}`,
-    resources: [
-      { title: "Project Loom & Virtual Threads Whitepaper", url: "https://openjdk.org/jeps/444", type: "PDF" }
-    ]
-  },
-  {
-    id: "les_java_01_10",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 10,
-    title: "Video 10: Concurrency Primitives, ReentrantLock & Atomic Variables",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 2 \xB7 Friday \xB7 Class 10",
-    content: "Thread synchronization, volatile memory visibility, CAS (Compare-And-Swap) hardware instructions, AtomicLong, LongAdder, and ReentrantReadWriteLock.",
-    video_url: "",
-    practical_prompt: "Implement a lock-free bank account balance ledger using AtomicReference and verify zero race conditions under 100 concurrent threads.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import java.util.concurrent.atomic.AtomicLong;
-
-public class AtomicAccountBalance {
-    private final AtomicLong balanceCents = new AtomicLong(0);
-
-    public void deposit(long cents) {
-        balanceCents.addAndGet(cents);
-    }
-
-    public boolean withdraw(long cents) {
-        long current;
-        do {
-            current = balanceCents.get();
-            if (current < cents) return false;
-        } while (!balanceCents.compareAndSet(current, current - cents));
-        return true;
-    }
-
-    public double getBalanceRupees() {
-        return balanceCents.get() / 100.0;
-    }
-}`,
-    resources: [
-      { title: "Java Concurrency in Practice Summary", url: "https://github.com/deplorix/java-concurrency", type: "GITHUB" }
-    ]
-  },
-  // Week 2 Gap: Saturday Code Challenge, Sunday Quiz 1
-  {
-    id: "les_java_01_11",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 11,
-    title: "Video 11: Java I/O, High-Performance NIO.2 & Memory-Mapped Buffers",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 3 \xB7 Monday \xB7 Class 11",
-    content: "Traditional InputStream/OutputStream vs java.nio.channels: FileChannel, ByteBuffer allocation, zero-copy transferTo, and non-blocking asynchronous I/O.",
-    video_url: "",
-    practical_prompt: "Construct a high-speed log file reader processing 1,000,000 lines using FileChannel and ByteBuffer.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import java.nio.file.*;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-
-public class HighSpeedFileReader {
-    public static void readNio(Path path) throws Exception {
-        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
-            ByteBuffer buffer = ByteBuffer.allocate(8192);
-            int bytesRead = channel.read(buffer);
-            System.out.println("Read bytes into zero-copy direct buffer: " + bytesRead);
-        }
-    }
-}`,
-    resources: [
-      { title: "NIO.2 High Performance File I/O Specs", url: "https://docs.oracle.com/javase/tutorial/essential/io/fileio.html", type: "PDF" }
-    ]
-  },
-  {
-    id: "les_java_01_12",
-    module_id: "mod_java_01",
-    course_id: "crs_02",
-    order: 12,
-    title: "Video 12: Unit Testing with JUnit 5, Mockito & AssertJ Mastery",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 3 \xB7 Tuesday \xB7 Class 12",
-    content: "Modern enterprise testing: @ParameterizedTest with CSV sources, lifecycle hooks, Mockito argument matchers and verify counts, and fluent AssertJ assertions.",
-    video_url: "",
-    practical_prompt: "Write a comprehensive test suite covering normal and boundary conditions for an AccountService with 100% line and branch coverage.",
-    language: "java",
-    code_starter: `package com.deplorix.module1;
-import org.junit.jupiter.api.*;
-import static org.assertj.core.api.Assertions.*;
-
-public class AccountServiceTest {
-    @Test
-    @DisplayName("Should successfully transfer funds between valid accounts")
-    void testSuccessfulTransfer() {
-        AtomicAccountBalance accA = new AtomicAccountBalance();
-        accA.deposit(500000); // \u20B95,000
-
-        boolean withdrawn = accA.withdraw(200000); // \u20B92,000
-
-        assertThat(withdrawn).isTrue();
-        assertThat(accA.getBalanceRupees()).isEqualTo(3000.0);
-    }
-}`,
-    resources: [
-      { title: "JUnit 5 & Mockito 5 Complete Cheatsheet", url: "https://junit.org/junit5/docs/current/user-guide/", type: "PDF" }
-    ]
-  },
-  // ==========================================
-  // MODULE 2: SPRING BOOT 3 & REST MICROSERVICES (12 Video Classes)
-  // ==========================================
-  {
-    id: "les_java_02_01",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 1,
-    title: "Video 01: Spring Core Foundations, IoC Container & Bean Lifecycle",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 4 \xB7 Monday \xB7 Class 01",
-    content: "Inversion of Control (IoC), ApplicationContext, Bean definitions, BeanPostProcessor hooks, @PostConstruct, and @PreDestroy.",
-    video_url: "",
-    practical_prompt: "Create custom Spring Beans with prototype and singleton scopes and inspect their initialization order.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.stereotype.Component;
-import jakarta.annotation.PostConstruct;
-
-@Component
-public class AuditService {
-    @PostConstruct
-    public void init() {
-        System.out.println("[Spring IoC] AuditService Bean initialized with ApplicationContext.");
-    }
-}`
-  },
-  {
-    id: "les_java_02_02",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 2,
-    title: "Video 02: Spring Boot 3 Auto-Configuration & Starters",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 4 \xB7 Tuesday \xB7 Class 02",
-    content: "Inside spring.factories / AutoConfiguration.imports, @ConditionalOnClass, @ConditionalOnProperty, and externalized application.yml profiles.",
-    video_url: "",
-    practical_prompt: "Build a custom Spring Boot auto-configuration starter library with conditional beans.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-@SpringBootApplication
-public class DeplorixApp {
-    public static void main(String[] args) {
-        SpringApplication.run(DeplorixApp.class, args);
-    }
-}`
-  },
-  {
-    id: "les_java_02_03",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 3,
-    title: "Video 03: RESTful Controllers, RequestMapping & HTTP Semantics",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 4 \xB7 Wednesday \xB7 Class 03",
-    content: "Designing strict REST endpoints: GET, POST, PUT, PATCH, DELETE, HTTP status codes, headers, and ResponseEntity.",
-    video_url: "",
-    practical_prompt: "Construct a StudentController with CRUD operations returning appropriate 201 Created and 204 No Content headers.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ResponseEntity;
-
-@RestController
-@RequestMapping("/api/v1/students")
-public class StudentController {
-    @GetMapping("/{id}")
-    public ResponseEntity<String> getStudent(@PathVariable String id) {
-        return ResponseEntity.ok("Student Record " + id);
-    }
-}`
-  },
-  {
-    id: "les_java_02_04",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 4,
-    title: "Video 04: Service Layer Design, DTO Projections & ModelMapper",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 4 \xB7 Thursday \xB7 Class 04",
-    content: "Separation of concerns: avoiding exposing database entities directly to API clients by using immutable DTO records and MapStruct.",
-    video_url: "",
-    practical_prompt: "Implement a StudentService with DTO mapping and domain invariant validation.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.stereotype.Service;
-
-public record StudentDto(String id, String name, String email, String courseTitle) {}
-
-@Service
-public class StudentService {
-    public StudentDto getStudentDto(String id) {
-        return new StudentDto(id, "Kiran Shetty", "kiran@deplorix.com", "Java Full-Stack");
-    }
-}`
-  },
-  {
-    id: "les_java_02_05",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 5,
-    title: "Video 05: Bean Validation, Global ControllerAdvice & RFC 7807",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 4 \xB7 Friday \xB7 Class 05",
-    content: "Jakarta Validation annotations (@NotNull, @Size, @Email, @Positive), @ControllerAdvice, @ExceptionHandler, and RFC 7807 ProblemDetail formatting.",
-    video_url: "",
-    practical_prompt: "Implement a GlobalExceptionHandler capturing MethodArgumentNotValidException with field error mappings.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.HttpStatus;
-
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-        problem.setTitle("Validation Invariant Failure");
-        return problem;
-    }
-}`
-  },
-  // Week 4 Gap: Saturday REST Build, Sunday Quiz 2
-  {
-    id: "les_java_02_06",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 6,
-    title: "Video 06: OpenAPI 3 & Swagger Documentation Generation",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 5 \xB7 Monday \xB7 Class 06",
-    content: "Springdoc-openapi integration, documenting request/response schemas, JWT bearer authorization schemes, and exporting swagger.json.",
-    video_url: "",
-    practical_prompt: "Annotate all REST endpoints with @Operation, @ApiResponse, and test in interactive Swagger UI.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-@Tag(name = "Students", description = "DeploriX Student Academic Management APIs")
-public class SwaggerDocs {}`
-  },
-  {
-    id: "les_java_02_07",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 7,
-    title: "Video 07: Inter-Service HTTP Communication with OpenFeign",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 5 \xB7 Tuesday \xB7 Class 07",
-    content: "Declarative REST clients with Spring Cloud OpenFeign: request interceptors, authorization header forwarding, and custom error decoders.",
-    video_url: "",
-    practical_prompt: "Build a Feign client connecting the Course Microservice to the Payment Microservice with custom error decoding.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-
-@FeignClient(name = "payment-service", url = "http://localhost:8082")
-public interface PaymentClient {
-    @GetMapping("/api/payments/{id}/status")
-    String getPaymentStatus(@PathVariable("id") String paymentId);
-}`
-  },
-  {
-    id: "les_java_02_08",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 8,
-    title: "Video 08: Distributed Resilience & Circuit Breakers with Resilience4j",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 5 \xB7 Wednesday \xB7 Class 08",
-    content: "Circuit Breaker state transitions (CLOSED, OPEN, HALF_OPEN), rate limiters, fallback methods, and bulkheads.",
-    video_url: "",
-    practical_prompt: "Wrap remote Feign calls with @CircuitBreaker and provide a graceful cached fallback when external service fails.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
-import org.springframework.stereotype.Service;
-
-@Service
-public class ResilientService {
-    @CircuitBreaker(name = "paymentService", fallbackMethod = "paymentFallback")
-    public String executePayment(String id) {
-        // remote call
-        return "SUCCESS";
-    }
-
-    public String paymentFallback(String id, Throwable t) {
-        return "FALLBACK_QUEUED: " + t.getMessage();
-    }
-}`
-  },
-  {
-    id: "les_java_02_09",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 9,
-    title: "Video 09: Microservices Service Discovery with Eureka",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 5 \xB7 Thursday \xB7 Class 09",
-    content: "Netflix Eureka Server setup, service registration, heartbeats, peer replication, and client-side load balancing with Spring Cloud LoadBalancer.",
-    video_url: "",
-    practical_prompt: "Configure a Eureka Discovery Server and register 3 independent microservices with dynamic port bindings.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.cloud.netflix.eureka.server.EnableEurekaServer;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-@SpringBootApplication
-@EnableEurekaServer
-public class DiscoveryServerApplication {}`
-  },
-  {
-    id: "les_java_02_10",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 10,
-    title: "Video 10: Spring Cloud API Gateway: Route Predicates & Filters",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 5 \xB7 Friday \xB7 Class 10",
-    content: "Reactive Spring Cloud Gateway, route predicates, pre/post filters, token validation at gateway edge, and rate limiting with Redis.",
-    video_url: "",
-    practical_prompt: "Configure Gateway route rules forwarding /api/students/** to student-service and /api/payments/** to payment-service.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-// application.yml configuration snippet for Gateway
-// spring.cloud.gateway.routes[0].id = student-service
-// spring.cloud.gateway.routes[0].uri = lb://STUDENT-SERVICE`
-  },
-  // Week 5 Gap: Saturday Gateway Lab, Sunday Quiz 2
-  {
-    id: "les_java_02_11",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 11,
-    title: "Video 11: Distributed Tracing with Micrometer & Zipkin",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 6 \xB7 Monday \xB7 Class 11",
-    content: "Correlation IDs, TraceId, SpanId propagation across HTTP headers, exporting telemetry to Zipkin server, and latency bottlenecks identification.",
-    video_url: "",
-    practical_prompt: "Trace an end-to-end user request passing through Gateway -> Student Service -> Payment Service in Zipkin UI.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-public class TracingDemo {
-    private static final Logger log = LoggerFactory.getLogger(TracingDemo.class);
-    public void process() {
-        log.info("Request entering service with automatic TraceId injection.");
-    }
-}`
-  },
-  {
-    id: "les_java_02_12",
-    module_id: "mod_java_02",
-    course_id: "crs_02",
-    order: 12,
-    title: "Video 12: Spring Boot Actuator, Health Checks & Prometheus Metrics",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 6 \xB7 Tuesday \xB7 Class 12",
-    content: "Exposing /actuator/health, /actuator/metrics, custom HealthIndicator classes, and scraping JVM memory gauges into Prometheus.",
-    video_url: "",
-    practical_prompt: "Implement a DatabaseHealthIndicator checking MySQL connection pool health and response latency.",
-    language: "java",
-    code_starter: `package com.deplorix.module2;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
-import org.springframework.stereotype.Component;
-
-@Component
-public class CustomDatabaseHealthIndicator implements HealthIndicator {
-    @Override
-    public Health health() {
-        return Health.up().withDetail("database", "MySQL 8.0 Live").withDetail("latencyMs", 4).build();
-    }
-}`
-  },
-  // ==========================================
-  // MODULE 3: SPRING DATA JPA, HIBERNATE & MYSQL (12 Video Classes)
-  // ==========================================
-  {
-    id: "les_java_03_01",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 1,
-    title: "Video 01: Relational Schema Design & 3NF Normalization for FinTech",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 7 \xB7 Monday \xB7 Class 01",
-    content: "Relational database theory: 1NF, 2NF, 3NF, foreign key integrity, index selectivity, and B-Tree indexing strategies for financial tables.",
-    video_url: "",
-    practical_prompt: "Design a normalized MySQL schema for students, courses, enrollments, and ledger transactions with strict primary & foreign keys.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-// Schema DDL:
-// CREATE TABLE accounts (id VARCHAR(36) PRIMARY KEY, balance DECIMAL(15,2) NOT NULL);`
-  },
-  {
-    id: "les_java_03_02",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 2,
-    title: "Video 02: Hibernate ORM & JPA EntityManager Lifecycle",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 7 \xB7 Tuesday \xB7 Class 02",
-    content: "JPA entity states: Transient, Managed, Detached, Removed. PersistenceContext, first-level caching, dirty checking, and flush semantics.",
-    video_url: "",
-    practical_prompt: "Demonstrate automatic dirty checking by mutating an entity within a @Transactional boundary without calling save().",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import jakarta.persistence.*;
-
-@Entity
-@Table(name = "students")
-public class StudentEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    private String name;
-    private String email;
-}`
-  },
-  {
-    id: "les_java_03_03",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 3,
-    title: "Video 03: Entity Relationship Mappings: OneToMany & ManyToOne",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 7 \xB7 Wednesday \xB7 Class 03",
-    content: "Bidirectional mappings, owning vs inverse sides, CascadeType.ALL, orphanRemoval, and maintaining bidirectional consistency helper methods.",
-    video_url: "",
-    practical_prompt: "Map CourseModule and Lesson entities bidirectionally with CascadeType.ALL and orphanRemoval=true.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import jakarta.persistence.*;
-import java.util.*;
-
-@Entity
-public class CourseEntity {
-    @Id private String id;
-    @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ModuleEntity> modules = new ArrayList<>();
-}`
-  },
-  {
-    id: "les_java_03_04",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 4,
-    title: "Video 04: Solving the Hibernate N+1 Query Problem with EntityGraphs",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 7 \xB7 Thursday \xB7 Class 04",
-    content: "Detecting N+1 queries using Hibernate SQL logs, comparison of JOIN FETCH vs @EntityGraph vs BatchSize(size=25).",
-    video_url: "",
-    practical_prompt: "Write a JPQL query using JOIN FETCH to load courses and all their modules in a single SQL query execution.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.CrudRepository;
-import java.util.List;
-
-public interface CourseRepository extends CrudRepository<CourseEntity, String> {
-    @Query("SELECT c FROM CourseEntity c LEFT JOIN FETCH c.modules WHERE c.id = :id")
-    CourseEntity findCourseWithModules(String id);
-}`
-  },
-  {
-    id: "les_java_03_05",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 5,
-    title: "Video 05: Spring Data JpaRepository & Dynamic Specifications",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 7 \xB7 Friday \xB7 Class 05",
-    content: "Derived query methods, native SQL queries, Spring Data JPA Specification predicates for multi-filter search combinations.",
-    video_url: "",
-    practical_prompt: "Build a dynamic student search specification combining college, status, minimum attendance, and registration dates.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import org.springframework.data.jpa.domain.Specification;
-
-public class StudentSpecs {
-    public static Specification<StudentEntity> hasCollege(String college) {
-        return (root, query, cb) -> cb.equal(root.get("college"), college);
-    }
-}`
-  },
-  // Week 7 Gap: Saturday Persistence Sprint, Sunday Quiz 3
-  {
-    id: "les_java_03_06",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 6,
-    title: "Video 06: Database Pagination, Sorting & High-Speed Keyset Cursors",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 8 \xB7 Monday \xB7 Class 06",
-    content: "Offset pagination pitfalls on large tables (OFFSET 100000 performance drop), Slice vs Page, and keyset cursor-based pagination.",
-    video_url: "",
-    practical_prompt: "Implement keyset cursor pagination for high-volume financial transaction history.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.PageRequest;
-
-public class PaginationDemo {
-    public static Pageable createPage(int page, int size) {
-        return PageRequest.of(page, size);
-    }
-}`
-  },
-  {
-    id: "les_java_03_07",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 7,
-    title: "Video 07: Schema Migrations & Version Control with Flyway",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 8 \xB7 Tuesday \xB7 Class 07",
-    content: "Database version control with Flyway: V1__init.sql, repeatables (R__), checksum verification, out-of-order execution, and rollback strategies.",
-    video_url: "",
-    practical_prompt: "Create 3 sequential Flyway migration files adding indexes and seed data during application bootstrap.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-// Migration file: db/migration/V1__create_students_table.sql
-// CREATE TABLE students (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL);`
-  },
-  {
-    id: "les_java_03_08",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 8,
-    title: "Video 08: ACID Transaction Management & Isolation Levels",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 8 \xB7 Wednesday \xB7 Class 08",
-    content: "@Transactional propagation (REQUIRED, REQUIRES_NEW), rollbackFor rules, and isolation levels (READ_COMMITTED, REPEATABLE_READ, SERIALIZABLE).",
-    video_url: "",
-    practical_prompt: "Test transaction rollback behavior when an unhandled runtime exception occurs during fund deduction.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.annotation.Propagation;
-
-public class TransactionDemo {
-    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
-    public void executeAtomicTransfer(String fromId, String toId, double amount) {
-        // deduct from
-        // credit to
-    }
-}`
-  },
-  {
-    id: "les_java_03_09",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 9,
-    title: "Video 09: Optimistic Locking with @Version & Pessimistic Locks",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 8 \xB7 Thursday \xB7 Class 09",
-    content: "Preventing lost updates in high-concurrency environments: OptimisticLockException with @Version vs Pessimistic write locks (SELECT ... FOR UPDATE).",
-    video_url: "",
-    practical_prompt: "Simulate 2 concurrent threads updating the same account entity and handle OptimisticLockException with an automated retry loop.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import jakarta.persistence.Version;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-
-@Entity
-public class Account {
-    @Id private String id;
-    private double balance;
-    @Version private Long version; // Optimistic locking guard
-}`
-  },
-  {
-    id: "les_java_03_10",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 10,
-    title: "Video 10: Double-Entry Financial Ledger Implementation with ACID Guarantees",
-    duration: "65 mins",
-    type: "VIDEO",
-    day_schedule: "Week 8 \xB7 Friday \xB7 Class 10",
-    content: "Architecture of financial ledgers: immutable transaction lines, every credit having an equal and opposite debit, and verifying zero-sum balance invariants.",
-    video_url: "",
-    practical_prompt: "Construct a double-entry ledger database schema and service where transfers create 2 balanced ledger entry records.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-
-public record LedgerEntry(String transactionId, String accountId, String type, double amount) {}
-
-public class DoubleEntryLedgerService {
-    public void recordTransfer(String txId, String debitAcc, String creditAcc, double amount) {
-        LedgerEntry debit = new LedgerEntry(txId, debitAcc, "DEBIT", amount);
-        LedgerEntry credit = new LedgerEntry(txId, creditAcc, "CREDIT", amount);
-        System.out.println("Balanced ledger entries recorded for Tx " + txId);
-    }
-}`
-  },
-  // Week 8 Gap: Saturday Double-Entry Lab, Sunday Quiz 3
-  {
-    id: "les_java_03_11",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 11,
-    title: "Video 11: Redis Second-Level Cache Integration & Cache Eviction",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 9 \xB7 Monday \xB7 Class 11",
-    content: "Spring Cache abstraction: @Cacheable, @CachePut, @CacheEvict, RedisTemplate serialization, and preventing cache stampede / thundering herd.",
-    video_url: "",
-    practical_prompt: "Cache course catalog query results in Redis with a 10-minute TTL and configure automated cache eviction on course updates.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.CacheEvict;
-
-public class CacheDemo {
-    @Cacheable(value = "courses", key = "#id")
-    public String getCourse(String id) {
-        return "Course Data " + id;
-    }
-
-    @CacheEvict(value = "courses", key = "#id")
-    public void updateCourse(String id) {}
-}`
-  },
-  {
-    id: "les_java_03_12",
-    module_id: "mod_java_03",
-    course_id: "crs_02",
-    order: 12,
-    title: "Video 12: Connection Pooling with HikariCP & SQL Query Profiling",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 9 \xB7 Tuesday \xB7 Class 12",
-    content: "HikariCP tuning parameters: maximumPoolSize, minimumIdle, connectionTimeout, leakDetectionThreshold, and diagnosing database connection pool exhaustion.",
-    video_url: "",
-    practical_prompt: "Configure HikariCP pool properties in application.yml and analyze active vs idle connection metrics under stress testing.",
-    language: "java",
-    code_starter: `package com.deplorix.module3;
-// application.yml HikariCP configuration
-// spring.datasource.hikari.maximum-pool-size: 20
-// spring.datasource.hikari.leak-detection-threshold: 2000`
-  },
-  // ==========================================
-  // MODULE 4: SPRING SECURITY 6, JWT & DOCKER (12 Video Classes)
-  // ==========================================
-  {
-    id: "les_java_04_01",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 1,
-    title: "Video 01: Spring Security 6 Architecture & SecurityFilterChain Pipeline",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 10 \xB7 Monday \xB7 Class 01",
-    content: "SecurityFilterChain bean configuration, disabling defaults safely, authorizeHttpRequests endpoint matcher rules, and sessionCreationPolicy(STATELESS).",
-    video_url: "",
-    practical_prompt: "Configure a SecurityFilterChain bean permitting public access to /auth/** while requiring authentication for all other API endpoints.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.config.http.SessionCreationPolicy;
-
-@Configuration
-public class SecurityConfig {
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
-                .anyRequest().authenticated()
-            );
-        return http.build();
-    }
-}`
-  },
-  {
-    id: "les_java_04_02",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 2,
-    title: "Video 02: UserDetailsService & Password Hashing with BCrypt",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 10 \xB7 Tuesday \xB7 Class 02",
-    content: "Implementing custom UserDetailsService, loading user authorities, and why BCrypt work factor (cost 12) prevents rainbow table brute-force attacks.",
-    video_url: "",
-    practical_prompt: "Implement a CustomUserDetailsService loading users from MySQL database and testing BCryptPasswordEncoder matches.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
-public class PasswordTest {
-    public static void main(String[] args) {
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
-        String hash = encoder.encode("Password@123");
-        System.out.println("BCrypt Hash: " + hash);
-        System.out.println("Password Match: " + encoder.matches("Password@123", hash));
-    }
-}`
-  },
-  {
-    id: "les_java_04_03",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 3,
-    title: "Video 03: Stateless JWT Token Generation, HMAC Signatures & Claims",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 10 \xB7 Wednesday \xB7 Class 03",
-    content: "JWT structure (Header.Payload.Signature), signing with HMAC-SHA256 secret keys, custom claims (userId, role, permissions), and setting expiration times.",
-    video_url: "",
-    practical_prompt: "Construct a JwtService class that signs JWT tokens using jjwt library and extracts user claims safely.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import java.security.Key;
-import java.util.Date;
-
-public class JwtService {
-    private final Key key = Keys.hmacShaKeyFor("my-secret-key-32-bytes-long-deplorix!".getBytes());
-
-    public String generateToken(String username, String role) {
-        return Jwts.builder()
-            .setSubject(username)
-            .claim("role", role)
-            .setIssuedAt(new Date())
-            .setExpiration(new Date(System.currentTimeMillis() + 86400000))
-            .signWith(key)
-            .compact();
-    }
-}`
-  },
-  {
-    id: "les_java_04_04",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 4,
-    title: "Video 04: Custom OncePerRequestFilter for Bearer Token Validation",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 10 \xB7 Thursday \xB7 Class 04",
-    content: "Constructing JwtAuthenticationFilter, extracting Authorization Bearer header, validating cryptographic signatures, and setting SecurityContextHolder authentication.",
-    video_url: "",
-    practical_prompt: "Register JwtAuthenticationFilter before UsernamePasswordAuthenticationFilter in SecurityFilterChain.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import org.springframework.web.filter.OncePerRequestFilter;
-import jakarta.servlet.*;
-import jakarta.servlet.http.*;
-import java.io.IOException;
-
-public class JwtAuthenticationFilter extends OncePerRequestFilter {
-    @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
-        String authHeader = request.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            // validate token & set SecurityContext
-        }
-        filterChain.doFilter(request, response);
-    }
-}`
-  },
-  {
-    id: "les_java_04_05",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 5,
-    title: "Video 05: Role-Based Access Control (RBAC) & Method Security",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 10 \xB7 Friday \xB7 Class 05",
-    content: `@EnableMethodSecurity, @PreAuthorize("hasRole('ADMIN')"), @Secured, SpEL (Spring Expression Language) expressions, and parameter-level authorization.`,
-    video_url: "",
-    practical_prompt: `Protect admin deletion endpoints with @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN')").`,
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
-@RestController
-@RequestMapping("/api/admin")
-public class AdminController {
-    @DeleteMapping("/users/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public String deleteUser(@PathVariable String id) {
-        return "User deleted by admin.";
-    }
-}`
-  },
-  // Week 10 Gap: Saturday Security Build, Sunday Quiz 4
-  {
-    id: "les_java_04_06",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 6,
-    title: "Video 06: Refresh Token Rotation & Token Blacklisting in Redis",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 11 \xB7 Monday \xB7 Class 06",
-    content: "Short-lived access tokens (15 mins), long-lived refresh tokens (7 days), automatic rotation on refresh, and maintaining revoked token blacklists in Redis.",
-    video_url: "",
-    practical_prompt: "Implement a /auth/refresh endpoint that issues new access & refresh tokens while invalidating the old token in Redis.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-
-public record TokenPair(String accessToken, String refreshToken) {}`
-  },
-  {
-    id: "les_java_04_07",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 7,
-    title: "Video 07: OAuth2 Social Sign-In & Resource Server Architecture",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 11 \xB7 Tuesday \xB7 Class 07",
-    content: "Configuring spring-boot-starter-oauth2-client for Google & GitHub sign-in, handling OAuth2User principal, and syncing with local database user records.",
-    video_url: "",
-    practical_prompt: "Configure Google OAuth2 client in Spring Boot and capture user email into the database upon initial sign-in.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-// application.yml OAuth2 configuration
-// spring.security.oauth2.client.registration.google.client-id: ...`
-  },
-  {
-    id: "les_java_04_08",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 8,
-    title: "Video 08: CORS & CSRF Defense for Single-Page React Applications",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 11 \xB7 Wednesday \xB7 Class 08",
-    content: "Cross-Origin Resource Sharing (CORS) preflight OPTIONS handling, allowed origins configuration, and CSRF token strategies for stateful vs stateless architectures.",
-    video_url: "",
-    practical_prompt: "Configure a CorsConfigurationSource bean allowing requests exclusively from the React frontend port.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import java.util.List;
-
-public class CorsConfig {
-    public static UrlBasedCorsConfigurationSource createSource() {
-        CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
-        return source;
-    }
-}`
-  },
-  {
-    id: "les_java_04_09",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 9,
-    title: "Video 09: Multi-Stage Docker Build with Eclipse Temurin JRE",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 11 \xB7 Thursday \xB7 Class 09",
-    content: "Multi-stage Dockerfiles: Maven build stage vs lightweight Eclipse Temurin Alpine JRE runtime stage, optimizing layer caching, and keeping image under 120MB.",
-    video_url: "",
-    practical_prompt: "Write a Dockerfile that compiles the JAR artifact with Maven and packages it in eclipse-temurin:21-jre-alpine.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-// Dockerfile:
-// FROM maven:3.9-eclipse-temurin-21-alpine AS build
-// COPY pom.xml . && COPY src ./src && RUN mvn clean package -DskipTests
-// FROM eclipse-temurin:21-jre-alpine
-// COPY --from=build /target/*.jar app.jar
-// ENTRYPOINT ["java", "-jar", "/app.jar"]`
-  },
-  {
-    id: "les_java_04_10",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 10,
-    title: "Video 10: Docker Compose Multi-Container Orchestration (App + MySQL + Redis)",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 11 \xB7 Friday \xB7 Class 10",
-    content: "docker-compose.yml configuration: service dependencies (depends_on with healthcheck condition), bridge networks, and persistent data volumes.",
-    video_url: "",
-    practical_prompt: "Spin up the entire DeploriX backend stack (Java App, MySQL 8, Redis 7) with a single `docker compose up` command.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-// docker-compose.yml:
-// services:
-//   mysql: image: mysql:8.0 ...
-//   redis: image: redis:7-alpine ...
-//   backend: build: . ...`
-  },
-  // Week 11 Gap: Saturday Compose Lab, Sunday Quiz 4
-  {
-    id: "les_java_04_11",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 11,
-    title: "Video 11: Container Security Hardening & Non-Root Users",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 12 \xB7 Monday \xB7 Class 11",
-    content: "Least-privilege container execution: creating a dedicated deplorix system user in Alpine, setting read-only root filesystems, and scanning images with Trivy.",
-    video_url: "",
-    practical_prompt: "Configure your Docker image to execute with USER deplorix:deplorix group and verify non-root UID.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-// RUN addgroup -S deplorix && adduser -S deplorix -G deplorix
-// USER deplorix`
-  },
-  {
-    id: "les_java_04_12",
-    module_id: "mod_java_04",
-    course_id: "crs_02",
-    order: 12,
-    title: "Video 12: Automated Integration Testing with Testcontainers",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 12 \xB7 Tuesday \xB7 Class 12",
-    content: "Spinning up real ephemeral MySQL and Redis Docker containers during JUnit 5 test runs with Testcontainers, ensuring zero mocking of the database layer.",
-    video_url: "",
-    practical_prompt: "Write an integration test using @Testcontainers with MySQLContainer that runs real database migrations.",
-    language: "java",
-    code_starter: `package com.deplorix.module4;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-
-@Testcontainers
-public class IntegrationTest {
-    @Container
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.0");
-}`
-  },
-  // ==========================================
-  // MODULE 5: ENTERPRISE JAVA BANKING CAPSTONE (12 Video Classes)
-  // ==========================================
-  {
-    id: "les_java_05_01",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 1,
-    title: "Video 01: Capstone High-Level Architecture RFC & Microservice Topologies",
-    duration: "60 mins",
-    type: "VIDEO",
-    day_schedule: "Week 13 \xB7 Monday \xB7 Class 01",
-    content: "Designing an enterprise distributed banking system: Account Service, Transaction Service, Notification Service, and Audit Ledger topologies.",
-    video_url: "",
-    practical_prompt: "Draft the RFC architecture document with PlantUML component sequence diagrams for fund transfers.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-
-public record Account(String id, String holderName, double balance, String status) {}`
-  },
-  {
-    id: "les_java_05_02",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 2,
-    title: "Video 02: Event-Driven Architecture with Apache Kafka",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 13 \xB7 Tuesday \xB7 Class 02",
-    content: "Kafka fundamentals: Brokers, Topics, Partitions, Consumer Groups, Offsets, and why event logs provide immutable auditing for financial ledgers.",
-    video_url: "",
-    practical_prompt: "Configure Spring Kafka Producer and Consumer properties for fund transfer event dispatching.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Service;
-
-@Service
-public class TransferEventProducer {
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-    public TransferEventProducer(KafkaTemplate<String, Object> kafkaTemplate) {
-        this.kafkaTemplate = kafkaTemplate;
-    }
-    public void publishTransfer(String txId, Object event) {
-        kafkaTemplate.send("banking.transfers.v1", txId, event);
-    }
-}`
-  },
-  {
-    id: "les_java_05_03",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 3,
-    title: "Video 03: Kafka Consumers, Error Handlers & Dead Letter Queues (DLQ)",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 13 \xB7 Wednesday \xB7 Class 03",
-    content: "Handling consumer deserialization failures, exponential retry backoff, and forwarding unprocessable poisoned records to DeadLetterPublishingRecoverer.",
-    video_url: "",
-    practical_prompt: "Configure a Dead Letter Topic (banking.transfers.dlq) capturing failed transactions after 3 retries.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.stereotype.Component;
-
-@Component
-public class TransferConsumer {
-    @KafkaListener(topics = "banking.transfers.v1", groupId = "ledger-workers")
-    public void onTransferEvent(String message) {
-        System.out.println("Processing transfer event from Kafka: " + message);
-    }
-}`
-  },
-  {
-    id: "les_java_05_04",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 4,
-    title: "Video 04: Saga Distributed Transaction Pattern & Compensations",
-    duration: "65 mins",
-    type: "VIDEO",
-    day_schedule: "Week 13 \xB7 Thursday \xB7 Class 04",
-    content: "Choreography vs Orchestration Saga: executing multi-step distributed transfers with automated compensating refund rollbacks if account validation fails.",
-    video_url: "",
-    practical_prompt: "Implement a Saga coordinator executing debit, credit, and triggering automatic rollback if the target account is frozen.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-
-public class SagaCoordinator {
-    public void executeTransferSaga(String txId, String from, String to, double amount) {
-        // Step 1: Reserve funds
-        // Step 2: Attempt credit
-        // Step 3: If credit fails -> execute compensating refund
-    }
-}`
-  },
-  {
-    id: "les_java_05_05",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 5,
-    title: "Video 05: Asynchronous Payment Processing & Webhook Pipelines",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 13 \xB7 Friday \xB7 Class 05",
-    content: "Ingesting external payment gateway webhooks (Razorpay / Stripe) with HMAC verification and asynchronous processing via @Async thread pools.",
-    video_url: "",
-    practical_prompt: "Build a webhook endpoint validating SHA-256 HMAC signatures before acknowledging HTTP 200 OK.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
-
-@Service
-public class AsyncWebhookProcessor {
-    @Async
-    public void processWebhookEvent(String payload) {
-        System.out.println("Async processing webhook: " + payload);
-    }
-}`
-  },
-  // Week 13 Gap: Saturday Kafka Lab, Sunday Quiz 5
-  {
-    id: "les_java_05_06",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 6,
-    title: "Video 06: Real-Time Account Notifications with WebSockets & STOMP",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 14 \xB7 Monday \xB7 Class 06",
-    content: "Full-duplex real-time communication: configuring Spring WebSocket message broker (/topic), STOMP endpoints, and pushing transaction alerts to React clients.",
-    video_url: "",
-    practical_prompt: "Push live balance update events to connected web clients using SimpMessagingTemplate.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.stereotype.Service;
-
-@Service
-public class LiveNotificationService {
-    private final SimpMessagingTemplate messaging;
-    public LiveNotificationService(SimpMessagingTemplate messaging) {
-        this.messaging = messaging;
-    }
-    public void notifyBalanceUpdate(String accountId, double newBalance) {
-        messaging.convertAndSend("/topic/accounts/" + accountId, newBalance);
-    }
-}`
-  },
-  {
-    id: "les_java_05_07",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 7,
-    title: "Video 07: Idempotent API Design: Preventing Double-Debits",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 14 \xB7 Tuesday \xB7 Class 07",
-    content: "Idempotency keys: checking Redis/database prior to transaction execution, caching responses, and handling concurrent in-flight retries.",
-    video_url: "",
-    practical_prompt: "Build an IdempotencyFilter intercepting Idempotency-Key headers and preventing duplicate database balance subtractions.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-import java.util.concurrent.ConcurrentHashMap;
-
-public class IdempotencyStore {
-    private final ConcurrentHashMap<String, Object> processedKeys = new ConcurrentHashMap<>();
-    public boolean checkAndLock(String idempotencyKey) {
-        return processedKeys.putIfAbsent(idempotencyKey, Boolean.TRUE) == null;
-    }
-}`
-  },
-  {
-    id: "les_java_05_08",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 8,
-    title: "Video 08: Microservices Audit Logging & Regulatory Compliance",
-    duration: "45 mins",
-    type: "VIDEO",
-    day_schedule: "Week 14 \xB7 Wednesday \xB7 Class 08",
-    content: "Financial regulatory compliance: non-repudiation, capturing IP address, actor DeploriX ID, timestamps, before/after JSON entity state diffs.",
-    video_url: "",
-    practical_prompt: "Implement an AOP (Aspect-Oriented Programming) @Audited annotation capturing method parameters and execution metadata.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-import java.lang.annotation.*;
-
-@Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.METHOD)
-public @interface Audited {
-    String action();
-}`
-  },
-  {
-    id: "les_java_05_09",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 9,
-    title: "Video 09: Frontend React UI Integration with Spring Boot Backend",
-    duration: "55 mins",
-    type: "VIDEO",
-    day_schedule: "Week 14 \xB7 Thursday \xB7 Class 09",
-    content: "Connecting the React single page application to Spring Boot REST endpoints: Axios Bearer interceptors, handling 401 refresh token rotations, and form state.",
-    video_url: "",
-    practical_prompt: "Wire up a TransferMoney React modal that communicates with the Spring Boot backend with live feedback.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-// React API integration:
-// const res = await api.post('/transfers', { fromAccount, toAccount, amount });`
-  },
-  {
-    id: "les_java_05_10",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 10,
-    title: "Video 10: Performance Benchmarking with JMeter & Thread Profiling",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 14 \xB7 Friday \xB7 Class 10",
-    content: "Load testing with Apache JMeter: simulating 2,000 requests/sec, inspecting p95 and p99 response times, heap allocation profiling with VisualVM.",
-    video_url: "",
-    practical_prompt: "Execute a 10-minute load test on the fund transfer API and eliminate slow database queries.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-// JMeter load test target: 2000 RPS, p99 < 80ms`
-  },
-  // Week 14 Gap: Saturday Production Dry-run, Sunday Quiz 5
-  {
-    id: "les_java_05_11",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 11,
-    title: "Video 11: CI/CD Deployment with GitHub Actions & Cloud Run / VPS",
-    duration: "50 mins",
-    type: "VIDEO",
-    day_schedule: "Week 15 \xB7 Monday \xB7 Class 11",
-    content: "Automated GitHub Actions workflow: running unit tests, Docker build, pushing to container registry, and zero-downtime deployment.",
-    video_url: "",
-    practical_prompt: "Create .github/workflows/deploy.yml pipeline deploying the application automatically on git push to main.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-// .github/workflows/ci.yml
-// name: CI Pipeline
-// on: [push]
-// jobs: build -> test -> docker-build`
-  },
-  {
-    id: "les_java_05_12",
-    module_id: "mod_java_05",
-    course_id: "crs_02",
-    order: 12,
-    title: "Video 12: Institutional Capstone Defense & Technical Board Review",
-    duration: "90 mins",
-    type: "VIDEO",
-    day_schedule: "Week 15 \xB7 Tuesday \xB7 Class 12",
-    content: "Final master engineering defense: presenting architecture topology, justifying design choices, demonstrating live fault-tolerance rollbacks, and code review.",
-    video_url: "",
-    practical_prompt: "Prepare the live architectural defense presentation demonstrating end-to-end transaction integrity and automated test suites.",
-    language: "java",
-    code_starter: `package com.deplorix.module5;
-
-public class CapstoneDefenseSubmission {
-    public static void main(String[] args) {
-        System.out.println("=== DeploriX Academy Capstone Defense Ready ===");
-        System.out.println("Modules: 5 | Video Classes: 60 | Architecture: Microservices + Kafka");
-        System.out.println("Status: Defended & Verified for Institutional Certification.");
-    }
-}`
+    "id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 1,
+    "title": "UI/UX Design & Product Prototyping \u2014 Day 1 to Day 28",
+    "description": "Exact sequential curriculum from the 3-month Deplorix Learn plan (starts Mon, 04 Jan 2027 \xB7 Sat & Sun holidays).",
+    "objectives": [
+      "Complete all 28 sequential planned video lessons"
+    ],
+    "quiz_id": "quiz_planned_uiux",
+    "has_career_checklist": true,
+    "lessons_count": 28
   }
 ];
-
-// server/pythonCourseLessons.ts
-var pythonLessons = [
+var plannedLessons = [
   {
-    id: "les_py_01_01",
-    module_id: "mod_py_01",
-    course_id: "crs_03",
-    order: 1,
-    day_number: 1,
-    day_schedule: "Day 01 \xB7 Python Foundations",
-    title: "Day 01: Python 3.12 Architecture, Variables, Collections & Control Flow",
-    duration: "50 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Start your Python Data Science & Engineering journey from zero: virtual environments, primitive types, lists, tuples, dictionaries, sets, and conditional pipelines.",
-    video_url: "https://www.youtube.com/embed/rfscVS0vtbw",
-    practical_prompt: "Write a Python script that ingests a list of student scores, removes duplicates cleanly using sets, and groups pass/fail summaries into a dictionary.",
-    code_starter: `def summarize_cohort_scores(raw_scores: list[int]) -> dict:
-    unique_scores = sorted(set(raw_scores))
-    passed = [s for s in unique_scores if s >= 70]
-    return {
-        "total_unique": len(unique_scores),
-        "passed_count": len(passed),
-        "top_score": max(unique_scores) if unique_scores else 0,
-    }
-
-if __name__ == "__main__":
-    print(summarize_cohort_scores([65, 78, 92, 78, 84, 59]))
-`
+    "id": "les_crs_01_d001",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 1,
+    "day_number": 1,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Quickstart 1: Setup & Variables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python 1-Hour Fast-Track \xB7 Drive: Python one hr cour/Learn Python in 1 intro to variable.mp4",
+    "video_url": "https://drive.google.com/file/d/1tSm4XVnqOrjC3Ga9Wtxmg01wpFlActca/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
   },
   {
-    id: "les_py_01_02",
-    module_id: "mod_py_01",
-    course_id: "crs_03",
-    order: 2,
-    day_number: 2,
-    day_schedule: "Day 02 \xB7 Functional Python & Comprehensions",
-    title: "Day 02: List/Dict Comprehensions, Lambda Pipelines & Generator Expressions",
-    duration: "55 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Master lazy evaluation with generators (yield), memory-efficient streaming over large datasets, and expressive comprehension syntax.",
-    video_url: "https://www.youtube.com/embed/bY6m6_IIN94",
-    practical_prompt: "Implement a generator function stream_filtered_logs(records, min_level) that yields error entries without materializing an intermediate list.",
-    code_starter: `def stream_filtered_logs(records: list[dict], level: str = "ERROR"):
-    for entry in records:
-        if entry.get("level") == level:
-            yield f"[{entry['timestamp']}] {entry['message']}"
-
-sample = [
-    {"timestamp": "10:00", "level": "INFO", "message": "Boot complete"},
-    {"timestamp": "10:02", "level": "ERROR", "message": "Database pool timeout"},
-]
-for line in stream_filtered_logs(sample):
-    print(line)
-`
+    "id": "les_crs_01_d002",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 2,
+    "day_number": 2,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Quickstart 2: Input & If Logic",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python 1-Hour Fast-Track \xB7 Drive: Python one hr cour/Learn Python in 1 hour Varibale to logic.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ev0I3mU_hQUYLtT80Fdqou1kj7LfR0RG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
   },
   {
-    id: "les_py_01_03",
-    module_id: "mod_py_01",
-    course_id: "crs_03",
-    order: 3,
-    day_number: 3,
-    day_schedule: "Day 03 \xB7 OOP & Dunder Design",
-    title: "Day 03: Python Classes, Dataclasses, Dunder Methods & Context Managers",
-    duration: "55 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Design clean domain objects with @dataclass, __repr__, __eq__, custom exceptions, and with-statement resource safety using __enter__/__exit__.",
-    video_url: "https://www.youtube.com/embed/Ej_02ICOIgs",
-    practical_prompt: "Build a DatasetSession context manager class that tracks opened records and guarantees clean closure on exit.",
-    code_starter: `from dataclasses import dataclass
-
-@dataclass(frozen=True)
-class ModelMetric:
-    name: str
-    accuracy: float
-
-class DatasetSession:
-    def __init__(self, source: str):
-        self.source = source
-        self.active = False
-
-    def __enter__(self):
-        self.active = True
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        self.active = False
-
-with DatasetSession("churn_2026.csv") as session:
-    metric = ModelMetric("RandomForest", 0.94)
-    print(session.source, session.active, metric)
-`
+    "id": "les_crs_01_d003",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 3,
+    "day_number": 3,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Quickstart 3: Loops & Lists",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python 1-Hour Fast-Track \xB7 Drive: Python one hr cour/Learn Python in 1 hour logic to lisr.mp4",
+    "video_url": "https://drive.google.com/file/d/1pIfYxjUc3oqp9lW54IfjlsyEf0vDyC3M/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
   },
   {
-    id: "les_py_01_04",
-    module_id: "mod_py_01",
-    course_id: "crs_03",
-    order: 4,
-    day_number: 4,
-    day_schedule: "Day 04 \xB7 File I/O, JSON & Error Handling",
-    title: "Day 04: Pathlib, CSV/JSON Serialization & Resilient Exception Hierarchies",
-    duration: "45 mins",
-    type: "PRACTICAL",
-    language: "python",
-    content: "Safely parse CSV and nested JSON feeds with pathlib, structured logging, and typed exception recovery.",
-    practical_prompt: "Write a resilient JSON payload validator that rejects negative amounts and logs structured diagnostics.",
-    code_starter: `import json
-
-class PayloadValidationError(ValueError):
-    pass
-
-def validate_record(raw_json: str) -> dict:
-    data = json.loads(raw_json)
-    if float(data.get("amount", -1)) <= 0:
-        raise PayloadValidationError("Amount must be positive")
-    return data
-
-print(validate_record('{"id": "tx_1", "amount": 4200}'))
-`
+    "id": "les_crs_01_d004",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 4,
+    "day_number": 4,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Python Setup & Intro",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - python tutorial for beginners .mp4",
+    "video_url": "https://drive.google.com/file/d/1M4fu9Cqg86fa5WJqX5HyL5oaWbbkHSDW/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
   },
   {
-    id: "les_py_02_01",
-    module_id: "mod_py_02",
-    course_id: "crs_03",
-    order: 1,
-    day_number: 5,
-    day_schedule: "Day 05 \xB7 NumPy Core",
-    title: "Day 05: NumPy Multidimensional Arrays, Slicing & Vectorized Math",
-    duration: "55 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Replace slow Python loops with contiguous C-backed NumPy arrays, vectorized arithmetic, boolean masks, and matrix broadcasting.",
-    video_url: "https://www.youtube.com/embed/QUT1VHiLmmI",
-    practical_prompt: "Compute z-score normalization on a 2D feature matrix purely via NumPy broadcasting with zero explicit loops.",
-    code_starter: `def normalize_features(matrix: list[list[float]]) -> list[list[float]]:
-    # Vectorized mean & std per column logic
-    cols = len(matrix[0])
-    means = [sum(row[c] for row in matrix) / len(matrix) for c in range(cols)]
-    return [[round(row[c] - means[c], 3) for c in range(cols)] for row in matrix]
-
-print(normalize_features([[10, 200], [20, 400], [30, 600]]))
-`
+    "id": "les_crs_01_d005",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 5,
+    "day_number": 5,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Variables & Data Types in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - Variables.mp4",
+    "video_url": "https://drive.google.com/file/d/1ynRZwpYSnMH_7sY-5lS1uD1QIJjeRaJU/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
   },
   {
-    id: "les_py_02_02",
-    module_id: "mod_py_02",
-    course_id: "crs_03",
-    order: 2,
-    day_number: 6,
-    day_schedule: "Day 06 \xB7 Pandas DataFrames",
-    title: "Day 06: Pandas DataFrames, Cleaning Missing Values & GroupBy Aggregations",
-    duration: "60 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Load real datasets, handle NaN imputation strategies, merge multi-table records, and build summary cohort pivot tables.",
-    video_url: "https://www.youtube.com/embed/vmEHCJofslg",
-    practical_prompt: "Group customer transactions by region, drop corrupted nulls, and calculate rolling 7-day average order value.",
-    code_starter: `orders = [
-    {"region": "BLR", "amount": 1200},
-    {"region": "BLR", "amount": 1800},
-    {"region": "MUM", "amount": 1500},
-]
-summary = {}
-for row in orders:
-    summary.setdefault(row["region"], []).append(row["amount"])
-print({k: sum(v) / len(v) for k, v in summary.items()})
-`
+    "id": "les_crs_01_d006",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 6,
+    "day_number": 6,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Type Casting in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - type casting.mp4",
+    "video_url": "https://drive.google.com/file/d/1RBkY4eiFxXMv6_aOQQvlakb8p56NyxC9/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
   },
   {
-    id: "les_py_02_03",
-    module_id: "mod_py_02",
-    course_id: "crs_03",
-    order: 3,
-    day_number: 7,
-    day_schedule: "Day 07 \xB7 Exploratory Data Analysis",
-    title: "Day 07: Feature Engineering, Outlier Detection & Matplotlib/Seaborn Visuals",
-    duration: "50 mins",
-    type: "PRACTICAL",
-    language: "python",
-    content: "Detect skewed distributions via IQR fences, encode categorical columns safely, and visualize correlations cleanly.",
-    practical_prompt: "Implement an IQR outlier filter returning clean bounds (Q1 - 1.5*IQR, Q3 + 1.5*IQR) for revenue telemetry.",
-    code_starter: `def iqr_bounds(values: list[float]) -> tuple[float, float]:
-    s = sorted(values)
-    n = len(s)
-    q1 = s[n // 4]
-    q3 = s[(3 * n) // 4]
-    iqr = q3 - q1
-    return (q1 - 1.5 * iqr, q3 + 1.5 * iqr)
-
-print(iqr_bounds([10, 12, 14, 15, 18, 22, 24, 190]))
-`
+    "id": "les_crs_01_d007",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 7,
+    "day_number": 7,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Taking User Input in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - user input.mp4",
+    "video_url": "https://drive.google.com/file/d/1QvnSLtu5Xmw-AjzmdwIEqGAp0Y8VBt8l/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
   },
   {
-    id: "les_py_02_04",
-    module_id: "mod_py_02",
-    course_id: "crs_03",
-    order: 4,
-    day_number: 8,
-    day_schedule: "Day 08 \xB7 SQL & Python Pipelines",
-    title: "Day 08: PostgreSQL Analytics Queries & Automated ETL Ingestion in Python",
-    duration: "55 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Connect Python ETL workers to PostgreSQL, execute parameterized window queries, and build idempotent upsert jobs.",
-    video_url: "https://www.youtube.com/embed/qw--VYLpxG4",
-    practical_prompt: "Design an idempotent ETL batch loader that deduplicates incoming event keys before inserting into staging.",
-    code_starter: `seen_keys = set()
-batch = ["evt_101", "evt_102", "evt_101", "evt_103"]
-inserted = [k for k in batch if not (k in seen_keys or seen_keys.add(k))]
-print("Idempotent ETL records:", inserted)
-`
+    "id": "les_crs_01_d008",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 8,
+    "day_number": 8,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Project: Mad Libs Game in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python madlibs game.mp4",
+    "video_url": "https://drive.google.com/file/d/12kfj5kj167HqiW_btrfqkK4yJWztEJ2l/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
   },
   {
-    id: "les_py_03_01",
-    module_id: "mod_py_03",
-    course_id: "crs_03",
-    order: 1,
-    day_number: 9,
-    day_schedule: "Day 09 \xB7 Machine Learning Foundations",
-    title: "Day 09: Supervised ML \u2014 Linear/Logistic Regression & Train/Test Split Hygiene",
-    duration: "60 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Prevent data leakage with strict Scikit-Learn Pipelines, StandardScaler inside folds, and baseline regression/classification benchmarks.",
-    video_url: "https://www.youtube.com/embed/0Lt9w-BxKFQ",
-    practical_prompt: "Compute precision, recall, and F1 score from a binary confusion matrix dictionary without external libraries.",
-    code_starter: `def f1_metrics(tp: int, fp: int, fn: int) -> dict:
-    precision = tp / (tp + fp) if (tp + fp) else 0.0
-    recall = tp / (tp + fn) if (tp + fn) else 0.0
-    f1 = (2 * precision * recall) / (precision + recall) if (precision + recall) else 0.0
-    return {"precision": round(precision, 3), "recall": round(recall, 3), "f1": round(f1, 3)}
-
-print(f1_metrics(tp=42, fp=6, fn=8))
-`
+    "id": "les_crs_01_d009",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 9,
+    "day_number": 9,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Arithmetic & Math in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python arithmetic & math.mp4",
+    "video_url": "https://drive.google.com/file/d/1TMuvq1BRYxkv32kYr3ueMecGzjIs1vBf/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
   },
   {
-    id: "les_py_03_02",
-    module_id: "mod_py_03",
-    course_id: "crs_03",
-    order: 2,
-    day_number: 10,
-    day_schedule: "Day 10 \xB7 Ensemble Models & Tuning",
-    title: "Day 10: Decision Trees, Random Forests, Gradient Boosting & Cross-Validation",
-    duration: "60 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Tune tree depth, min_samples_leaf, learning rates, and K-Fold ROC-AUC cross-validation on imbalanced churn datasets.",
-    video_url: "https://www.youtube.com/embed/J4Wdy0Wc_xQ",
-    practical_prompt: "Implement k-fold index splitting for n=100 samples and k=5 folds ensuring equal fold coverage.",
-    code_starter: `def k_fold_splits(n: int, k: int = 5):
-    fold_size = n // k
-    for i in range(k):
-        val = list(range(i * fold_size, (i + 1) * fold_size))
-        train = [x for x in range(n) if x not in val]
-        yield train, val
-
-folds = list(k_fold_splits(20, 5))
-print("Fold count:", len(folds), "First val indices:", folds[0][1])
-`
+    "id": "les_crs_01_d010",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 10,
+    "day_number": 10,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "If / Elif / Else in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python if statements.mp4",
+    "video_url": "https://drive.google.com/file/d/1npHkgVAltS5lbdAEEvDzyux37kVNQ1FG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
   },
   {
-    id: "les_py_03_03",
-    module_id: "mod_py_03",
-    course_id: "crs_03",
-    order: 3,
-    day_number: 11,
-    day_schedule: "Day 11 \xB7 FastAPI Production Inference",
-    title: "Day 11: Serving ML Models with Async FastAPI, Pydantic v2 & OpenAPI Docs",
-    duration: "65 mins",
-    type: "VIDEO",
-    language: "python",
-    content: "Wrap trained Scikit-Learn artifacts into low-latency FastAPI microservices with typed Pydantic request/response schemas and health checks.",
-    video_url: "https://www.youtube.com/embed/0sOvCWFmrtA",
-    practical_prompt: "Create a Pydantic-style feature schema validator and churn risk scoring handler returning probability + risk tier.",
-    code_starter: `def predict_churn_risk(tenure_months: int, support_tickets: int) -> dict:
-    score = max(0.05, min(0.95, round(0.65 - (tenure_months * 0.02) + (support_tickets * 0.09), 2)))
-    tier = "HIGH" if score >= 0.6 else "MEDIUM" if score >= 0.35 else "LOW"
-    return {"churn_probability": score, "risk_tier": tier}
-
-print(predict_churn_risk(tenure_months=4, support_tickets=5))
-`
+    "id": "les_crs_01_d011",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 11,
+    "day_number": 11,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Project: Python Calculator",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  calculator program .mp4",
+    "video_url": "https://drive.google.com/file/d/1hI08QvsblXutYMejRJPvQf60p62lQod8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
   },
   {
-    id: "les_py_03_04",
-    module_id: "mod_py_03",
-    course_id: "crs_03",
-    order: 4,
-    day_number: 12,
-    day_schedule: "Day 12 \xB7 Capstone Delivery & Docker",
-    title: "Day 12: Containerizing Python Services with Docker & Automated Pytest Suites",
-    duration: "60 mins",
-    type: "ASSIGNMENT",
-    language: "python",
-    content: "Write deterministic pytest unit & API endpoint tests, package your FastAPI inference engine into a slim Python 3.12 Docker image, and prepare defense.",
-    practical_prompt: "Write assertions validating both healthy low-risk predictions and boundary validation errors.",
-    code_starter: `def test_prediction_bounds():
-    prob = 0.72
-    assert 0.0 <= prob <= 1.0
-    print("All Python inference assertions passed!")
-
-test_prediction_bounds()
-`
+    "id": "les_crs_01_d012",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 12,
+    "day_number": 12,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Project: Weight Converter",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python weight conversion program.mp4",
+    "video_url": "https://drive.google.com/file/d/1RiHDDPGGYFYxl5i3QzogB4XlQf3lvoP9/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d013",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 13,
+    "day_number": 13,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Project: Temperature Converter",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python temperature conversion program.mp4",
+    "video_url": "https://drive.google.com/file/d/1J4UyETFArQ957FT8Bsb7Y9d0JEPMqp5Q/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d014",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 14,
+    "day_number": 14,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Logical Operators in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  logical operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1S76ACnVoXL4poy49SH_EhimJk5RryL1n/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d015",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 15,
+    "day_number": 15,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Conditional Expressions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python conditional expressions .mp4",
+    "video_url": "https://drive.google.com/file/d/1xiPE1SSP7zRndBH6VTtbRUcM3IErl6gX/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d016",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 16,
+    "day_number": 16,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Essential String Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python string methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1ZO9Wxhe1c-I5LIXSyEwnigzWgh8ybawW/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d017",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 17,
+    "day_number": 17,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "String Indexing & Slicing in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python string indexing.mp4",
+    "video_url": "https://drive.google.com/file/d/10UijM1d_KzhtklPOlSoulRlGo8_IT1zS/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d018",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 18,
+    "day_number": 18,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Format Specifiers in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python format specifiers.mp4",
+    "video_url": "https://drive.google.com/file/d/1uenxalqD4zyFU0oO-Q41gwzQ00gDHZHr/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d019",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 19,
+    "day_number": 19,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "While Loops in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python while loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1ydgy9U5TdHkGrJqQKk1Vlj9oJJwQC5oW/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d020",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 20,
+    "day_number": 20,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Project: Compound Interest Calc",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python compound interest calculator.mp4",
+    "video_url": "https://drive.google.com/file/d/1mhKBQxRNsz6AyKNc6H9VlHSsYqWPTmVS/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d021",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 21,
+    "day_number": 21,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "For Loops & range() in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python for loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1v86gbhw5TdSO7J2cNPlPtD-wMV_GfHx2/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d022",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 22,
+    "day_number": 22,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Project: Countdown Timer",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python countdown timer program.mp4",
+    "video_url": "https://drive.google.com/file/d/1uGSSgCbPWDHzrnpjmz8nqUqp2lg2UCC9/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d023",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 23,
+    "day_number": 23,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Nested Loops in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python nested loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1hlcE8u9796n0bXrE39yRKRaXAe6b-X1h/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d024",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 24,
+    "day_number": 24,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Lists, Sets & Tuples",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python lists, sets, and tuples.mp4",
+    "video_url": "https://drive.google.com/file/d/1EfLybvo5wEVyglMHmz7i13EXW_IeXfdv/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d025",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 25,
+    "day_number": 25,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Project: Shopping Cart",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python shopping cart program.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ph2VNl005jySA1ldogOEtKN0wxcyaf8u/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d026",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 26,
+    "day_number": 26,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "2D Collections in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python 2D collections.mp4",
+    "video_url": "https://drive.google.com/file/d/19xR32V9zgdUZ21rR-7GEqv4GvogxGv3e/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d027",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 27,
+    "day_number": 27,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Project: Python Quiz Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python quiz game.mp4",
+    "video_url": "https://drive.google.com/file/d/14cKgQHYKQFDtpItfCzCyBKbc1CYZhN5T/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d028",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 28,
+    "day_number": 28,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Dictionaries in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python dictionaries.mp4",
+    "video_url": "https://drive.google.com/file/d/1rzOBQTdKjLpsFsCW4LrwX0GCxJ0_MjF2/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d029",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 29,
+    "day_number": 29,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Concession Stand App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python concession stand program.mp4",
+    "video_url": "https://drive.google.com/file/d/1b9eV7U-BrjGMGMbXLqWW65hMtG51aGqc/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d030",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 30,
+    "day_number": 30,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Random Numbers in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  random numbers.mp4",
+    "video_url": "https://drive.google.com/file/d/11cHFAyAQqoCErrr2O0WhuJ3rXUVJkZBj/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d031",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 31,
+    "day_number": 31,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Number Guessing",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  number guessing game.mp4",
+    "video_url": "https://drive.google.com/file/d/1-YLsaTxNIF6jn0zXPkleTZu3MLwgyPgj/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d032",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 32,
+    "day_number": 32,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Rock Paper Scissors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python rock, paper, scissors game .mp4",
+    "video_url": "https://drive.google.com/file/d/1nvJ7XqXTLm2NBvGlhhxahRj_c0mXBln6/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d033",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 33,
+    "day_number": 33,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Project: Dice Roller App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python dice roller program .mp4",
+    "video_url": "https://drive.google.com/file/d/14aszP92MzEi3talJFJLmGi4dvpT5begC/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d034",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 34,
+    "day_number": 34,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Functions in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python functions.mp4",
+    "video_url": "https://drive.google.com/file/d/12Jdg8dMybR5h8eJScjLyCoEOCuOef_GU/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d035",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 35,
+    "day_number": 35,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Default Function Arguments in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python default arguments .mp4",
+    "video_url": "https://drive.google.com/file/d/1NgoiwQqKlyhfbcQD1HUBgbA9tNBQ02AN/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d036",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 36,
+    "day_number": 36,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Keyword Arguments in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python keyword arguments .mp4",
+    "video_url": "https://drive.google.com/file/d/1IMTh4UxO3mp17bOFD3DYHdO1O1gRH6Xd/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d037",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 37,
+    "day_number": 37,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "*args & **kwargs in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python args & kwargs.mp4",
+    "video_url": "https://drive.google.com/file/d/13PzWyUuQxy0jvpB3ttaW2LN4a6_aiciw/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d038",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 38,
+    "day_number": 38,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Understanding Iterables in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  iterables.mp4",
+    "video_url": "https://drive.google.com/file/d/1WahjtsnRfHB21-MW5ftk0xkdpWXBv3X8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d039",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 39,
+    "day_number": 39,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Membership Operators",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python membership operators .mp4",
+    "video_url": "https://drive.google.com/file/d/186klEL4hbBwgWCb_Ev4I31KyW4lz2e6v/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d040",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 40,
+    "day_number": 40,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "List Comprehensions in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python list comprehensions.mp4",
+    "video_url": "https://drive.google.com/file/d/1cEoegbJL0JUK67tAN9oTZS5PM7EvFozl/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d041",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 41,
+    "day_number": 41,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Match-Case Statements in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python match-case statements.mp4",
+    "video_url": "https://drive.google.com/file/d/1ZytBDj8BS0F1xlUrZ6JWuVMDTLeLyROl/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d042",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 42,
+    "day_number": 42,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Importing & Creating Modules in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python modules.mp4",
+    "video_url": "https://drive.google.com/file/d/1TXa18WBUsLBNlyR4t4ji9tpcs595UpDT/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d043",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 43,
+    "day_number": 43,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Variable Scope (LEGB)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python scope resolution.mp4",
+    "video_url": "https://drive.google.com/file/d/1N7S0trPQQ7y0Ugc7jHNd3DzyxMyOPMBm/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d044",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 44,
+    "day_number": 44,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "if __name__ == '__main__'",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python if name == main.mp4",
+    "video_url": "https://drive.google.com/file/d/1ceA8k9xUlNThowJbiVMIjDRKkIPmtC_y/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d045",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 45,
+    "day_number": 45,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Project: Python Banking App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python banking program.mp4",
+    "video_url": "https://drive.google.com/file/d/1DYnUVDd-_TEm3TzjwwynWceIsqB9F5ho/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d046",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 46,
+    "day_number": 46,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Project: Slot Machine",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python slot machine.mp4",
+    "video_url": "https://drive.google.com/file/d/1wnpQ176SOcDcP7iIRPoIUs9EM9H-dPaE/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d047",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 47,
+    "day_number": 47,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Project: Encryption Program",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python encryption program.mp4",
+    "video_url": "https://drive.google.com/file/d/1I4X8Nhue1pWdVnJLgw-z05nhE8tjBsZF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d048",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 48,
+    "day_number": 48,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Project: Hangman Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python hangman game.mp4",
+    "video_url": "https://drive.google.com/file/d/1MrUSDBcnB3okvpaTCO_-niR0wNQ-hN1f/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d049",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 49,
+    "day_number": 49,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Intro to OOP in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python python object oriented programming.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ww2Zsy7ESFqF7mjx_PubkyBUqegaz6cF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d050",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 50,
+    "day_number": 50,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Class vs. Instance Variables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python class variables.mp4",
+    "video_url": "https://drive.google.com/file/d/1qzkIK-8Wsp9mJcUorDyOPqWMVn-LKGiV/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d051",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 51,
+    "day_number": 51,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Inheritance in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python inheritance .mp4",
+    "video_url": "https://drive.google.com/file/d/1w5d3HkWj3ZjWdZrObk_Oq4E6msSkL5Nz/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d052",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 52,
+    "day_number": 52,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Multiple Inheritance",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python multiple inheritance .mp4",
+    "video_url": "https://drive.google.com/file/d/1X_bBSNw529yGnJMsxK0A1J8EUWw2kceG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d053",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 53,
+    "day_number": 53,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Using super() in Python Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python super().mp4",
+    "video_url": "https://drive.google.com/file/d/11sKimlBz8cUba9Yipr4OMoD2r1T8KtSF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d054",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 54,
+    "day_number": 54,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Polymorphism in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python polymorphism.mp4",
+    "video_url": "https://drive.google.com/file/d/12dj8xMtcaQJVl5sWVbYln27gVr8OwAEC/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d055",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 55,
+    "day_number": 55,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Duck Typing in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python duck typing.mp4",
+    "video_url": "https://drive.google.com/file/d/1WzLKJvr6VqmzIUe8xF7vuN5TKXpggXUC/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d056",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 56,
+    "day_number": 56,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Static Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python static methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1ZcX2_zCnfjU4SSQTe7AHldDVmABd7QJS/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d057",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 57,
+    "day_number": 57,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Class Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python class methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1xz1QSUjtX98dMmvwl6NNJ3wxjjfEOAVq/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d058",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 58,
+    "day_number": 58,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Magic (Dunder) Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python magic methods .mp4",
+    "video_url": "https://drive.google.com/file/d/1kM1LOY-pnXdFJifUaxdOPzAxtdXlCkR8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d059",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 59,
+    "day_number": 59,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "@property in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python @propert.mp4",
+    "video_url": "https://drive.google.com/file/d/1ODPyo3QKeHjAs8jznfjHs-ewNg0HaQjP/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d060",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 60,
+    "day_number": 60,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Function Decorators in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python decorators.mp4",
+    "video_url": "https://drive.google.com/file/d/1tGyHuNheMWdMkBlqhhNfjXV2zhJnygJP/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d061",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 61,
+    "day_number": 61,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Exception Handling in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python exception handling.mp4",
+    "video_url": "https://drive.google.com/file/d/1L3dXQgxtlUW_LPfaBsV6q-Bv5pV_yfIn/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d062",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 62,
+    "day_number": 62,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "File Detection in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python file detection.mp4",
+    "video_url": "https://drive.google.com/file/d/1_V9OAmQFSv-vw5zKZZeOmoI_ZtMhFWJ2/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d063",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 63,
+    "day_number": 63,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Writing Files in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python writing files.mp4",
+    "video_url": "https://drive.google.com/file/d/1w0ngaDRIPtbdUvOE81eStppDW5n8YjTJ/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d064",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 64,
+    "day_number": 64,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Reading Files in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python reading files.mp4",
+    "video_url": "https://drive.google.com/file/d/1tzZZMFl_SoT0koiQBb98OCk-d6nYVJTF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d065",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 65,
+    "day_number": 65,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Dates & Times in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python dates & times.mp4",
+    "video_url": "https://drive.google.com/file/d/1AceDdznpgF8OscBxRVcoGPj5VbATheD5/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d066",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 66,
+    "day_number": 66,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Project: Alarm Clock App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  alarm clock.mp4",
+    "video_url": "https://drive.google.com/file/d/1lxoalybOHUM-QVIAxx6FzZq-E4sv3T5i/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d067",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 67,
+    "day_number": 67,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Multithreading in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python multithreading.mp4",
+    "video_url": "https://drive.google.com/file/d/1p9ldmSQFkrsJ7ght4YZrlw49FNjMO7Wn/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d068",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 68,
+    "day_number": 68,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "API Requests in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python request API data.mp4",
+    "video_url": "https://drive.google.com/file/d/1AV35QMzMQK9QSthkXNc38RxEB8bYsF2p/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d069",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 69,
+    "day_number": 69,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "Intro to HTML & CSS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Introduction.mp4",
+    "video_url": "https://drive.google.com/file/d/1C2LMppgBXJaXKcdQsQrVWsIHSPAoiLfB/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d070",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 70,
+    "day_number": 70,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "HTML Basics & Page Structure",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Basic.mp4",
+    "video_url": "https://drive.google.com/file/d/1VtZkw-hQdxMkTloVfch_MR3FquqDgXU4/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d071",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 71,
+    "day_number": 71,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "HTML Hyperlinks & Navigation Anchors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Hyperlink.mp4",
+    "video_url": "https://drive.google.com/file/d/19Xw-YgXT732dPGLx1kOsEdINYYU0MFXe/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d072",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 72,
+    "day_number": 72,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Images, Audio, Video & Favicon",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS img,audio,video,favi.mp4",
+    "video_url": "https://drive.google.com/file/d/1gywH-0QvKXAk4vsSPkf_S-981qSPJIE7/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d073",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 73,
+    "day_number": 73,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "HTML Containers & Tables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS span,div,list,table,button.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ce-2zfUfFWSLdNC8a7C_OsQ_vLoeTJ4y/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d074",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 74,
+    "day_number": 74,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "HTML Forms & Inputs",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS forms.mp4",
+    "video_url": "https://drive.google.com/file/d/1XFm3c4ZLXbpHPemeK3t6eN1zyHJilTB8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d075",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 75,
+    "day_number": 75,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Semantic HTML: Headers & Footers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS header and footer.mp4",
+    "video_url": "https://drive.google.com/file/d/1ceyN_B2kyDhFW44if43C7eOJtoqMsoxp/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d076",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 76,
+    "day_number": 76,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Intro: Colors & Fonts",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Css intro color font.mp4",
+    "video_url": "https://drive.google.com/file/d/1j8g1YI6blgHTiza8B6nLfR6y93qvn4xQ/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d077",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 77,
+    "day_number": 77,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Borders & Margins",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Border,shadow and margin.mp4",
+    "video_url": "https://drive.google.com/file/d/1d9hptUiQ_mC5PVq5Oeq1OsmHX6yl21JR/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d078",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 78,
+    "day_number": 78,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Float & Overflow",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS float,height overflow and width.mp4",
+    "video_url": "https://drive.google.com/file/d/1vlfSVw7A4jbfoXGw8d0wrfa2Wp_tMQBP/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d079",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 79,
+    "day_number": 79,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Position & Backgrounds",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Position and background image.mp4",
+    "video_url": "https://drive.google.com/file/d/1zdKU2xLcc8mG60SoCeq1NyjxsbmPPu79/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d080",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 80,
+    "day_number": 80,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "CSS Combinators & Pseudo-Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS combinators, pseudo-classes,pseudo-elements,pagination.mp4",
+    "video_url": "https://drive.google.com/file/d/1XxCLc7X09TZN8tkyb3OgNEiXnebyZDNG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d081",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 81,
+    "day_number": 81,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "CSS Navbars, Dropdowns & Layout",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS  dropdown menus,navigation bar, website layout.mp4",
+    "video_url": "https://drive.google.com/file/d/1htjwivR0-F1iZKNEldLrTGdoZZcIP-m_/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d082",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 82,
+    "day_number": 82,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "CSS Flexbox, Icons & Animations",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS image gallery , icons ,flexbox ,transformations,animations.mp4",
+    "video_url": "https://drive.google.com/file/d/11Crh592GE-drx7oqRn5BWxpWaC-jE_SM/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d083",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 83,
+    "day_number": 83,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "JavaScript Setup & Intro",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript tutorial for beginners .mp4",
+    "video_url": "https://drive.google.com/file/d/1-sNPgY7Nu6wIj9CvfsNtML-hqNheaWVq/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d084",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 84,
+    "day_number": 84,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "JS Variables & Data Types",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Variables.mp4",
+    "video_url": "https://drive.google.com/file/d/1wTvLb93duA7AI68xr4l275mQaK262cPp/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d085",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 85,
+    "day_number": 85,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Arithmetic Operators in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arithmetic operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1Qp5OWAcA3jQubGuWbaFcXTYTU9Jwx2WY/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d086",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 86,
+    "day_number": 86,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "User Input in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Accept user input .mp4",
+    "video_url": "https://drive.google.com/file/d/1R7IlMx9HdYwxe5rurV3PbgYxZJmiaADd/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d087",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 87,
+    "day_number": 87,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Type Conversion in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Type conversion.mp4",
+    "video_url": "https://drive.google.com/file/d/1eshTDA-2ay2a2jpMRhY2hR55TfEkwsC9/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d088",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 88,
+    "day_number": 88,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Constants (const) in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Constants.mp4",
+    "video_url": "https://drive.google.com/file/d/18l1w78jtxE3Cu1dcJ9rKENA5vI0AuFmL/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d089",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 89,
+    "day_number": 89,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "The JavaScript Math Object",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Math object.mp4",
+    "video_url": "https://drive.google.com/file/d/1X3em9XF5VpUC_4Wt1OwBcs8cvTLtbzNm/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d090",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 90,
+    "day_number": 90,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Project: Random Number Gen",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Random number generator.mp4",
+    "video_url": "https://drive.google.com/file/d/1Fz7D70G-GDOVYr4gRWO2k2nZqPSLEi97/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d091",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 91,
+    "day_number": 91,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "If Statements in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript If statements .mp4",
+    "video_url": "https://drive.google.com/file/d/1yvvENlPkcLnqw9gkbfpBESgwZJqeGYtD/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d092",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 92,
+    "day_number": 92,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Checkboxes & Radio (.checked)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Checked property.mp4",
+    "video_url": "https://drive.google.com/file/d/1ooCLsX2V0oWDKsIb_st41QWTgKQvhzu4/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d093",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 93,
+    "day_number": 93,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Ternary Operator in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Ternary operator .mp4",
+    "video_url": "https://drive.google.com/file/d/1Sha7FGGIkjiE9IePXc9CM6iREKjTeSZe/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d094",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 94,
+    "day_number": 94,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Switch Statements in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Switches .mp4",
+    "video_url": "https://drive.google.com/file/d/1llhCoCfx0FrTSvjqqyj0X1dSZG5IBOEt/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d095",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 95,
+    "day_number": 95,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Essential String Methods in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript String methods .mp4",
+    "video_url": "https://drive.google.com/file/d/1GIEd-xBQLyD8NMVlM-vIuO_JS8jICTJ2/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d096",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 96,
+    "day_number": 96,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "String Slicing in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript String slicing.mp4",
+    "video_url": "https://drive.google.com/file/d/1GNBvSMfDfh_wC9KXWQqUgUbhJlVzh2Vz/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d097",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 97,
+    "day_number": 97,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Method Chaining in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Method chaining .mp4",
+    "video_url": "https://drive.google.com/file/d/1lHpGwwyPH041FcVu6vQYR3q_I7k_Hf9C/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d098",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 98,
+    "day_number": 98,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Logical Operators in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Logical operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1lwEFcIOij8aAmPzHG7Wkm2GRn61Sjj-H/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d099",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 99,
+    "day_number": 99,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Strict Equality (===)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Strict equality .mp4",
+    "video_url": "https://drive.google.com/file/d/1xe48I3-KEwf39ThtY_uFLAhzWWaWb2Nv/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d100",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 100,
+    "day_number": 100,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "While Loops in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript While loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1M_fdfCwOYpprPQJxh-QmSA4Bpqz7DRGF/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d101",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 101,
+    "day_number": 101,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "For Loops in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript For loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1sdKfZVXUVEExMLjEMXL_TYcGgT3KBF4r/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d102",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 102,
+    "day_number": 102,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Project: Number Guessing Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Number guessing game.mp4",
+    "video_url": "https://drive.google.com/file/d/1j6Llu4afRI1TovCoSqPzrQgu-KYwi-KV/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d103",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 103,
+    "day_number": 103,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Functions in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Functions.mp4",
+    "video_url": "https://drive.google.com/file/d/1Mh_7Yt08wdB63E1rFM43wMARa1yoaXp2/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d104",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 104,
+    "day_number": 104,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Variable Scope in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Variable scope .mp4",
+    "video_url": "https://drive.google.com/file/d/1DnDIGrCMzZYPrRwtn1yflvmbsjZGp4cY/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d105",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 105,
+    "day_number": 105,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Project: Temp Converter JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Temperature conversion program .mp4",
+    "video_url": "https://drive.google.com/file/d/1HX4OZvjtaA2XId5j_XBMtSeRDBm2nvMw/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d106",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 106,
+    "day_number": 106,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Arrays in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arrays .mp4",
+    "video_url": "https://drive.google.com/file/d/1r9vCVc9J5ZCOKTGbBwvC-Tjqddbl6SsR/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d107",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 107,
+    "day_number": 107,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Spread Operator in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Spread operator.mp4",
+    "video_url": "https://drive.google.com/file/d/11dgBEqAhHNrV0NPFJ5DX7EJ8LMwh9Ewk/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d108",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 108,
+    "day_number": 108,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Rest Parameters in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Rest parameters.mp4",
+    "video_url": "https://drive.google.com/file/d/111cwvim87H8pw7SpYnENU5FNGaqHlUa9/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d109",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 109,
+    "day_number": 109,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Project: JS Dice Roller App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Dice Roller program.mp4",
+    "video_url": "https://drive.google.com/file/d/1_THQrUeADqLrVVoqVExMeJrWDUV_fNHY/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d110",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 110,
+    "day_number": 110,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Project: Password Generator",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Random password generator .mp4",
+    "video_url": "https://drive.google.com/file/d/1pEvgZ4J6pnJqeceTFm7L18BRH_JrwrLw/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d111",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 111,
+    "day_number": 111,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Callback Functions in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Callbacks.mp4",
+    "video_url": "https://drive.google.com/file/d/1PRBlADJy_WjGFygJLPXNia-2nDLxFyna/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d112",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 112,
+    "day_number": 112,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Array Iteration with forEach()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript forEach().mp4",
+    "video_url": "https://drive.google.com/file/d/1WMLTkTk1q4XJvXe_VI7M1NV1nKBUs65J/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d113",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 113,
+    "day_number": 113,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Transforming Arrays with map()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript map() .mp4",
+    "video_url": "https://drive.google.com/file/d/18yHfI21nkrLMNPA1RNfJSDgbSSvSUqBf/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d114",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 114,
+    "day_number": 114,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Filtering Arrays with filter()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript filter() .mp4",
+    "video_url": "https://drive.google.com/file/d/1iWD4dfvfhSR_yExFFTXyJS_sbyBGBHVr/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d115",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 115,
+    "day_number": 115,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Aggregating Arrays with reduce()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript reduce() .mp4",
+    "video_url": "https://drive.google.com/file/d/1Keqc1uhmaLRDcEjRJzzvkt6V12Q1Kxvb/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d116",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 116,
+    "day_number": 116,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Function Expressions in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Function expressions .mp4",
+    "video_url": "https://drive.google.com/file/d/1sRt9v3YNI2xEscdAIZHKQrcQFqTXg8nt/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d117",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 117,
+    "day_number": 117,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "ES6 Arrow Functions in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arrow functions.mp4",
+    "video_url": "https://drive.google.com/file/d/13n9jbyp1RRdthqtRLrOqj2bs2WmDbHNP/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d118",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 118,
+    "day_number": 118,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Introduction to Objects in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript JavaScript Objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1oBxFnLRMb__KwF0XSEn4NEadQJW5nK_J/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d119",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 119,
+    "day_number": 119,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "The 'this' Keyword in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/Javascript What is THIS.mp4",
+    "video_url": "https://drive.google.com/file/d/1IYpjkA1svYDDyZOROxtxytz11FTGLQ0p/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d120",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 120,
+    "day_number": 120,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "JS Constructors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Constructors.mp4",
+    "video_url": "https://drive.google.com/file/d/1o1hRt5x0SKvreh0KLMIELHKtpe2Mu5Rv/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d121",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 121,
+    "day_number": 121,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "ES6 Classes in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Classes.mp4",
+    "video_url": "https://drive.google.com/file/d/1OMUAmHoOsW5UOtBN1JFgZMz2dme2UFN1/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d122",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 122,
+    "day_number": 122,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "The static Keyword in JS Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript STATIC keyword.mp4",
+    "video_url": "https://drive.google.com/file/d/1dEHkOYa8vMMOq1Gs-tNZSZsIHJYQbs_8/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d123",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 123,
+    "day_number": 123,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Class Inheritance in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Inheritance .mp4",
+    "video_url": "https://drive.google.com/file/d/1Im7a1P6zHaULmEPKzr2YP236xovz8e0g/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d124",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 124,
+    "day_number": 124,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Using the super Keyword in JS Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript SUPER keyword .mp4",
+    "video_url": "https://drive.google.com/file/d/1dHB4k_oArGnPOMqOGv27HDuDUrB-c991/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d125",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 125,
+    "day_number": 125,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Getters & Setters in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Getters & Setters.mp4",
+    "video_url": "https://drive.google.com/file/d/19_T7OUj74hndiWS0PkZVVXXRKAGh6fpN/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d126",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 126,
+    "day_number": 126,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Destructuring in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Destructuring .mp4",
+    "video_url": "https://drive.google.com/file/d/1pwCGFCpjtbxeb0yhpk_toBXEy4njcPxl/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d127",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 127,
+    "day_number": 127,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Nested Objects in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Nested objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1dW6oRe0QvpwxC5bBby-sBCd9YpvXiGg2/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d128",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 128,
+    "day_number": 128,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Arrays of Objects in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arrays of objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1CM-KKLa6PukocjLwcQ6hwycvJ-qf6FPR/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d129",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 129,
+    "day_number": 129,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Sorting Arrays in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Sorting.mp4",
+    "video_url": "https://drive.google.com/file/d/1aGQEJxqep6U62_K599MrwluTiRa0RmlE/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d130",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 130,
+    "day_number": 130,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Shuffle an Array in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Shuffle an array.mp4",
+    "video_url": "https://drive.google.com/file/d/1O51AaleqaIds1hmpGK_rSJ33Zi8zI02u/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d131",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 131,
+    "day_number": 131,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "JavaScript Dates",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Dates.mp4",
+    "video_url": "https://drive.google.com/file/d/1K9IYfssU30TNmEJB71t2DectGLZRheqG/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d132",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 132,
+    "day_number": 132,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "JavaScript Closures",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Closures.mp4",
+    "video_url": "https://drive.google.com/file/d/13HasKiqZx3pqq8OAyShrTN4grXhA42Hc/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d133",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 133,
+    "day_number": 133,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "JS setTimeout() Timers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript setTimeout().mp4",
+    "video_url": "https://drive.google.com/file/d/1oUxJSQ1b2734lQ6LmTyY-N6OYPNUNqPB/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d134",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 134,
+    "day_number": 134,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "Project: Digital Clock JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Digital Clock program.mp4",
+    "video_url": "https://drive.google.com/file/d/1p7cAjjZVoSvXb4paGMGjjxzKJ5FH0kr2/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d135",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 135,
+    "day_number": 135,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "Project: Stopwatch App in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Stopwatch program.mp4",
+    "video_url": "https://drive.google.com/file/d/15yHge20pS76_NA7EulF-LbVk5c4qLsLx/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d136",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 136,
+    "day_number": 136,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "ES6 Modules (import & export)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript ES6 Modules.mp4",
+    "video_url": "https://drive.google.com/file/d/1LA1x1ePkKe7k_lHPmiJrM8Yjsw2Pm3AD/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d137",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 137,
+    "day_number": 137,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Asynchronous JS Basics",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Asynchronous code.mp4",
+    "video_url": "https://drive.google.com/file/d/1JsANW7Z6jmztx_pYNcqwg6m7qV22E0wY/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d138",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 138,
+    "day_number": 138,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Error Handling in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Error handling.mp4",
+    "video_url": "https://drive.google.com/file/d/1vlylXJVqmiYn6eA4yh-Z99BRLJyCTlDE/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d139",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 139,
+    "day_number": 139,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Project: Web Calculator JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Calculator program.mp4",
+    "video_url": "https://drive.google.com/file/d/1F8O6AC5Hs4pzqfGt3NudpTd7ctPeVoR0/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d140",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 140,
+    "day_number": 140,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "What is the DOM?",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript What is the DOM .mp4",
+    "video_url": "https://drive.google.com/file/d/1RM1duMddK6j7rxwRFlKlclNTw-KKTbZs/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d141",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 141,
+    "day_number": 141,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Selecting Elements in the DOM",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Element selectors.mp4",
+    "video_url": "https://drive.google.com/file/d/1jeCFwpiRxhLhW0_Kh45XDNVEZzIzjGCH/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d142",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 142,
+    "day_number": 142,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Traversing & Navigating the DOM",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript DOM navigation.mp4",
+    "video_url": "https://drive.google.com/file/d/1KKn4frLx0p1V6t8THcr5o6Wh5itAcaAI/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d143",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 143,
+    "day_number": 143,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Add & Edit HTML via DOM",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Add & change HTML.mp4",
+    "video_url": "https://drive.google.com/file/d/17o5vpw8bvsjk_q81pjUw8ex6-jrrK6FN/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d144",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 144,
+    "day_number": 144,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Mouse Events in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Mouse events.mp4",
+    "video_url": "https://drive.google.com/file/d/1rsLiWLePXFpvdyJxhMTSbSRF4GjMmvna/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d145",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 145,
+    "day_number": 145,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Keyboard Events in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Key events.mp4",
+    "video_url": "https://drive.google.com/file/d/14puV3ToL45qT-mmmK4aTI9YCnK0tGFSd/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d146",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 146,
+    "day_number": 146,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Show & Hide HTML Elements",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Hideshow HTML.mp4",
+    "video_url": "https://drive.google.com/file/d/12g65OQcD5wN7hLeefyV1hLeobRNOaegs/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d147",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 147,
+    "day_number": 147,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "DOM NodeLists in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript NodeLists.mp4",
+    "video_url": "https://drive.google.com/file/d/1bPDZrCB7PuzbAb5VjXuA8_cZ2XhX54WR/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d148",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 148,
+    "day_number": 148,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Dynamic CSS with classList",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript classList .mp4",
+    "video_url": "https://drive.google.com/file/d/1k6d_UYg_fLMJqzi_yXhbG4IcZfT_0NYE/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d149",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 149,
+    "day_number": 149,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Project: Rock Paper Scissors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Rock Paper Scissors.mp4",
+    "video_url": "https://drive.google.com/file/d/1UYMPdCQUJHMfrpe17uBbFnV941imkVPn/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d150",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 150,
+    "day_number": 150,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Project: Image Slider JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Image Slider .mp4",
+    "video_url": "https://drive.google.com/file/d/1vYIBPiVIEhNz0BBVPlh6q-6NIF8fkPU_/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d151",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 151,
+    "day_number": 151,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Callback Hell in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Callback Hell.mp4",
+    "video_url": "https://drive.google.com/file/d/142ChtVzHI5eliVi3OrHcrvPR_Ac7yaGh/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d152",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 152,
+    "day_number": 152,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "JavaScript Promises",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Promises.mp4",
+    "video_url": "https://drive.google.com/file/d/1PGmciR7EqvaXoZvkxyxzansjOLJrVkhp/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d153",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 153,
+    "day_number": 153,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Async / Await in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript AsyncAwait .mp4",
+    "video_url": "https://drive.google.com/file/d/1WpCK67PUt4qZc6k_MLhMxPbsEmepZfSa/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d154",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 154,
+    "day_number": 154,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "JSON Data & Files in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript JSON files.mp4",
+    "video_url": "https://drive.google.com/file/d/1Bdv1_CAJGZ2S84Tlrn7dtf3VMNmph9_V/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d155",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 155,
+    "day_number": 155,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Fetch API Data in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Fetch data from an API.mp4",
+    "video_url": "https://drive.google.com/file/d/1Oy3wJQ_-_qjSNwLu6dnbJj1mqltX4iZ5/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d156",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 156,
+    "day_number": 156,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "React Setup with Vite",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React React tutorial for beginners.mp4",
+    "video_url": "https://drive.google.com/file/d/1RBHOsDWgMMkB9HWvmsivzlEtjkGBZlEi/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d157",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 157,
+    "day_number": 157,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "React Card Components",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React card components.mp4",
+    "video_url": "https://drive.google.com/file/d/1RC7cIsdCivmkToRd2Q6-J0-LKMF_rEKd/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d158",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 158,
+    "day_number": 158,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "Add CSS Styles in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React add CSS styles.mp4",
+    "video_url": "https://drive.google.com/file/d/1tSA0sxYOuPNIVhT9Ez2GrFdsezVlXecf/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d159",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 159,
+    "day_number": 159,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "React Props & Data Passing",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React props\u{1F4E7}.mp4",
+    "video_url": "https://drive.google.com/file/d/1-GusQibFs_FtQeuAgil4OghGd5jgWIpf/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d160",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 160,
+    "day_number": 160,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "Conditional Rendering in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React conditional rendering .mp4",
+    "video_url": "https://drive.google.com/file/d/16n9wSZyMkZr9JwrJxOQoppfKnuWDceel/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d161",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 161,
+    "day_number": 161,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "Render Lists in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React render lists.mp4",
+    "video_url": "https://drive.google.com/file/d/1El-z41TrQmX8u_ACj7mn2164-tcTQ420/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d162",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 162,
+    "day_number": 162,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "Handling Click Events in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React click events.mp4",
+    "video_url": "https://drive.google.com/file/d/16OehEtjwb0Ou95iK-5_Kkek9z5zijdXd/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d163",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 163,
+    "day_number": 163,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "State Management with the useState() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 [MISSING - Upload from youtu.be/CgkZ7MvWUAA @ 01:42:04]",
+    "video_url": "https://www.youtube.com/embed/CgkZ7MvWUAA?start=6124",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d164",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 164,
+    "day_number": 164,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "onChange Event Handler in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React onChange event handler.mp4",
+    "video_url": "https://drive.google.com/file/d/19oP8oXAUxzowRYoEzUggnfS8-38p-fez/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d165",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 165,
+    "day_number": 165,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "Project: Color Picker App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React color picker app.mp4",
+    "video_url": "https://drive.google.com/file/d/1cLaMc50-L6wFIioq0HFptB2l6tpZLog-/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d166",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 166,
+    "day_number": 166,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "React Updater Functions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React updater functions.mp4",
+    "video_url": "https://drive.google.com/file/d/1gcfd0ja2upkhbZfklt-FVvi6FqBD8tCC/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d167",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 167,
+    "day_number": 167,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "Updating Objects Inside React State",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React update OBJECTS in state.mp4",
+    "video_url": "https://drive.google.com/file/d/1pJLsZKedm4ZAavNyU09xYigUTfamuy6T/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d168",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 168,
+    "day_number": 168,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Updating Arrays Inside React State",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React update ARRAYS in state.mp4",
+    "video_url": "https://drive.google.com/file/d/1sYThVdCfz3o4JVCOvKG2Ri51db04qKoh/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d169",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 169,
+    "day_number": 169,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Update Object Arrays in State",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React update ARRAY of OBJECTS in state.mp4",
+    "video_url": "https://drive.google.com/file/d/1jWg3eDbvBYbjrV3trlo-Z40c6Afw7b-1/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d170",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 170,
+    "day_number": 170,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Project: React To-Do List App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React to-do list app .mp4",
+    "video_url": "https://drive.google.com/file/d/1a5uVoMqdeLfA5f-dgnA7M5VFUk-myI0L/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d171",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 171,
+    "day_number": 171,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "React useEffect() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React useEffect() hook.mp4",
+    "video_url": "https://drive.google.com/file/d/1A7YIW7JUGCXPK8dlqppg3X9sWgvwJdj3/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d172",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 172,
+    "day_number": 172,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Project: Digital Clock App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React digital clock app.mp4",
+    "video_url": "https://drive.google.com/file/d/17z0gM5kH191CZrlubxeflf7BeRKDI1DZ/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d173",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 173,
+    "day_number": 173,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "React useContext() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React useContext() hook.mp4",
+    "video_url": "https://drive.google.com/file/d/1mdkIRyv_bpNxZsSzQXbR2knIn7ltI_XE/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d174",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 174,
+    "day_number": 174,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "React useRef() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React useRef() hook.mp4",
+    "video_url": "https://drive.google.com/file/d/1iNtqi9_BO6njAVSvZsTrxWiiZ91gfnYK/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d175",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 175,
+    "day_number": 175,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Project: Stopwatch App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 [MISSING - Upload from youtu.be/CgkZ7MvWUAA @ 04:23:01]",
+    "video_url": "https://www.youtube.com/embed/CgkZ7MvWUAA?start=15781",
+    "language": "python",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d176",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 176,
+    "day_number": 176,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "SQL 1: Intro & Installation",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Intro - Installation.mp4",
+    "video_url": "https://drive.google.com/file/d/1yjt9fINTbRNzLqwbbC38Lt7tsgfrTaCg/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d177",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 177,
+    "day_number": 177,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "SQL 2: DB, Tables & Insert",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL database - insert rowa.mp4",
+    "video_url": "https://drive.google.com/file/d/1oXZ2vC1cdPe-HEx11QADQIdcU9KkFI-m/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d178",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 178,
+    "day_number": 178,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "SQL 3: CRUD & Transactions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Select - autocommit.mp4",
+    "video_url": "https://drive.google.com/file/d/14kPKYiRFhLy8RQGKDXMA_vwRcNG9GpzK/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d179",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 179,
+    "day_number": 179,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "SQL 4: Dates & NOT NULL",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL current date - NOT NULL.mp4",
+    "video_url": "https://drive.google.com/file/d/1HDQGjGcuvwTyVtUbj2IoLT7TuinDBOq6/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d180",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 180,
+    "day_number": 180,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "SQL 5: CHECK & Primary Keys",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL check - primary key.mp4",
+    "video_url": "https://drive.google.com/file/d/1s29cBLOHaf3JXO05XBvR1GfXaKCKlrpP/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d181",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 181,
+    "day_number": 181,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "SQL 6: Keys & Functions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Autoincrement - function.mp4",
+    "video_url": "https://drive.google.com/file/d/1_xHcxx7_1LNsnoQwbiAvgfeWmDKKhhV3/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d182",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 182,
+    "day_number": 182,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "SQL 7: Joins & Unions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL and - self join.mp4",
+    "video_url": "https://drive.google.com/file/d/14MJxF6Qw927UiREXxLN5dEoAmn0tzuai/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d183",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 183,
+    "day_number": 183,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "SQL 8: Views & Subqueries",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL views - subqueri.mp4",
+    "video_url": "https://drive.google.com/file/d/1royb1EQ3sDsROSSTxxKUc4PFmzvOqQV0/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d184",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 184,
+    "day_number": 184,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "SQL 9: GROUP BY & Triggers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Groupby - triggers.mp4",
+    "video_url": "https://drive.google.com/file/d/1irGwcGtGQxGTmA5WgUHUGEhKJ5W0LRzt/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d185",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 185,
+    "day_number": 185,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 1: Init & Best Practices",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Initializing a Repository - commiting best practices.mp4",
+    "video_url": "https://drive.google.com/file/d/15ENyiGMpTWorI8h4w5sej8R4wmNI3c1r/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d186",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 186,
+    "day_number": 186,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 2: Staging & History",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Skipping the Staging Area - viewing stage.mp4",
+    "video_url": "https://drive.google.com/file/d/1Q-7ky_TwA5E5TCq8lyB9CSjeC1Qp9LUC/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d187",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 187,
+    "day_number": 187,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 3: Diff & Restore Tools",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git  Visual Diff Tools- restore tools.mp4",
+    "video_url": "https://drive.google.com/file/d/1rV616ZqA17HALpLJp351R1CTfbZyNxXJ/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d188",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 188,
+    "day_number": 188,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 4: Commands Cheat Sheet",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git git - Cheat sheet.mp4",
+    "video_url": "https://drive.google.com/file/d/1zBeJ4Usx1py8IspQ4_VyPMiMUVyd0avs/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d189",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 189,
+    "day_number": 189,
+    "day_schedule": "2027-02-26 (Fri)",
+    "title": "Cloud Computing Fundamentals",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Cloud Computing Cour + AWS Services Cour \xB7 Drive: Cloud Computing Cour + AWS Services Cour/Cloud Computing For Beginners   What is Cloud Computing   Cloud Computing Explained   Simplilearn.mp4",
+    "video_url": "https://drive.google.com/file/d/1du1W2_3WdyOTcxWw50g51efbpmeiiV3b/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_01_d190",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "order": 190,
+    "day_number": 190,
+    "day_schedule": "2027-02-26 (Fri)",
+    "title": "AWS 25 Core Services",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Cloud Computing Cour + AWS Services Cour \xB7 Drive: Cloud Computing Cour + AWS Services Cour/AWS Services.mp4",
+    "video_url": "https://drive.google.com/file/d/17hRgddUIkXpNoR9ThA1ALhI8Jr4nWcpb/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d001",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 1,
+    "day_number": 1,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Intro to Java & Setup",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 [MISSING - Upload from youtu.be/xTtL8E4LzTQ @ 00:00:00]",
+    "video_url": "https://www.youtube.com/embed/xTtL8E4LzTQ?start=0",
+    "language": "java",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d002",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 2,
+    "day_number": 2,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Variables & Data Types in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java Varibles.mp4",
+    "video_url": "https://drive.google.com/file/d/1gYpchpVT0fc4xQHvq6Cu_l4cLv7q0YsH/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d003",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 3,
+    "day_number": 3,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "User Input with Scanner",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java user input.mp4",
+    "video_url": "https://drive.google.com/file/d/1DPYQWdQ7N4AvbjtQ2ENFdn8YUaYSSgdp/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d004",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 4,
+    "day_number": 4,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Project: Mad Libs Game in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java mad libs game.mp4",
+    "video_url": "https://drive.google.com/file/d/1qPfV-QomQ2LSjumuEbHojUbDpl8rW5Fz/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d005",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 5,
+    "day_number": 5,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Arithmetic in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java arithmetic.mp4",
+    "video_url": "https://drive.google.com/file/d/11vp6AF6em4i98Rzhm0LEp7lL2jvkD0Y1/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d006",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 6,
+    "day_number": 6,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Project: Shopping Cart",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java shopping cart program.mp4",
+    "video_url": "https://drive.google.com/file/d/1xFBOMFeeSbkt1jOUUCfu9BQwefePJdUn/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d007",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 7,
+    "day_number": 7,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "If / Else Statements in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java  if statements.mp4",
+    "video_url": "https://drive.google.com/file/d/1nDBUEe98E4SaXb2dF8ALSDxiukj19fi-/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d008",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 8,
+    "day_number": 8,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Random Numbers in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java random numbers.mp4",
+    "video_url": "https://drive.google.com/file/d/1hWre7SnqWfzcSPo41OnNlaUD9Tki78fx/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d009",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 9,
+    "day_number": 9,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Java Math Class",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java math class.mp4",
+    "video_url": "https://drive.google.com/file/d/1NgqHlKP6auMAAtkLNC72fsoe52PGqLes/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d010",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 10,
+    "day_number": 10,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "printf() Output in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java printf.mp4",
+    "video_url": "https://drive.google.com/file/d/14VO_MdbcIs13pua8pheOUagjVlohDhg9/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d011",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 11,
+    "day_number": 11,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Project: Compound Interest Calc",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java compound interest calculator.mp4",
+    "video_url": "https://drive.google.com/file/d/1wF0h5QQxUappKdFkYhtIgyzYnU9Vr_q1/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d012",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 12,
+    "day_number": 12,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Nested If Statements in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java nested if statements.mp4",
+    "video_url": "https://drive.google.com/file/d/1BxMG8utIHsK8-nz_4xPbDgw40mxmKQwP/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d013",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 13,
+    "day_number": 13,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Essential String Methods in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java string methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1ywtu32S4Y6VeIL2UZ2yQjrhiFeqlSqd6/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d014",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 14,
+    "day_number": 14,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Substrings in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java substrings.mp4",
+    "video_url": "https://drive.google.com/file/d/1rig8VzFsYwGZinb4JiTs5CPcEolrA7Qo/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d015",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 15,
+    "day_number": 15,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Project: Weight Converter",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java weight converte.mp4",
+    "video_url": "https://drive.google.com/file/d/1Nt8O-ZyLA50jq-2pWJfSIpjtL1ATYLu3/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d016",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 16,
+    "day_number": 16,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Ternary Operator in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java ternary operator.mp4",
+    "video_url": "https://drive.google.com/file/d/1RyHATp22rC86G9OoBl6uRWwQxzIgxUKY/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d017",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 17,
+    "day_number": 17,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Project: Temp Converter",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java temperature converter.mp4",
+    "video_url": "https://drive.google.com/file/d/1uqeQtWqUO4eI59PZLlDTacfoVc-Ee9sw/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d018",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 18,
+    "day_number": 18,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Enhanced Switches in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java enhanced switches.mp4",
+    "video_url": "https://drive.google.com/file/d/1oSYSMByldaLAxMPvu24ZcSBTAhfH9wVi/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d019",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 19,
+    "day_number": 19,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Project: Java Calculator",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java calculator program.mp4",
+    "video_url": "https://drive.google.com/file/d/1qH_-NYa3OCso-tapCOaUwFbJWvfJ29OD/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d020",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 20,
+    "day_number": 20,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Logical Operators in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java logical operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1wRHOBeXQ1Q_xyIbEsRVl2qGW_t-xsxhV/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d021",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 21,
+    "day_number": 21,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "While & Do-While Loops in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java while loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1rH4k0c00UqOZWTdWu5xelaaTQaeDtB3Z/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d022",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 22,
+    "day_number": 22,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Project: Number Guessing",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java number guessing game.mp4",
+    "video_url": "https://drive.google.com/file/d/1bmhfnN_j3rv4gncT3pY9erxGcEiA9vVO/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d023",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 23,
+    "day_number": 23,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "For Loops in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java for loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1nb_rkLFdkdIXVetwY_Kt3Y7HhsiYvb4F/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d024",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 24,
+    "day_number": 24,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Break & Continue in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java break & continue.mp4",
+    "video_url": "https://drive.google.com/file/d/1XX0o5NKTOEsfPWNVXb72IEfrrc_iAVel/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d025",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 25,
+    "day_number": 25,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Nested Loops in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java nested loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1U8FwY4Il6ShMPjn9K91g15gNT7xDtVSE/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d026",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 26,
+    "day_number": 26,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Methods in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1HoWLEQ-UfMaRcYYhJTUJDgVBFFbMlNV7/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d027",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 27,
+    "day_number": 27,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Method Overloading in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java overloaded methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1v4QzP-wCGlDJiKRUC9f0jJML1XWCgmGe/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d028",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 28,
+    "day_number": 28,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Variable Scope in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java variable scope.mp4",
+    "video_url": "https://drive.google.com/file/d/18ggBf1Jc6poP4JxGReqco5wOBhYXyUey/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d029",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 29,
+    "day_number": 29,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Java Banking App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 [MISSING - Upload from youtu.be/xTtL8E4LzTQ @ 04:30:57]",
+    "video_url": "https://www.youtube.com/embed/xTtL8E4LzTQ?start=16257",
+    "language": "java",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d030",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 30,
+    "day_number": 30,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Dice Roller App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java dice roller program.mp4",
+    "video_url": "https://drive.google.com/file/d/1JtZXkCpDwDrQNUdlDhTFiqYfKfRpDTvs/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d031",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 31,
+    "day_number": 31,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Introduction to Arrays in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java arrays.mp4",
+    "video_url": "https://drive.google.com/file/d/1ass-9wUre--Upp6t8FjChGll2XwOAS2a/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d032",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 32,
+    "day_number": 32,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "User Input into Arrays",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java enter user input into an array.mp4",
+    "video_url": "https://drive.google.com/file/d/14tuYGBA6UPBiiGliquPVzsVIlcLMZu36/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d033",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 33,
+    "day_number": 33,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Searching an Array in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java search an array.mp4",
+    "video_url": "https://drive.google.com/file/d/1xlwH710GwLhPTEWw-DQkE_7HN_BJ--7G/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d034",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 34,
+    "day_number": 34,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Varargs in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java varargs.mp4",
+    "video_url": "https://drive.google.com/file/d/1YnuF6QOhb2h-DApv2hUhTrB-nKtAavMd/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d035",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 35,
+    "day_number": 35,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "2D Arrays (Matrices) in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java 2d arrays.mp4",
+    "video_url": "https://drive.google.com/file/d/12JawMIcepqqZA0qyHHzgX20iFyi271IY/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d036",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 36,
+    "day_number": 36,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Project: Java Quiz Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java quiz game.mp4",
+    "video_url": "https://drive.google.com/file/d/1nPTnSAQTVEMK5vpfscLbvdP0NKQb8GqO/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d037",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 37,
+    "day_number": 37,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Project: Rock Paper Scissors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java rock paper scissors.mp4",
+    "video_url": "https://drive.google.com/file/d/1gmp9szU2_AQjGj7qRT-A5lL_ETuklmuO/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d038",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 38,
+    "day_number": 38,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Project: Slot Machine",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java slot machine.mp4",
+    "video_url": "https://drive.google.com/file/d/1MDffksVpC0iSf3_35wsdimxQF_McdK9Z/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d039",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 39,
+    "day_number": 39,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Intro to OOP in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java object-oriented programming.mp4",
+    "video_url": "https://drive.google.com/file/d/1C4V5_c7rRqTd_nBaLASNgiCzkl6hf6vC/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d040",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 40,
+    "day_number": 40,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Constructors in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java constructors.mp4",
+    "video_url": "https://drive.google.com/file/d/182N9tiy45S7aRGOpGkjlWucdqSEGBlpt/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d041",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 41,
+    "day_number": 41,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Constructor Overloading in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java overloaded constructors.mp4",
+    "video_url": "https://drive.google.com/file/d/1__vvMXx96xKEwulXt-UV66s8Be2seD-p/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d042",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 42,
+    "day_number": 42,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Arrays of Objects in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java array of objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1BNWOtkzQkNwEpUD2O1xNIabjxDSqaWQF/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d043",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 43,
+    "day_number": 43,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "The static Keyword in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java static.mp4",
+    "video_url": "https://drive.google.com/file/d/1t7H8GDPbHCP3mHt7p3e2glfmTRVZadDd/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d044",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 44,
+    "day_number": 44,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Inheritance in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java inheritance.mp4",
+    "video_url": "https://drive.google.com/file/d/1o3bd_cvBUKtqNPp0TE0qp1qv4QxnKi2p/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d045",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 45,
+    "day_number": 45,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Using the super Keyword in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java super.mp4",
+    "video_url": "https://drive.google.com/file/d/12qTBY3gaSnX3iozZY8LQlxNIJm9VudpO/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d046",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 46,
+    "day_number": 46,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Method Overriding in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java method overriding.mp4",
+    "video_url": "https://drive.google.com/file/d/1YZae9AsTzF_gYQRqmm3ogoJMlmmMb7ZG/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d047",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 47,
+    "day_number": 47,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "The toString() Method",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java tostring method.mp4",
+    "video_url": "https://drive.google.com/file/d/1NSvO_5OulO7-0B37fX7CHN3tKTwfA7e0/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d048",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 48,
+    "day_number": 48,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Abstraction in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java abstraction.mp4",
+    "video_url": "https://drive.google.com/file/d/1lhT5ZDHYyg8bYQzVlLgIOs22Vxq_Vuul/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d049",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 49,
+    "day_number": 49,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Interfaces in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java interfaces.mp4",
+    "video_url": "https://drive.google.com/file/d/1GkNHxP5GEA-rpcG7nA23KYEWpt0gEgis/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d050",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 50,
+    "day_number": 50,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Polymorphism in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java polymorphism.mp4",
+    "video_url": "https://drive.google.com/file/d/1RTkNr22VoEPilbE9tJ_PQtB-6Y8Y2Knv/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d051",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 51,
+    "day_number": 51,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Runtime Polymorphism in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java runtime polymorphism.mp4",
+    "video_url": "https://drive.google.com/file/d/1eFCwlbi1dn5Kfobk82YAdDcRS9c7CDGs/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d052",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 52,
+    "day_number": 52,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Getters & Setters in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java getters and setters.mp4",
+    "video_url": "https://drive.google.com/file/d/1O82DyWFEL40rE-0gqL7qzqKYDKTW9tq3/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d053",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 53,
+    "day_number": 53,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Aggregation in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java aggregation.mp4",
+    "video_url": "https://drive.google.com/file/d/1pQsK9g_z3RUiVqfs3z7h3vrPriyI6PDB/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d054",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 54,
+    "day_number": 54,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Composition in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java composition.mp4",
+    "video_url": "https://drive.google.com/file/d/1HRjXPuPzcZuJ4w4lxbGwULzKVd2RlF8G/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d055",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 55,
+    "day_number": 55,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Wrapper Classes & Autoboxing in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java wrapper classes.mp4",
+    "video_url": "https://drive.google.com/file/d/1z-bR9t_BPM2r4uY-iIJ8GKYwCfQlIXe_/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d056",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 56,
+    "day_number": 56,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "ArrayLists in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java arraylists.mp4",
+    "video_url": "https://drive.google.com/file/d/1Uleox7fndwr4CPCIqxqYmEEjLhDT6Xyt/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d057",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 57,
+    "day_number": 57,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Exception Handling in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java exception handling.mp4",
+    "video_url": "https://drive.google.com/file/d/1ChFhRgk4OoZZ7cl4ifi4553SCL3FzJHB/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d058",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 58,
+    "day_number": 58,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Writing Data to Files in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java write files.mp4",
+    "video_url": "https://drive.google.com/file/d/1o8-FWuNf7f58K3Wk3LPsvtUmhltKhgod/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d059",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 59,
+    "day_number": 59,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Reading Data from Files in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java read files.mp4",
+    "video_url": "https://drive.google.com/file/d/1Pu08Ai1nfbOAwk4pWX3IzJkXLhSKoOM4/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d060",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 60,
+    "day_number": 60,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Project: Audio Music Player",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java music player.mp4",
+    "video_url": "https://drive.google.com/file/d/1BnVQPfNHrLxFNjBUZfwq6NrD4N7ulU6B/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d061",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 61,
+    "day_number": 61,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Project: Hangman Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java hangman game.mp4",
+    "video_url": "https://drive.google.com/file/d/18tfQWzing8lYIIRONGFlNEU-njvSB_s_/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d062",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 62,
+    "day_number": 62,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Dates & Times in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java dates & times.mp4",
+    "video_url": "https://drive.google.com/file/d/15Gt5DZDo3PyTu87hQB3qLrcXhXRGwdRJ/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d063",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 63,
+    "day_number": 63,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Anonymous Inner Classes in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java anonymous classes.mp4",
+    "video_url": "https://drive.google.com/file/d/1ANsAqcafp7HfPgAeOkFSEpUBD-dHLOWP/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d064",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 64,
+    "day_number": 64,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Timer & TimerTask in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java timertasks.mp4",
+    "video_url": "https://drive.google.com/file/d/1EPJfkhti7mq7lyWUsWKvyqLVctz6XfSY/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d065",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 65,
+    "day_number": 65,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Project: Countdown Timer in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java countdown timer.mp4",
+    "video_url": "https://drive.google.com/file/d/1t5dHNKX6rrxNvG3iWd9qGz5yut2mG9vU/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d066",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 66,
+    "day_number": 66,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Generics in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java generics.mp4",
+    "video_url": "https://drive.google.com/file/d/1l7ZrnSB28LH-MD4Z-yRlAk6wuFVOKDzw/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d067",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 67,
+    "day_number": 67,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "HashMaps in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java hashmaps.mp4",
+    "video_url": "https://drive.google.com/file/d/17HhCYFRxjZsO2CkUMe9Gm3Uy5BViyA4q/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d068",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 68,
+    "day_number": 68,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Enumerations (Enums) in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java enums.mp4",
+    "video_url": "https://drive.google.com/file/d/1MOzxIp4sSfA4E-Wli0ZaLmGJZ6pL-_Rf/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d069",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 69,
+    "day_number": 69,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Threading in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java threading.mp4",
+    "video_url": "https://drive.google.com/file/d/18E2vh4ZjyjjpsyehKzPq1Sr3gOj4dmsQ/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d070",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 70,
+    "day_number": 70,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Multithreading in Java",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java multithreading.mp4",
+    "video_url": "https://drive.google.com/file/d/1YyfEoI5w9JOKO-StU6zW_PZ_KGa0lFL0/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d071",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 71,
+    "day_number": 71,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Project: Alarm Clock App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Java Programming \xB7 Drive: Java Cour/Java alarm clock.mp4",
+    "video_url": "https://drive.google.com/file/d/1YrNabm9D7RTTISY07JVfktX0q4TUhZjo/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d072",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 72,
+    "day_number": 72,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "Intro to HTML & CSS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Introduction.mp4",
+    "video_url": "https://drive.google.com/file/d/1C2LMppgBXJaXKcdQsQrVWsIHSPAoiLfB/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d073",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 73,
+    "day_number": 73,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "HTML Basics & Page Structure",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Basic.mp4",
+    "video_url": "https://drive.google.com/file/d/1VtZkw-hQdxMkTloVfch_MR3FquqDgXU4/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d074",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 74,
+    "day_number": 74,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "HTML Hyperlinks & Navigation Anchors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Hyperlink.mp4",
+    "video_url": "https://drive.google.com/file/d/19Xw-YgXT732dPGLx1kOsEdINYYU0MFXe/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d075",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 75,
+    "day_number": 75,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Images, Audio, Video & Favicon",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS img,audio,video,favi.mp4",
+    "video_url": "https://drive.google.com/file/d/1gywH-0QvKXAk4vsSPkf_S-981qSPJIE7/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d076",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 76,
+    "day_number": 76,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "HTML Containers & Tables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS span,div,list,table,button.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ce-2zfUfFWSLdNC8a7C_OsQ_vLoeTJ4y/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d077",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 77,
+    "day_number": 77,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "HTML Forms & Inputs",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS forms.mp4",
+    "video_url": "https://drive.google.com/file/d/1XFm3c4ZLXbpHPemeK3t6eN1zyHJilTB8/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d078",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 78,
+    "day_number": 78,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Semantic HTML: Headers & Footers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS header and footer.mp4",
+    "video_url": "https://drive.google.com/file/d/1ceyN_B2kyDhFW44if43C7eOJtoqMsoxp/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d079",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 79,
+    "day_number": 79,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Intro: Colors & Fonts",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Css intro color font.mp4",
+    "video_url": "https://drive.google.com/file/d/1j8g1YI6blgHTiza8B6nLfR6y93qvn4xQ/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d080",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 80,
+    "day_number": 80,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Borders & Margins",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Border,shadow and margin.mp4",
+    "video_url": "https://drive.google.com/file/d/1d9hptUiQ_mC5PVq5Oeq1OsmHX6yl21JR/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d081",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 81,
+    "day_number": 81,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Float & Overflow",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS float,height overflow and width.mp4",
+    "video_url": "https://drive.google.com/file/d/1vlfSVw7A4jbfoXGw8d0wrfa2Wp_tMQBP/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d082",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 82,
+    "day_number": 82,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "CSS Position & Backgrounds",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Position and background image.mp4",
+    "video_url": "https://drive.google.com/file/d/1zdKU2xLcc8mG60SoCeq1NyjxsbmPPu79/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d083",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 83,
+    "day_number": 83,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "CSS Combinators & Pseudo-Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS combinators, pseudo-classes,pseudo-elements,pagination.mp4",
+    "video_url": "https://drive.google.com/file/d/1XxCLc7X09TZN8tkyb3OgNEiXnebyZDNG/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d084",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 84,
+    "day_number": 84,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "CSS Navbars, Dropdowns & Layout",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS  dropdown menus,navigation bar, website layout.mp4",
+    "video_url": "https://drive.google.com/file/d/1htjwivR0-F1iZKNEldLrTGdoZZcIP-m_/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d085",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 85,
+    "day_number": 85,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "CSS Flexbox, Icons & Animations",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS image gallery , icons ,flexbox ,transformations,animations.mp4",
+    "video_url": "https://drive.google.com/file/d/11Crh592GE-drx7oqRn5BWxpWaC-jE_SM/preview",
+    "language": "java",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d086",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 86,
+    "day_number": 86,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "JavaScript Setup & Intro",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript tutorial for beginners .mp4",
+    "video_url": "https://drive.google.com/file/d/1-sNPgY7Nu6wIj9CvfsNtML-hqNheaWVq/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d087",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 87,
+    "day_number": 87,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "JS Variables & Data Types",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Variables.mp4",
+    "video_url": "https://drive.google.com/file/d/1wTvLb93duA7AI68xr4l275mQaK262cPp/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d088",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 88,
+    "day_number": 88,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Arithmetic Operators in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arithmetic operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1Qp5OWAcA3jQubGuWbaFcXTYTU9Jwx2WY/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d089",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 89,
+    "day_number": 89,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "User Input in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Accept user input .mp4",
+    "video_url": "https://drive.google.com/file/d/1R7IlMx9HdYwxe5rurV3PbgYxZJmiaADd/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d090",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 90,
+    "day_number": 90,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Type Conversion in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Type conversion.mp4",
+    "video_url": "https://drive.google.com/file/d/1eshTDA-2ay2a2jpMRhY2hR55TfEkwsC9/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d091",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 91,
+    "day_number": 91,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Constants (const) in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Constants.mp4",
+    "video_url": "https://drive.google.com/file/d/18l1w78jtxE3Cu1dcJ9rKENA5vI0AuFmL/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d092",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 92,
+    "day_number": 92,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "The JavaScript Math Object",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Math object.mp4",
+    "video_url": "https://drive.google.com/file/d/1X3em9XF5VpUC_4Wt1OwBcs8cvTLtbzNm/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d093",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 93,
+    "day_number": 93,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Project: Random Number Gen",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Random number generator.mp4",
+    "video_url": "https://drive.google.com/file/d/1Fz7D70G-GDOVYr4gRWO2k2nZqPSLEi97/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d094",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 94,
+    "day_number": 94,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "If Statements in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript If statements .mp4",
+    "video_url": "https://drive.google.com/file/d/1yvvENlPkcLnqw9gkbfpBESgwZJqeGYtD/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d095",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 95,
+    "day_number": 95,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Checkboxes & Radio (.checked)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Checked property.mp4",
+    "video_url": "https://drive.google.com/file/d/1ooCLsX2V0oWDKsIb_st41QWTgKQvhzu4/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d096",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 96,
+    "day_number": 96,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Ternary Operator in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Ternary operator .mp4",
+    "video_url": "https://drive.google.com/file/d/1Sha7FGGIkjiE9IePXc9CM6iREKjTeSZe/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d097",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 97,
+    "day_number": 97,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "Switch Statements in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Switches .mp4",
+    "video_url": "https://drive.google.com/file/d/1llhCoCfx0FrTSvjqqyj0X1dSZG5IBOEt/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d098",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 98,
+    "day_number": 98,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Essential String Methods in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript String methods .mp4",
+    "video_url": "https://drive.google.com/file/d/1GIEd-xBQLyD8NMVlM-vIuO_JS8jICTJ2/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d099",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 99,
+    "day_number": 99,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "String Slicing in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript String slicing.mp4",
+    "video_url": "https://drive.google.com/file/d/1GNBvSMfDfh_wC9KXWQqUgUbhJlVzh2Vz/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d100",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 100,
+    "day_number": 100,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Method Chaining in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Method chaining .mp4",
+    "video_url": "https://drive.google.com/file/d/1lHpGwwyPH041FcVu6vQYR3q_I7k_Hf9C/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d101",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 101,
+    "day_number": 101,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Logical Operators in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Logical operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1lwEFcIOij8aAmPzHG7Wkm2GRn61Sjj-H/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d102",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 102,
+    "day_number": 102,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "Strict Equality (===)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Strict equality .mp4",
+    "video_url": "https://drive.google.com/file/d/1xe48I3-KEwf39ThtY_uFLAhzWWaWb2Nv/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d103",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 103,
+    "day_number": 103,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "While Loops in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript While loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1M_fdfCwOYpprPQJxh-QmSA4Bpqz7DRGF/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d104",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 104,
+    "day_number": 104,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "For Loops in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript For loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1sdKfZVXUVEExMLjEMXL_TYcGgT3KBF4r/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d105",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 105,
+    "day_number": 105,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Project: Number Guessing Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Number guessing game.mp4",
+    "video_url": "https://drive.google.com/file/d/1j6Llu4afRI1TovCoSqPzrQgu-KYwi-KV/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d106",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 106,
+    "day_number": 106,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Functions in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Functions.mp4",
+    "video_url": "https://drive.google.com/file/d/1Mh_7Yt08wdB63E1rFM43wMARa1yoaXp2/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d107",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 107,
+    "day_number": 107,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Variable Scope in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Variable scope .mp4",
+    "video_url": "https://drive.google.com/file/d/1DnDIGrCMzZYPrRwtn1yflvmbsjZGp4cY/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d108",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 108,
+    "day_number": 108,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Project: Temp Converter JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Temperature conversion program .mp4",
+    "video_url": "https://drive.google.com/file/d/1HX4OZvjtaA2XId5j_XBMtSeRDBm2nvMw/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d109",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 109,
+    "day_number": 109,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Arrays in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arrays .mp4",
+    "video_url": "https://drive.google.com/file/d/1r9vCVc9J5ZCOKTGbBwvC-Tjqddbl6SsR/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d110",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 110,
+    "day_number": 110,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Spread Operator in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Spread operator.mp4",
+    "video_url": "https://drive.google.com/file/d/11dgBEqAhHNrV0NPFJ5DX7EJ8LMwh9Ewk/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d111",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 111,
+    "day_number": 111,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Rest Parameters in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Rest parameters.mp4",
+    "video_url": "https://drive.google.com/file/d/111cwvim87H8pw7SpYnENU5FNGaqHlUa9/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d112",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 112,
+    "day_number": 112,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Project: JS Dice Roller App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Dice Roller program.mp4",
+    "video_url": "https://drive.google.com/file/d/1_THQrUeADqLrVVoqVExMeJrWDUV_fNHY/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d113",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 113,
+    "day_number": 113,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "Project: Password Generator",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Random password generator .mp4",
+    "video_url": "https://drive.google.com/file/d/1pEvgZ4J6pnJqeceTFm7L18BRH_JrwrLw/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d114",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 114,
+    "day_number": 114,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Callback Functions in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Callbacks.mp4",
+    "video_url": "https://drive.google.com/file/d/1PRBlADJy_WjGFygJLPXNia-2nDLxFyna/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d115",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 115,
+    "day_number": 115,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Array Iteration with forEach()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript forEach().mp4",
+    "video_url": "https://drive.google.com/file/d/1WMLTkTk1q4XJvXe_VI7M1NV1nKBUs65J/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d116",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 116,
+    "day_number": 116,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Transforming Arrays with map()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript map() .mp4",
+    "video_url": "https://drive.google.com/file/d/18yHfI21nkrLMNPA1RNfJSDgbSSvSUqBf/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d117",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 117,
+    "day_number": 117,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Filtering Arrays with filter()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript filter() .mp4",
+    "video_url": "https://drive.google.com/file/d/1iWD4dfvfhSR_yExFFTXyJS_sbyBGBHVr/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d118",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 118,
+    "day_number": 118,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Aggregating Arrays with reduce()",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript reduce() .mp4",
+    "video_url": "https://drive.google.com/file/d/1Keqc1uhmaLRDcEjRJzzvkt6V12Q1Kxvb/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d119",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 119,
+    "day_number": 119,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "Function Expressions in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Function expressions .mp4",
+    "video_url": "https://drive.google.com/file/d/1sRt9v3YNI2xEscdAIZHKQrcQFqTXg8nt/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d120",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 120,
+    "day_number": 120,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "ES6 Arrow Functions in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arrow functions.mp4",
+    "video_url": "https://drive.google.com/file/d/13n9jbyp1RRdthqtRLrOqj2bs2WmDbHNP/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d121",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 121,
+    "day_number": 121,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Introduction to Objects in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript JavaScript Objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1oBxFnLRMb__KwF0XSEn4NEadQJW5nK_J/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d122",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 122,
+    "day_number": 122,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "The 'this' Keyword in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/Javascript What is THIS.mp4",
+    "video_url": "https://drive.google.com/file/d/1IYpjkA1svYDDyZOROxtxytz11FTGLQ0p/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d123",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 123,
+    "day_number": 123,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "JS Constructors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Constructors.mp4",
+    "video_url": "https://drive.google.com/file/d/1o1hRt5x0SKvreh0KLMIELHKtpe2Mu5Rv/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d124",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 124,
+    "day_number": 124,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "ES6 Classes in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Classes.mp4",
+    "video_url": "https://drive.google.com/file/d/1OMUAmHoOsW5UOtBN1JFgZMz2dme2UFN1/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d125",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 125,
+    "day_number": 125,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "The static Keyword in JS Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript STATIC keyword.mp4",
+    "video_url": "https://drive.google.com/file/d/1dEHkOYa8vMMOq1Gs-tNZSZsIHJYQbs_8/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d126",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 126,
+    "day_number": 126,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Class Inheritance in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Inheritance .mp4",
+    "video_url": "https://drive.google.com/file/d/1Im7a1P6zHaULmEPKzr2YP236xovz8e0g/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d127",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 127,
+    "day_number": 127,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Using the super Keyword in JS Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript SUPER keyword .mp4",
+    "video_url": "https://drive.google.com/file/d/1dHB4k_oArGnPOMqOGv27HDuDUrB-c991/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d128",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 128,
+    "day_number": 128,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Getters & Setters in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Getters & Setters.mp4",
+    "video_url": "https://drive.google.com/file/d/19_T7OUj74hndiWS0PkZVVXXRKAGh6fpN/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d129",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 129,
+    "day_number": 129,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Destructuring in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Destructuring .mp4",
+    "video_url": "https://drive.google.com/file/d/1pwCGFCpjtbxeb0yhpk_toBXEy4njcPxl/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d130",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 130,
+    "day_number": 130,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Nested Objects in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Nested objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1dW6oRe0QvpwxC5bBby-sBCd9YpvXiGg2/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d131",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 131,
+    "day_number": 131,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Arrays of Objects in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Arrays of objects.mp4",
+    "video_url": "https://drive.google.com/file/d/1CM-KKLa6PukocjLwcQ6hwycvJ-qf6FPR/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d132",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 132,
+    "day_number": 132,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Sorting Arrays in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Sorting.mp4",
+    "video_url": "https://drive.google.com/file/d/1aGQEJxqep6U62_K599MrwluTiRa0RmlE/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d133",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 133,
+    "day_number": 133,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "Shuffle an Array in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Shuffle an array.mp4",
+    "video_url": "https://drive.google.com/file/d/1O51AaleqaIds1hmpGK_rSJ33Zi8zI02u/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d134",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 134,
+    "day_number": 134,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "JavaScript Dates",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Dates.mp4",
+    "video_url": "https://drive.google.com/file/d/1K9IYfssU30TNmEJB71t2DectGLZRheqG/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d135",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 135,
+    "day_number": 135,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "JavaScript Closures",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Closures.mp4",
+    "video_url": "https://drive.google.com/file/d/13HasKiqZx3pqq8OAyShrTN4grXhA42Hc/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d136",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 136,
+    "day_number": 136,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "JS setTimeout() Timers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript setTimeout().mp4",
+    "video_url": "https://drive.google.com/file/d/1oUxJSQ1b2734lQ6LmTyY-N6OYPNUNqPB/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d137",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 137,
+    "day_number": 137,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "Project: Digital Clock JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Digital Clock program.mp4",
+    "video_url": "https://drive.google.com/file/d/1p7cAjjZVoSvXb4paGMGjjxzKJ5FH0kr2/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d138",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 138,
+    "day_number": 138,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "Project: Stopwatch App in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Stopwatch program.mp4",
+    "video_url": "https://drive.google.com/file/d/15yHge20pS76_NA7EulF-LbVk5c4qLsLx/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d139",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 139,
+    "day_number": 139,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "ES6 Modules (import & export)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript ES6 Modules.mp4",
+    "video_url": "https://drive.google.com/file/d/1LA1x1ePkKe7k_lHPmiJrM8Yjsw2Pm3AD/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d140",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 140,
+    "day_number": 140,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Asynchronous JS Basics",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Asynchronous code.mp4",
+    "video_url": "https://drive.google.com/file/d/1JsANW7Z6jmztx_pYNcqwg6m7qV22E0wY/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d141",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 141,
+    "day_number": 141,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Error Handling in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Error handling.mp4",
+    "video_url": "https://drive.google.com/file/d/1vlylXJVqmiYn6eA4yh-Z99BRLJyCTlDE/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d142",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 142,
+    "day_number": 142,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Project: Web Calculator JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Calculator program.mp4",
+    "video_url": "https://drive.google.com/file/d/1F8O6AC5Hs4pzqfGt3NudpTd7ctPeVoR0/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d143",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 143,
+    "day_number": 143,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "What is the DOM?",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript What is the DOM .mp4",
+    "video_url": "https://drive.google.com/file/d/1RM1duMddK6j7rxwRFlKlclNTw-KKTbZs/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d144",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 144,
+    "day_number": 144,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Selecting Elements in the DOM",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Element selectors.mp4",
+    "video_url": "https://drive.google.com/file/d/1jeCFwpiRxhLhW0_Kh45XDNVEZzIzjGCH/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d145",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 145,
+    "day_number": 145,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "Traversing & Navigating the DOM",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript DOM navigation.mp4",
+    "video_url": "https://drive.google.com/file/d/1KKn4frLx0p1V6t8THcr5o6Wh5itAcaAI/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d146",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 146,
+    "day_number": 146,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Add & Edit HTML via DOM",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Add & change HTML.mp4",
+    "video_url": "https://drive.google.com/file/d/17o5vpw8bvsjk_q81pjUw8ex6-jrrK6FN/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d147",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 147,
+    "day_number": 147,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Mouse Events in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Mouse events.mp4",
+    "video_url": "https://drive.google.com/file/d/1rsLiWLePXFpvdyJxhMTSbSRF4GjMmvna/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d148",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 148,
+    "day_number": 148,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Keyboard Events in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Key events.mp4",
+    "video_url": "https://drive.google.com/file/d/14puV3ToL45qT-mmmK4aTI9YCnK0tGFSd/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d149",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 149,
+    "day_number": 149,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Show & Hide HTML Elements",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Hideshow HTML.mp4",
+    "video_url": "https://drive.google.com/file/d/12g65OQcD5wN7hLeefyV1hLeobRNOaegs/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d150",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 150,
+    "day_number": 150,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "DOM NodeLists in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript NodeLists.mp4",
+    "video_url": "https://drive.google.com/file/d/1bPDZrCB7PuzbAb5VjXuA8_cZ2XhX54WR/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d151",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 151,
+    "day_number": 151,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Dynamic CSS with classList",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript classList .mp4",
+    "video_url": "https://drive.google.com/file/d/1k6d_UYg_fLMJqzi_yXhbG4IcZfT_0NYE/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d152",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 152,
+    "day_number": 152,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "Project: Rock Paper Scissors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Rock Paper Scissors.mp4",
+    "video_url": "https://drive.google.com/file/d/1UYMPdCQUJHMfrpe17uBbFnV941imkVPn/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d153",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 153,
+    "day_number": 153,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Project: Image Slider JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Image Slider .mp4",
+    "video_url": "https://drive.google.com/file/d/1vYIBPiVIEhNz0BBVPlh6q-6NIF8fkPU_/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d154",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 154,
+    "day_number": 154,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Callback Hell in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Callback Hell.mp4",
+    "video_url": "https://drive.google.com/file/d/142ChtVzHI5eliVi3OrHcrvPR_Ac7yaGh/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d155",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 155,
+    "day_number": 155,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "JavaScript Promises",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Promises.mp4",
+    "video_url": "https://drive.google.com/file/d/1PGmciR7EqvaXoZvkxyxzansjOLJrVkhp/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d156",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 156,
+    "day_number": 156,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Async / Await in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript AsyncAwait .mp4",
+    "video_url": "https://drive.google.com/file/d/1WpCK67PUt4qZc6k_MLhMxPbsEmepZfSa/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d157",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 157,
+    "day_number": 157,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "JSON Data & Files in JS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript JSON files.mp4",
+    "video_url": "https://drive.google.com/file/d/1Bdv1_CAJGZ2S84Tlrn7dtf3VMNmph9_V/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d158",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 158,
+    "day_number": 158,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "Fetch API Data in JavaScript",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Modern JavaScript (ES6+) \xB7 Drive: Javascript cour/JavaScript Fetch data from an API.mp4",
+    "video_url": "https://drive.google.com/file/d/1Oy3wJQ_-_qjSNwLu6dnbJj1mqltX4iZ5/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d159",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 159,
+    "day_number": 159,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "React Setup with Vite",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React React tutorial for beginners.mp4",
+    "video_url": "https://drive.google.com/file/d/1RBHOsDWgMMkB9HWvmsivzlEtjkGBZlEi/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d160",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 160,
+    "day_number": 160,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "React Card Components",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React card components.mp4",
+    "video_url": "https://drive.google.com/file/d/1RC7cIsdCivmkToRd2Q6-J0-LKMF_rEKd/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d161",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 161,
+    "day_number": 161,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "Add CSS Styles in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React add CSS styles.mp4",
+    "video_url": "https://drive.google.com/file/d/1tSA0sxYOuPNIVhT9Ez2GrFdsezVlXecf/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d162",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 162,
+    "day_number": 162,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "React Props & Data Passing",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React props\u{1F4E7}.mp4",
+    "video_url": "https://drive.google.com/file/d/1-GusQibFs_FtQeuAgil4OghGd5jgWIpf/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d163",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 163,
+    "day_number": 163,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "Conditional Rendering in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React conditional rendering .mp4",
+    "video_url": "https://drive.google.com/file/d/16n9wSZyMkZr9JwrJxOQoppfKnuWDceel/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d164",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 164,
+    "day_number": 164,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "Render Lists in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React render lists.mp4",
+    "video_url": "https://drive.google.com/file/d/1El-z41TrQmX8u_ACj7mn2164-tcTQ420/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d165",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 165,
+    "day_number": 165,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "Handling Click Events in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React click events.mp4",
+    "video_url": "https://drive.google.com/file/d/16OehEtjwb0Ou95iK-5_Kkek9z5zijdXd/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d166",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 166,
+    "day_number": 166,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "State Management with the useState() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 [MISSING - Upload from youtu.be/CgkZ7MvWUAA @ 01:42:04]",
+    "video_url": "https://www.youtube.com/embed/CgkZ7MvWUAA?start=6124",
+    "language": "java",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d167",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 167,
+    "day_number": 167,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "onChange Event Handler in React",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React onChange event handler.mp4",
+    "video_url": "https://drive.google.com/file/d/19oP8oXAUxzowRYoEzUggnfS8-38p-fez/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d168",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 168,
+    "day_number": 168,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "Project: Color Picker App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React color picker app.mp4",
+    "video_url": "https://drive.google.com/file/d/1cLaMc50-L6wFIioq0HFptB2l6tpZLog-/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d169",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 169,
+    "day_number": 169,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "React Updater Functions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React updater functions.mp4",
+    "video_url": "https://drive.google.com/file/d/1gcfd0ja2upkhbZfklt-FVvi6FqBD8tCC/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d170",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 170,
+    "day_number": 170,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "Updating Objects Inside React State",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React update OBJECTS in state.mp4",
+    "video_url": "https://drive.google.com/file/d/1pJLsZKedm4ZAavNyU09xYigUTfamuy6T/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d171",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 171,
+    "day_number": 171,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Updating Arrays Inside React State",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React update ARRAYS in state.mp4",
+    "video_url": "https://drive.google.com/file/d/1sYThVdCfz3o4JVCOvKG2Ri51db04qKoh/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d172",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 172,
+    "day_number": 172,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Update Object Arrays in State",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React update ARRAY of OBJECTS in state.mp4",
+    "video_url": "https://drive.google.com/file/d/1jWg3eDbvBYbjrV3trlo-Z40c6Afw7b-1/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d173",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 173,
+    "day_number": 173,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Project: React To-Do List App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React to-do list app .mp4",
+    "video_url": "https://drive.google.com/file/d/1a5uVoMqdeLfA5f-dgnA7M5VFUk-myI0L/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d174",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 174,
+    "day_number": 174,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "React useEffect() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React useEffect() hook.mp4",
+    "video_url": "https://drive.google.com/file/d/1A7YIW7JUGCXPK8dlqppg3X9sWgvwJdj3/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d175",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 175,
+    "day_number": 175,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Project: Digital Clock App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React digital clock app.mp4",
+    "video_url": "https://drive.google.com/file/d/17z0gM5kH191CZrlubxeflf7BeRKDI1DZ/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d176",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 176,
+    "day_number": 176,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "React useContext() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React useContext() hook.mp4",
+    "video_url": "https://drive.google.com/file/d/1mdkIRyv_bpNxZsSzQXbR2knIn7ltI_XE/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d177",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 177,
+    "day_number": 177,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "React useRef() Hook",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 Drive: React Cou/React useRef() hook.mp4",
+    "video_url": "https://drive.google.com/file/d/1iNtqi9_BO6njAVSvZsTrxWiiZ91gfnYK/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d178",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 178,
+    "day_number": 178,
+    "day_schedule": "2027-02-19 (Fri)",
+    "title": "Project: Stopwatch App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "React JS Frontend Development \xB7 [MISSING - Upload from youtu.be/CgkZ7MvWUAA @ 04:23:01]",
+    "video_url": "https://www.youtube.com/embed/CgkZ7MvWUAA?start=15781",
+    "language": "java",
+    "scheduled_date": "2027-02-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d179",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 179,
+    "day_number": 179,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "SQL 1: Intro & Installation",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Intro - Installation.mp4",
+    "video_url": "https://drive.google.com/file/d/1yjt9fINTbRNzLqwbbC38Lt7tsgfrTaCg/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d180",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 180,
+    "day_number": 180,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "SQL 2: DB, Tables & Insert",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL database - insert rowa.mp4",
+    "video_url": "https://drive.google.com/file/d/1oXZ2vC1cdPe-HEx11QADQIdcU9KkFI-m/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d181",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 181,
+    "day_number": 181,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "SQL 3: CRUD & Transactions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Select - autocommit.mp4",
+    "video_url": "https://drive.google.com/file/d/14kPKYiRFhLy8RQGKDXMA_vwRcNG9GpzK/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d182",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 182,
+    "day_number": 182,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "SQL 4: Dates & NOT NULL",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL current date - NOT NULL.mp4",
+    "video_url": "https://drive.google.com/file/d/1HDQGjGcuvwTyVtUbj2IoLT7TuinDBOq6/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d183",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 183,
+    "day_number": 183,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "SQL 5: CHECK & Primary Keys",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL check - primary key.mp4",
+    "video_url": "https://drive.google.com/file/d/1s29cBLOHaf3JXO05XBvR1GfXaKCKlrpP/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d184",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 184,
+    "day_number": 184,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "SQL 6: Keys & Functions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Autoincrement - function.mp4",
+    "video_url": "https://drive.google.com/file/d/1_xHcxx7_1LNsnoQwbiAvgfeWmDKKhhV3/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d185",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 185,
+    "day_number": 185,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "SQL 7: Joins & Unions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL and - self join.mp4",
+    "video_url": "https://drive.google.com/file/d/14MJxF6Qw927UiREXxLN5dEoAmn0tzuai/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d186",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 186,
+    "day_number": 186,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "SQL 8: Views & Subqueries",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL views - subqueri.mp4",
+    "video_url": "https://drive.google.com/file/d/1royb1EQ3sDsROSSTxxKUc4PFmzvOqQV0/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d187",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 187,
+    "day_number": 187,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "SQL 9: GROUP BY & Triggers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Groupby - triggers.mp4",
+    "video_url": "https://drive.google.com/file/d/1irGwcGtGQxGTmA5WgUHUGEhKJ5W0LRzt/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d188",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 188,
+    "day_number": 188,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 1: Init & Best Practices",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Initializing a Repository - commiting best practices.mp4",
+    "video_url": "https://drive.google.com/file/d/15ENyiGMpTWorI8h4w5sej8R4wmNI3c1r/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d189",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 189,
+    "day_number": 189,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 2: Staging & History",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Skipping the Staging Area - viewing stage.mp4",
+    "video_url": "https://drive.google.com/file/d/1Q-7ky_TwA5E5TCq8lyB9CSjeC1Qp9LUC/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d190",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 190,
+    "day_number": 190,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 3: Diff & Restore Tools",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git  Visual Diff Tools- restore tools.mp4",
+    "video_url": "https://drive.google.com/file/d/1rV616ZqA17HALpLJp351R1CTfbZyNxXJ/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d191",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 191,
+    "day_number": 191,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 4: Commands Cheat Sheet",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git git - Cheat sheet.mp4",
+    "video_url": "https://drive.google.com/file/d/1zBeJ4Usx1py8IspQ4_VyPMiMUVyd0avs/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d192",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 192,
+    "day_number": 192,
+    "day_schedule": "2027-02-26 (Fri)",
+    "title": "Cloud Computing Fundamentals",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Cloud Computing Cour + AWS Services Cour \xB7 Drive: Cloud Computing Cour + AWS Services Cour/Cloud Computing For Beginners   What is Cloud Computing   Cloud Computing Explained   Simplilearn.mp4",
+    "video_url": "https://drive.google.com/file/d/1du1W2_3WdyOTcxWw50g51efbpmeiiV3b/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_02_d193",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "order": 193,
+    "day_number": 193,
+    "day_schedule": "2027-02-26 (Fri)",
+    "title": "AWS 25 Core Services",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Cloud Computing Cour + AWS Services Cour \xB7 Drive: Cloud Computing Cour + AWS Services Cour/AWS Services.mp4",
+    "video_url": "https://drive.google.com/file/d/17hRgddUIkXpNoR9ThA1ALhI8Jr4nWcpb/preview",
+    "language": "java",
+    "scheduled_date": "2027-02-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d001",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 1,
+    "day_number": 1,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Quickstart 1: Setup & Variables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python 1-Hour Fast-Track \xB7 Drive: Python one hr cour/Learn Python in 1 intro to variable.mp4",
+    "video_url": "https://drive.google.com/file/d/1tSm4XVnqOrjC3Ga9Wtxmg01wpFlActca/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d002",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 2,
+    "day_number": 2,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Quickstart 2: Input & If Logic",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python 1-Hour Fast-Track \xB7 Drive: Python one hr cour/Learn Python in 1 hour Varibale to logic.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ev0I3mU_hQUYLtT80Fdqou1kj7LfR0RG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d003",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 3,
+    "day_number": 3,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "Quickstart 3: Loops & Lists",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python 1-Hour Fast-Track \xB7 Drive: Python one hr cour/Learn Python in 1 hour logic to lisr.mp4",
+    "video_url": "https://drive.google.com/file/d/1pIfYxjUc3oqp9lW54IfjlsyEf0vDyC3M/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d004",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 4,
+    "day_number": 4,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Python Setup & Intro",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - python tutorial for beginners .mp4",
+    "video_url": "https://drive.google.com/file/d/1M4fu9Cqg86fa5WJqX5HyL5oaWbbkHSDW/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d005",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 5,
+    "day_number": 5,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Variables & Data Types in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - Variables.mp4",
+    "video_url": "https://drive.google.com/file/d/1ynRZwpYSnMH_7sY-5lS1uD1QIJjeRaJU/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d006",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 6,
+    "day_number": 6,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Type Casting in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - type casting.mp4",
+    "video_url": "https://drive.google.com/file/d/1RBkY4eiFxXMv6_aOQQvlakb8p56NyxC9/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d007",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 7,
+    "day_number": 7,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "Taking User Input in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python - user input.mp4",
+    "video_url": "https://drive.google.com/file/d/1QvnSLtu5Xmw-AjzmdwIEqGAp0Y8VBt8l/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d008",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 8,
+    "day_number": 8,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Project: Mad Libs Game in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python madlibs game.mp4",
+    "video_url": "https://drive.google.com/file/d/12kfj5kj167HqiW_btrfqkK4yJWztEJ2l/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d009",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 9,
+    "day_number": 9,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "Arithmetic & Math in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python arithmetic & math.mp4",
+    "video_url": "https://drive.google.com/file/d/1TMuvq1BRYxkv32kYr3ueMecGzjIs1vBf/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d010",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 10,
+    "day_number": 10,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "If / Elif / Else in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python if statements.mp4",
+    "video_url": "https://drive.google.com/file/d/1npHkgVAltS5lbdAEEvDzyux37kVNQ1FG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d011",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 11,
+    "day_number": 11,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Project: Python Calculator",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  calculator program .mp4",
+    "video_url": "https://drive.google.com/file/d/1hI08QvsblXutYMejRJPvQf60p62lQod8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d012",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 12,
+    "day_number": 12,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Project: Weight Converter",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python weight conversion program.mp4",
+    "video_url": "https://drive.google.com/file/d/1RiHDDPGGYFYxl5i3QzogB4XlQf3lvoP9/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d013",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 13,
+    "day_number": 13,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "Project: Temperature Converter",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python temperature conversion program.mp4",
+    "video_url": "https://drive.google.com/file/d/1J4UyETFArQ957FT8Bsb7Y9d0JEPMqp5Q/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d014",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 14,
+    "day_number": 14,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Logical Operators in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  logical operators.mp4",
+    "video_url": "https://drive.google.com/file/d/1S76ACnVoXL4poy49SH_EhimJk5RryL1n/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d015",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 15,
+    "day_number": 15,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Conditional Expressions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python conditional expressions .mp4",
+    "video_url": "https://drive.google.com/file/d/1xiPE1SSP7zRndBH6VTtbRUcM3IErl6gX/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d016",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 16,
+    "day_number": 16,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "Essential String Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python string methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1ZO9Wxhe1c-I5LIXSyEwnigzWgh8ybawW/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d017",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 17,
+    "day_number": 17,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "String Indexing & Slicing in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python string indexing.mp4",
+    "video_url": "https://drive.google.com/file/d/10UijM1d_KzhtklPOlSoulRlGo8_IT1zS/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d018",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 18,
+    "day_number": 18,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "Format Specifiers in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python format specifiers.mp4",
+    "video_url": "https://drive.google.com/file/d/1uenxalqD4zyFU0oO-Q41gwzQ00gDHZHr/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d019",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 19,
+    "day_number": 19,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "While Loops in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python while loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1ydgy9U5TdHkGrJqQKk1Vlj9oJJwQC5oW/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d020",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 20,
+    "day_number": 20,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Compound Interest Calc",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python compound interest calculator.mp4",
+    "video_url": "https://drive.google.com/file/d/1mhKBQxRNsz6AyKNc6H9VlHSsYqWPTmVS/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d021",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 21,
+    "day_number": 21,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "For Loops & range() in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python for loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1v86gbhw5TdSO7J2cNPlPtD-wMV_GfHx2/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d022",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 22,
+    "day_number": 22,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Project: Countdown Timer",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python countdown timer program.mp4",
+    "video_url": "https://drive.google.com/file/d/1uGSSgCbPWDHzrnpjmz8nqUqp2lg2UCC9/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d023",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 23,
+    "day_number": 23,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Nested Loops in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python nested loops.mp4",
+    "video_url": "https://drive.google.com/file/d/1hlcE8u9796n0bXrE39yRKRaXAe6b-X1h/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d024",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 24,
+    "day_number": 24,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Lists, Sets & Tuples",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python lists, sets, and tuples.mp4",
+    "video_url": "https://drive.google.com/file/d/1EfLybvo5wEVyglMHmz7i13EXW_IeXfdv/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d025",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 25,
+    "day_number": 25,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "Project: Shopping Cart",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python shopping cart program.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ph2VNl005jySA1ldogOEtKN0wxcyaf8u/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d026",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 26,
+    "day_number": 26,
+    "day_schedule": "2027-01-13 (Wed)",
+    "title": "2D Collections in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python 2D collections.mp4",
+    "video_url": "https://drive.google.com/file/d/19xR32V9zgdUZ21rR-7GEqv4GvogxGv3e/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-13",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-13T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d027",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 27,
+    "day_number": 27,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Project: Python Quiz Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python quiz game.mp4",
+    "video_url": "https://drive.google.com/file/d/14cKgQHYKQFDtpItfCzCyBKbc1CYZhN5T/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d028",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 28,
+    "day_number": 28,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Dictionaries in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python dictionaries.mp4",
+    "video_url": "https://drive.google.com/file/d/1rzOBQTdKjLpsFsCW4LrwX0GCxJ0_MjF2/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d029",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 29,
+    "day_number": 29,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Project: Concession Stand App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python concession stand program.mp4",
+    "video_url": "https://drive.google.com/file/d/1b9eV7U-BrjGMGMbXLqWW65hMtG51aGqc/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d030",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 30,
+    "day_number": 30,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Random Numbers in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  random numbers.mp4",
+    "video_url": "https://drive.google.com/file/d/11cHFAyAQqoCErrr2O0WhuJ3rXUVJkZBj/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d031",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 31,
+    "day_number": 31,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Project: Number Guessing",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  number guessing game.mp4",
+    "video_url": "https://drive.google.com/file/d/1-YLsaTxNIF6jn0zXPkleTZu3MLwgyPgj/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d032",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 32,
+    "day_number": 32,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Project: Rock Paper Scissors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python rock, paper, scissors game .mp4",
+    "video_url": "https://drive.google.com/file/d/1nvJ7XqXTLm2NBvGlhhxahRj_c0mXBln6/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d033",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 33,
+    "day_number": 33,
+    "day_schedule": "2027-01-15 (Fri)",
+    "title": "Project: Dice Roller App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python dice roller program .mp4",
+    "video_url": "https://drive.google.com/file/d/14aszP92MzEi3talJFJLmGi4dvpT5begC/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d034",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 34,
+    "day_number": 34,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Functions in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python functions.mp4",
+    "video_url": "https://drive.google.com/file/d/12Jdg8dMybR5h8eJScjLyCoEOCuOef_GU/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d035",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 35,
+    "day_number": 35,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Default Function Arguments in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python default arguments .mp4",
+    "video_url": "https://drive.google.com/file/d/1NgoiwQqKlyhfbcQD1HUBgbA9tNBQ02AN/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d036",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 36,
+    "day_number": 36,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Keyword Arguments in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python keyword arguments .mp4",
+    "video_url": "https://drive.google.com/file/d/1IMTh4UxO3mp17bOFD3DYHdO1O1gRH6Xd/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d037",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 37,
+    "day_number": 37,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "*args & **kwargs in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python args & kwargs.mp4",
+    "video_url": "https://drive.google.com/file/d/13PzWyUuQxy0jvpB3ttaW2LN4a6_aiciw/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d038",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 38,
+    "day_number": 38,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Understanding Iterables in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  iterables.mp4",
+    "video_url": "https://drive.google.com/file/d/1WahjtsnRfHB21-MW5ftk0xkdpWXBv3X8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d039",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 39,
+    "day_number": 39,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Membership Operators",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python membership operators .mp4",
+    "video_url": "https://drive.google.com/file/d/186klEL4hbBwgWCb_Ev4I31KyW4lz2e6v/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d040",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 40,
+    "day_number": 40,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "List Comprehensions in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python list comprehensions.mp4",
+    "video_url": "https://drive.google.com/file/d/1cEoegbJL0JUK67tAN9oTZS5PM7EvFozl/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d041",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 41,
+    "day_number": 41,
+    "day_schedule": "2027-01-19 (Tue)",
+    "title": "Match-Case Statements in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python match-case statements.mp4",
+    "video_url": "https://drive.google.com/file/d/1ZytBDj8BS0F1xlUrZ6JWuVMDTLeLyROl/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-19",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-19T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d042",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 42,
+    "day_number": 42,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Importing & Creating Modules in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python modules.mp4",
+    "video_url": "https://drive.google.com/file/d/1TXa18WBUsLBNlyR4t4ji9tpcs595UpDT/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d043",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 43,
+    "day_number": 43,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Variable Scope (LEGB)",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python scope resolution.mp4",
+    "video_url": "https://drive.google.com/file/d/1N7S0trPQQ7y0Ugc7jHNd3DzyxMyOPMBm/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d044",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 44,
+    "day_number": 44,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "if __name__ == '__main__'",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python if name == main.mp4",
+    "video_url": "https://drive.google.com/file/d/1ceA8k9xUlNThowJbiVMIjDRKkIPmtC_y/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d045",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 45,
+    "day_number": 45,
+    "day_schedule": "2027-01-20 (Wed)",
+    "title": "Project: Python Banking App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python banking program.mp4",
+    "video_url": "https://drive.google.com/file/d/1DYnUVDd-_TEm3TzjwwynWceIsqB9F5ho/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-20",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-20T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d046",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 46,
+    "day_number": 46,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Project: Slot Machine",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python slot machine.mp4",
+    "video_url": "https://drive.google.com/file/d/1wnpQ176SOcDcP7iIRPoIUs9EM9H-dPaE/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d047",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 47,
+    "day_number": 47,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Project: Encryption Program",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python encryption program.mp4",
+    "video_url": "https://drive.google.com/file/d/1I4X8Nhue1pWdVnJLgw-z05nhE8tjBsZF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d048",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 48,
+    "day_number": 48,
+    "day_schedule": "2027-01-21 (Thu)",
+    "title": "Project: Hangman Game",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python hangman game.mp4",
+    "video_url": "https://drive.google.com/file/d/1MrUSDBcnB3okvpaTCO_-niR0wNQ-hN1f/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-21",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-21T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d049",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 49,
+    "day_number": 49,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Intro to OOP in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python python object oriented programming.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ww2Zsy7ESFqF7mjx_PubkyBUqegaz6cF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d050",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 50,
+    "day_number": 50,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Class vs. Instance Variables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python class variables.mp4",
+    "video_url": "https://drive.google.com/file/d/1qzkIK-8Wsp9mJcUorDyOPqWMVn-LKGiV/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d051",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 51,
+    "day_number": 51,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Inheritance in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python inheritance .mp4",
+    "video_url": "https://drive.google.com/file/d/1w5d3HkWj3ZjWdZrObk_Oq4E6msSkL5Nz/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d052",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 52,
+    "day_number": 52,
+    "day_schedule": "2027-01-22 (Fri)",
+    "title": "Multiple Inheritance",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python multiple inheritance .mp4",
+    "video_url": "https://drive.google.com/file/d/1X_bBSNw529yGnJMsxK0A1J8EUWw2kceG/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d053",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 53,
+    "day_number": 53,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Using super() in Python Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python super().mp4",
+    "video_url": "https://drive.google.com/file/d/11sKimlBz8cUba9Yipr4OMoD2r1T8KtSF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d054",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 54,
+    "day_number": 54,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Polymorphism in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python polymorphism.mp4",
+    "video_url": "https://drive.google.com/file/d/12dj8xMtcaQJVl5sWVbYln27gVr8OwAEC/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d055",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 55,
+    "day_number": 55,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Duck Typing in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python duck typing.mp4",
+    "video_url": "https://drive.google.com/file/d/1WzLKJvr6VqmzIUe8xF7vuN5TKXpggXUC/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d056",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 56,
+    "day_number": 56,
+    "day_schedule": "2027-01-25 (Mon)",
+    "title": "Static Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python static methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1ZcX2_zCnfjU4SSQTe7AHldDVmABd7QJS/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d057",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 57,
+    "day_number": 57,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "Class Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python class methods.mp4",
+    "video_url": "https://drive.google.com/file/d/1xz1QSUjtX98dMmvwl6NNJ3wxjjfEOAVq/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d058",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 58,
+    "day_number": 58,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "Magic (Dunder) Methods in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python magic methods .mp4",
+    "video_url": "https://drive.google.com/file/d/1kM1LOY-pnXdFJifUaxdOPzAxtdXlCkR8/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d059",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 59,
+    "day_number": 59,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "@property in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python @propert.mp4",
+    "video_url": "https://drive.google.com/file/d/1ODPyo3QKeHjAs8jznfjHs-ewNg0HaQjP/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d060",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 60,
+    "day_number": 60,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "Function Decorators in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python decorators.mp4",
+    "video_url": "https://drive.google.com/file/d/1tGyHuNheMWdMkBlqhhNfjXV2zhJnygJP/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d061",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 61,
+    "day_number": 61,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Exception Handling in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python exception handling.mp4",
+    "video_url": "https://drive.google.com/file/d/1L3dXQgxtlUW_LPfaBsV6q-Bv5pV_yfIn/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d062",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 62,
+    "day_number": 62,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "File Detection in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python file detection.mp4",
+    "video_url": "https://drive.google.com/file/d/1_V9OAmQFSv-vw5zKZZeOmoI_ZtMhFWJ2/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d063",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 63,
+    "day_number": 63,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Writing Files in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python writing files.mp4",
+    "video_url": "https://drive.google.com/file/d/1w0ngaDRIPtbdUvOE81eStppDW5n8YjTJ/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d064",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 64,
+    "day_number": 64,
+    "day_schedule": "2027-01-27 (Wed)",
+    "title": "Reading Files in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python reading files.mp4",
+    "video_url": "https://drive.google.com/file/d/1tzZZMFl_SoT0koiQBb98OCk-d6nYVJTF/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-27",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-27T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d065",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 65,
+    "day_number": 65,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "Dates & Times in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python dates & times.mp4",
+    "video_url": "https://drive.google.com/file/d/1AceDdznpgF8OscBxRVcoGPj5VbATheD5/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d066",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 66,
+    "day_number": 66,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "Project: Alarm Clock App",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python  alarm clock.mp4",
+    "video_url": "https://drive.google.com/file/d/1lxoalybOHUM-QVIAxx6FzZq-E4sv3T5i/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d067",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 67,
+    "day_number": 67,
+    "day_schedule": "2027-01-28 (Thu)",
+    "title": "Multithreading in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Core Python Programming \xB7 Drive: Python Cou/Python multithreading.mp4",
+    "video_url": "https://drive.google.com/file/d/1p9ldmSQFkrsJ7ght4YZrlw49FNjMO7Wn/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-28",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-28T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d068",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 68,
+    "day_number": 68,
+    "day_schedule": "2027-01-29 (Fri)",
+    "title": "API Requests in Python",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python Cou + Assessment \xB7 Drive: Python Cou + Assessment/Python request API data.mp4",
+    "video_url": "https://drive.google.com/file/d/1AV35QMzMQK9QSthkXNc38RxEB8bYsF2p/preview",
+    "language": "python",
+    "scheduled_date": "2027-01-29",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-29T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d069",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 69,
+    "day_number": 69,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "SQL 1: Intro & Installation",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Intro - Installation.mp4",
+    "video_url": "https://drive.google.com/file/d/1yjt9fINTbRNzLqwbbC38Lt7tsgfrTaCg/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d070",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 70,
+    "day_number": 70,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "SQL 2: DB, Tables & Insert",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL database - insert rowa.mp4",
+    "video_url": "https://drive.google.com/file/d/1oXZ2vC1cdPe-HEx11QADQIdcU9KkFI-m/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d071",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 71,
+    "day_number": 71,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "SQL 3: CRUD & Transactions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Select - autocommit.mp4",
+    "video_url": "https://drive.google.com/file/d/14kPKYiRFhLy8RQGKDXMA_vwRcNG9GpzK/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d072",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 72,
+    "day_number": 72,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "SQL 4: Dates & NOT NULL",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL current date - NOT NULL.mp4",
+    "video_url": "https://drive.google.com/file/d/1HDQGjGcuvwTyVtUbj2IoLT7TuinDBOq6/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d073",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 73,
+    "day_number": 73,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "SQL 5: CHECK & Primary Keys",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL check - primary key.mp4",
+    "video_url": "https://drive.google.com/file/d/1s29cBLOHaf3JXO05XBvR1GfXaKCKlrpP/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d074",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 74,
+    "day_number": 74,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "SQL 6: Keys & Functions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Autoincrement - function.mp4",
+    "video_url": "https://drive.google.com/file/d/1_xHcxx7_1LNsnoQwbiAvgfeWmDKKhhV3/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d075",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 75,
+    "day_number": 75,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "SQL 7: Joins & Unions",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL and - self join.mp4",
+    "video_url": "https://drive.google.com/file/d/14MJxF6Qw927UiREXxLN5dEoAmn0tzuai/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d076",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 76,
+    "day_number": 76,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "SQL 8: Views & Subqueries",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL views - subqueri.mp4",
+    "video_url": "https://drive.google.com/file/d/1royb1EQ3sDsROSSTxxKUc4PFmzvOqQV0/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d077",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 77,
+    "day_number": 77,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "SQL 9: GROUP BY & Triggers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "SQL & Relational Databases \xB7 Drive: Sql Cours/SQL Groupby - triggers.mp4",
+    "video_url": "https://drive.google.com/file/d/1irGwcGtGQxGTmA5WgUHUGEhKJ5W0LRzt/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d078",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 78,
+    "day_number": 78,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "ML 1: Intro & Jupyter Setup",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python Machine Learning \xB7 Drive: Python machine learning Cour/Python Machine Learning Intro - Jupyter Shortcuts.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ic17dXuantT8DJYysdg93hDY8fEunC9S/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d079",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 79,
+    "day_number": 79,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "ML 2: Decision Tree Model",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Python Machine Learning \xB7 Drive: Python machine learning Cour/Python Machine real time - Visualizing a Decision Tree.mp4",
+    "video_url": "https://drive.google.com/file/d/1BgWVO_Ollr7V_POPi8syU1Md1RJ74NW7/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d080",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 80,
+    "day_number": 80,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "BI Concepts, Tools & Trends",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Business Intelligence (BI) \xB7 Drive: Business Inteligence  Cou/What is Business Intelligence (BI)   Unlocking the Secrets of Business Intelligence (BI)   Edureka.mp4",
+    "video_url": "https://drive.google.com/file/d/1bTG8GSkacLvvOoZG7d7TkSKDiS7Qk3HK/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d081",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 81,
+    "day_number": 81,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "Git 1: Init & Best Practices",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Initializing a Repository - commiting best practices.mp4",
+    "video_url": "https://drive.google.com/file/d/15ENyiGMpTWorI8h4w5sej8R4wmNI3c1r/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d082",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 82,
+    "day_number": 82,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "Git 2: Staging & History",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Skipping the Staging Area - viewing stage.mp4",
+    "video_url": "https://drive.google.com/file/d/1Q-7ky_TwA5E5TCq8lyB9CSjeC1Qp9LUC/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d083",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 83,
+    "day_number": 83,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "Git 3: Diff & Restore Tools",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git  Visual Diff Tools- restore tools.mp4",
+    "video_url": "https://drive.google.com/file/d/1rV616ZqA17HALpLJp351R1CTfbZyNxXJ/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d084",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 84,
+    "day_number": 84,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "Git 4: Commands Cheat Sheet",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git git - Cheat sheet.mp4",
+    "video_url": "https://drive.google.com/file/d/1zBeJ4Usx1py8IspQ4_VyPMiMUVyd0avs/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d085",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 85,
+    "day_number": 85,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "Cloud Computing Fundamentals",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Cloud Computing Fundamentals \xB7 Drive: Cloud Computing Cour/Cloud Computing For Beginners   What is Cloud Computing   Cloud Computing Explained   Simplilearn.mp4",
+    "video_url": "https://drive.google.com/file/d/1du1W2_3WdyOTcxWw50g51efbpmeiiV3b/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_03_d086",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "order": 86,
+    "day_number": 86,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "AWS 25 Core Services",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "AWS Essential Services \xB7 Drive: AWS Services Cour/AWS Services.mp4",
+    "video_url": "https://drive.google.com/file/d/17hRgddUIkXpNoR9ThA1ALhI8Jr4nWcpb/preview",
+    "language": "python",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d001",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 1,
+    "day_number": 1,
+    "day_schedule": "2027-01-04 (Mon)",
+    "title": "UX 1: Design Thinking Intro",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Orientation & Figma *(Missing)* \xB7 [MISSING - Upload from youtu.be/8-dYJQ51XMU]",
+    "video_url": "https://www.youtube.com/embed/8-dYJQ51XMU?start=0",
+    "language": "html",
+    "scheduled_date": "2027-01-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d002",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 2,
+    "day_number": 2,
+    "day_schedule": "2027-01-05 (Tue)",
+    "title": "UX 2: Competitive Analysis",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma *(Missing)* \xB7 [MISSING - Upload from youtu.be/8-dYJQ51XMU]",
+    "video_url": "https://www.youtube.com/embed/8-dYJQ51XMU?start=240",
+    "language": "html",
+    "scheduled_date": "2027-01-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d003",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 3,
+    "day_number": 3,
+    "day_schedule": "2027-01-06 (Wed)",
+    "title": "UX 3: User Personas",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma *(Missing)* \xB7 [MISSING - Upload from youtu.be/8-dYJQ51XMU]",
+    "video_url": "https://www.youtube.com/embed/8-dYJQ51XMU?start=517",
+    "language": "html",
+    "scheduled_date": "2027-01-06",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-06T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d004",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 4,
+    "day_number": 4,
+    "day_schedule": "2027-01-07 (Thu)",
+    "title": "UX 4: Empathy Mapping",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma *(Missing)* \xB7 [MISSING - Upload from youtu.be/8-dYJQ51XMU]",
+    "video_url": "https://www.youtube.com/embed/8-dYJQ51XMU?start=917",
+    "language": "html",
+    "scheduled_date": "2027-01-07",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-07T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d005",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 5,
+    "day_number": 5,
+    "day_schedule": "2027-01-08 (Fri)",
+    "title": "UX 5: User Journey Map",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma *(Missing)* \xB7 [MISSING - Upload from youtu.be/8-dYJQ51XMU]",
+    "video_url": "https://www.youtube.com/embed/8-dYJQ51XMU?start=1302",
+    "language": "html",
+    "scheduled_date": "2027-01-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d006",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 6,
+    "day_number": 6,
+    "day_schedule": "2027-01-11 (Mon)",
+    "title": "UX 6: Problem Statement",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma *(Missing)* \xB7 [MISSING - Upload from youtu.be/8-dYJQ51XMU]",
+    "video_url": "https://www.youtube.com/embed/8-dYJQ51XMU?start=1582",
+    "language": "html",
+    "scheduled_date": "2027-01-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d007",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 7,
+    "day_number": 7,
+    "day_schedule": "2027-01-12 (Tue)",
+    "title": "Figma 1: Frames & Buttons",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma UI Design & Prototyping \xB7 Drive: UI UX Cou/Free Figma Introducing frames in Figma - Rectangles Circles Buttons in Figma.mp4",
+    "video_url": "https://drive.google.com/file/d/1ut-sC49qLN9d2pxJvT4QogB3vRPer412/preview",
+    "language": "html",
+    "scheduled_date": "2027-01-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d008",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 8,
+    "day_number": 8,
+    "day_schedule": "2027-01-14 (Thu)",
+    "title": "Figma 2: Frames vs. Groups",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma UI Design & Prototyping \xB7 Drive: UI UX Cou/Free Figma Frames vs Groups in Figma - Matching the stroke in Figma.mp4",
+    "video_url": "https://drive.google.com/file/d/13F-hSSipNWZpnEocIaFkSlRAULnmGhGu/preview",
+    "language": "html",
+    "scheduled_date": "2027-01-14",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-14T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d009",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 9,
+    "day_number": 9,
+    "day_schedule": "2027-01-18 (Mon)",
+    "title": "Figma 3: Scale vs. Selection",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma UI Design & Prototyping \xB7 Drive: UI UX Cou/Free Figma Middletro - Scale vs Selection Tool in Figma.mp4",
+    "video_url": "https://drive.google.com/file/d/1j6ZYJDs0B2u80sx4sOru_bkkrrd5xCMw/preview",
+    "language": "html",
+    "scheduled_date": "2027-01-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d010",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 10,
+    "day_number": 10,
+    "day_schedule": "2027-01-26 (Tue)",
+    "title": "Figma 4: First Animation",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Figma UI Design & Prototyping \xB7 Drive: UI UX Cou/Free Figma Class project 05 - My first animation - Outro .mp4",
+    "video_url": "https://drive.google.com/file/d/17MyNC_LfOHYVyZzHxwrzfWi4rhoQCw1h/preview",
+    "language": "html",
+    "scheduled_date": "2027-01-26",
+    "scheduled_time": "10:00",
+    "published_at": "2027-01-26T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d011",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 11,
+    "day_number": 11,
+    "day_schedule": "2027-02-01 (Mon)",
+    "title": "Intro to HTML & CSS",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Introduction.mp4",
+    "video_url": "https://drive.google.com/file/d/1C2LMppgBXJaXKcdQsQrVWsIHSPAoiLfB/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-01",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-01T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d012",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 12,
+    "day_number": 12,
+    "day_schedule": "2027-02-02 (Tue)",
+    "title": "HTML Basics & Page Structure",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Basic.mp4",
+    "video_url": "https://drive.google.com/file/d/1VtZkw-hQdxMkTloVfch_MR3FquqDgXU4/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-02",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-02T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d013",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 13,
+    "day_number": 13,
+    "day_schedule": "2027-02-03 (Wed)",
+    "title": "HTML Hyperlinks & Navigation Anchors",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Hyperlink.mp4",
+    "video_url": "https://drive.google.com/file/d/19Xw-YgXT732dPGLx1kOsEdINYYU0MFXe/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-03",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-03T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d014",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 14,
+    "day_number": 14,
+    "day_schedule": "2027-02-04 (Thu)",
+    "title": "Images, Audio, Video & Favicon",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS img,audio,video,favi.mp4",
+    "video_url": "https://drive.google.com/file/d/1gywH-0QvKXAk4vsSPkf_S-981qSPJIE7/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-04",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-04T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d015",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 15,
+    "day_number": 15,
+    "day_schedule": "2027-02-05 (Fri)",
+    "title": "HTML Containers & Tables",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS span,div,list,table,button.mp4",
+    "video_url": "https://drive.google.com/file/d/1Ce-2zfUfFWSLdNC8a7C_OsQ_vLoeTJ4y/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-05",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-05T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d016",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 16,
+    "day_number": 16,
+    "day_schedule": "2027-02-08 (Mon)",
+    "title": "HTML Forms & Inputs",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS forms.mp4",
+    "video_url": "https://drive.google.com/file/d/1XFm3c4ZLXbpHPemeK3t6eN1zyHJilTB8/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-08",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-08T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d017",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 17,
+    "day_number": 17,
+    "day_schedule": "2027-02-09 (Tue)",
+    "title": "Semantic HTML: Headers & Footers",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS header and footer.mp4",
+    "video_url": "https://drive.google.com/file/d/1ceyN_B2kyDhFW44if43C7eOJtoqMsoxp/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-09",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-09T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d018",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 18,
+    "day_number": 18,
+    "day_schedule": "2027-02-10 (Wed)",
+    "title": "CSS Intro: Colors & Fonts",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Css intro color font.mp4",
+    "video_url": "https://drive.google.com/file/d/1j8g1YI6blgHTiza8B6nLfR6y93qvn4xQ/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-10",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-10T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d019",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 19,
+    "day_number": 19,
+    "day_schedule": "2027-02-11 (Thu)",
+    "title": "CSS Borders & Margins",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Border,shadow and margin.mp4",
+    "video_url": "https://drive.google.com/file/d/1d9hptUiQ_mC5PVq5Oeq1OsmHX6yl21JR/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-11",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-11T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d020",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 20,
+    "day_number": 20,
+    "day_schedule": "2027-02-12 (Fri)",
+    "title": "CSS Float & Overflow",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS float,height overflow and width.mp4",
+    "video_url": "https://drive.google.com/file/d/1vlfSVw7A4jbfoXGw8d0wrfa2Wp_tMQBP/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-12",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-12T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d021",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 21,
+    "day_number": 21,
+    "day_schedule": "2027-02-15 (Mon)",
+    "title": "CSS Position & Backgrounds",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS Position and background image.mp4",
+    "video_url": "https://drive.google.com/file/d/1zdKU2xLcc8mG60SoCeq1NyjxsbmPPu79/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-15",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-15T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d022",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 22,
+    "day_number": 22,
+    "day_schedule": "2027-02-16 (Tue)",
+    "title": "CSS Combinators & Pseudo-Classes",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS combinators, pseudo-classes,pseudo-elements,pagination.mp4",
+    "video_url": "https://drive.google.com/file/d/1XxCLc7X09TZN8tkyb3OgNEiXnebyZDNG/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-16",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-16T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d023",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 23,
+    "day_number": 23,
+    "day_schedule": "2027-02-17 (Wed)",
+    "title": "CSS Navbars, Dropdowns & Layout",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS  dropdown menus,navigation bar, website layout.mp4",
+    "video_url": "https://drive.google.com/file/d/1htjwivR0-F1iZKNEldLrTGdoZZcIP-m_/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-17",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-17T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d024",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 24,
+    "day_number": 24,
+    "day_schedule": "2027-02-18 (Thu)",
+    "title": "CSS Flexbox, Icons & Animations",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "HTML5 & CSS3 Web Design \xB7 Drive: Html and Css Cour/HTML & CSS image gallery , icons ,flexbox ,transformations,animations.mp4",
+    "video_url": "https://drive.google.com/file/d/11Crh592GE-drx7oqRn5BWxpWaC-jE_SM/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-18",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-18T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d025",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 25,
+    "day_number": 25,
+    "day_schedule": "2027-02-22 (Mon)",
+    "title": "Git 1: Init & Best Practices",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Initializing a Repository - commiting best practices.mp4",
+    "video_url": "https://drive.google.com/file/d/15ENyiGMpTWorI8h4w5sej8R4wmNI3c1r/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-22",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-22T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d026",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 26,
+    "day_number": 26,
+    "day_schedule": "2027-02-23 (Tue)",
+    "title": "Git 2: Staging & History",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git Skipping the Staging Area - viewing stage.mp4",
+    "video_url": "https://drive.google.com/file/d/1Q-7ky_TwA5E5TCq8lyB9CSjeC1Qp9LUC/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-23",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-23T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d027",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 27,
+    "day_number": 27,
+    "day_schedule": "2027-02-24 (Wed)",
+    "title": "Git 3: Diff & Restore Tools",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git  Visual Diff Tools- restore tools.mp4",
+    "video_url": "https://drive.google.com/file/d/1rV616ZqA17HALpLJp351R1CTfbZyNxXJ/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-24",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-24T04:30:00.000Z"
+  },
+  {
+    "id": "les_crs_06_d028",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "order": 28,
+    "day_number": 28,
+    "day_schedule": "2027-02-25 (Thu)",
+    "title": "Git 4: Commands Cheat Sheet",
+    "duration": "45 mins",
+    "type": "VIDEO",
+    "content": "Git & GitHub Version Control \xB7 Drive: Git and Github Cou/Git git - Cheat sheet.mp4",
+    "video_url": "https://drive.google.com/file/d/1zBeJ4Usx1py8IspQ4_VyPMiMUVyd0avs/preview",
+    "language": "html",
+    "scheduled_date": "2027-02-25",
+    "scheduled_time": "10:00",
+    "published_at": "2027-02-25T04:30:00.000Z"
+  }
+];
+var plannedQuizzes = [
+  {
+    "id": "quiz_planned_pyfs",
+    "module_id": "mod_planned_pyfs",
+    "course_id": "crs_01",
+    "title": "Python Full-Stack Program Assessment",
+    "passing_score": 70,
+    "time_limit_minutes": 20,
+    "questions": [
+      {
+        "id": "q_crs_01_1",
+        "type": "MCQ",
+        "question": "Have you completed all scheduled Day 1\u2013Day 190 lessons and capstone tasks for Python Full-Stack Web Development Intern?",
+        "options": [
+          "Yes, all planned lessons and capstone deliverables are complete.",
+          "Still in progress \u2014 reviewing earlier video sessions.",
+          "Have not started yet."
+        ],
+        "correctAnswers": [
+          0
+        ],
+        "explanation": "Complete every sequential lesson in order to unlock capstone evaluation."
+      }
+    ]
+  },
+  {
+    "id": "quiz_planned_java",
+    "module_id": "mod_planned_java",
+    "course_id": "crs_02",
+    "title": "Java Full-Stack Program Assessment",
+    "passing_score": 70,
+    "time_limit_minutes": 20,
+    "questions": [
+      {
+        "id": "q_crs_02_1",
+        "type": "MCQ",
+        "question": "Have you completed all scheduled Day 1\u2013Day 193 lessons and capstone tasks for Java Full-Stack Web Development Intern?",
+        "options": [
+          "Yes, all planned lessons and capstone deliverables are complete.",
+          "Still in progress \u2014 reviewing earlier video sessions.",
+          "Have not started yet."
+        ],
+        "correctAnswers": [
+          0
+        ],
+        "explanation": "Complete every sequential lesson in order to unlock capstone evaluation."
+      }
+    ]
+  },
+  {
+    "id": "quiz_planned_pyds",
+    "module_id": "mod_planned_pyds",
+    "course_id": "crs_03",
+    "title": "Python & Data Science Program Assessment",
+    "passing_score": 70,
+    "time_limit_minutes": 20,
+    "questions": [
+      {
+        "id": "q_crs_03_1",
+        "type": "MCQ",
+        "question": "Have you completed all scheduled Day 1\u2013Day 86 lessons and capstone tasks for Python And Data Science?",
+        "options": [
+          "Yes, all planned lessons and capstone deliverables are complete.",
+          "Still in progress \u2014 reviewing earlier video sessions.",
+          "Have not started yet."
+        ],
+        "correctAnswers": [
+          0
+        ],
+        "explanation": "Complete every sequential lesson in order to unlock capstone evaluation."
+      }
+    ]
+  },
+  {
+    "id": "quiz_planned_uiux",
+    "module_id": "mod_planned_uiux",
+    "course_id": "crs_06",
+    "title": "UI/UX Design & Prototyping Assessment",
+    "passing_score": 70,
+    "time_limit_minutes": 20,
+    "questions": [
+      {
+        "id": "q_crs_06_1",
+        "type": "MCQ",
+        "question": "Have you completed all scheduled Day 1\u2013Day 28 lessons and capstone tasks for UI/UX Design & Product Prototyping?",
+        "options": [
+          "Yes, all planned lessons and capstone deliverables are complete.",
+          "Still in progress \u2014 reviewing earlier video sessions.",
+          "Have not started yet."
+        ],
+        "correctAnswers": [
+          0
+        ],
+        "explanation": "Complete every sequential lesson in order to unlock capstone evaluation."
+      }
+    ]
   }
 ];
 
@@ -3157,59 +9881,31 @@ var LEGACY_PORTFOLIO_DOMAIN = "deployer.deplorix.app";
 var STUDY_PLAN_BATCH_TEMPLATES = {
   crs_01: {
     id: "bat_crs_01",
-    code: "DLX-WEB-2026",
-    name: "Full-Stack Web & Cloud Engineering Cohort",
-    timing: "Mon, Wed, Fri \xB7 07:00 PM IST",
-    keywords: ["full-stack", "typescript", "react", "node", "web", "system design"]
+    code: "DLX-PYFS-2027",
+    name: "Python Full-Stack Web Development Intern Cohort",
+    timing: "Mon - Fri \xB7 10:00 AM IST",
+    keywords: ["python", "full-stack", "html", "css", "javascript", "react", "sql", "git", "cloud", "aws"]
   },
   crs_02: {
     id: "bat_crs_02",
-    code: "DLX-JAVA-2026",
-    name: "Java Full-Stack & Spring Boot Cohort",
-    timing: "Mon - Fri \xB7 07:30 PM IST",
-    keywords: ["java", "spring", "microservices", "system design"]
+    code: "DLX-JAVA-2027",
+    name: "Java Full-Stack Web Development Intern Cohort",
+    timing: "Mon - Fri \xB7 10:00 AM IST",
+    keywords: ["java", "full-stack", "html", "css", "javascript", "react", "sql", "git", "cloud", "aws"]
   },
   crs_03: {
     id: "bat_crs_03",
-    code: "DLX-PY-2026",
-    name: "Python & Data Science Engineering Cohort",
-    timing: "Mon - Fri \xB7 08:00 PM IST",
-    keywords: ["python", "data science", "django", "fastapi", "ml"]
+    code: "DLX-PYDS-2027",
+    name: "Python And Data Science Cohort",
+    timing: "Mon - Fri \xB7 10:00 AM IST",
+    keywords: ["python", "data science", "sql", "machine learning", "bi", "git", "cloud", "aws"]
   },
   crs_06: {
     id: "bat_crs_06",
-    code: "DLX-UX-2026",
-    name: "UI/UX Design & Product Systems Cohort",
-    timing: "Mon, Wed, Fri \xB7 06:30 PM IST",
-    keywords: ["ui", "ux", "design", "figma", "product"]
-  },
-  crs_07: {
-    id: "bat_crs_07",
-    code: "DLX-CLOUD-2026",
-    name: "Cloud Computing & Databases Cohort",
-    timing: "Mon, Wed, Fri \xB7 07:30 PM IST",
-    keywords: ["aws", "cloud", "docker", "ci/cd", "sql", "nosql", "database"]
-  },
-  crs_08: {
-    id: "bat_crs_08",
-    code: "DLX-DA-2026",
-    name: "Data Analytics & BI Cohort",
-    timing: "Tue, Thu, Sat \xB7 07:00 PM IST",
-    keywords: ["excel", "sql", "power bi", "tableau", "analytics", "bi"]
-  },
-  crs_09: {
-    id: "bat_crs_09",
-    code: "DLX-IOT-2026",
-    name: "Embedded Systems & IoT Cohort",
-    timing: "Mon, Wed, Fri \xB7 08:00 PM IST",
-    keywords: ["arduino", "esp32", "raspberry pi", "iot", "embedded", "sensors"]
-  },
-  crs_10: {
-    id: "bat_crs_10",
-    code: "DLX-AIML-2026",
-    name: "Artificial Intelligence & ML Cohort",
-    timing: "Tue, Thu, Sat \xB7 08:00 PM IST",
-    keywords: ["ai", "ml", "numpy", "pandas", "machine learning", "fault detection"]
+    code: "DLX-UIUX-2027",
+    name: "UI/UX Design & Product Prototyping Cohort",
+    timing: "Mon - Fri \xB7 10:00 AM IST",
+    keywords: ["ui", "ux", "design", "figma", "prototyping", "html", "css", "git"]
   }
 };
 function toBioSubdomainSlug(rawInput, fallbackId) {
@@ -4157,16 +10853,28 @@ var DeplorixDatabase = class {
             "emailLogs",
             "whatsappLogs"
           ];
+          const RETIRED_COURSE_IDS = /* @__PURE__ */ new Set(["crs_04", "crs_05", "crs_07", "crs_08", "crs_09", "crs_10"]);
+          const isAllowedCourseItem = (item) => {
+            if (!item) return false;
+            const cid = item.course_id || item.id;
+            return !RETIRED_COURSE_IDS.has(String(cid));
+          };
           for (const key of arrayKeys) {
             if (key === "users" && Array.isArray(remoteUsers)) continue;
             if (key === "students" && Array.isArray(remoteStudents)) continue;
             if (key === "leads" && Array.isArray(remoteLeads)) continue;
             const remoteVal = remote[key];
             if (Array.isArray(remoteVal) && remoteVal.length > 0) {
-              this.data[key] = this.mergeById(this.data[key] || [], remoteVal);
+              if (key === "courses" || key === "modules" || key === "lessons" || key === "quizzes") {
+                this.data[key] = remoteVal.filter(isAllowedCourseItem);
+              } else {
+                const filtered = key === "projects" || key === "assignments" || key === "assessments" ? remoteVal.filter(isAllowedCourseItem) : remoteVal;
+                this.data[key] = this.mergeById(this.data[key] || [], filtered);
+              }
               changed = true;
             }
           }
+          this.data.courses = (this.data.courses || []).filter((c) => PLANNED_COURSE_IDS.has(c.id) || !RETIRED_COURSE_IDS.has(c.id));
           if (remote.jobDailyMeta && typeof remote.jobDailyMeta === "object") {
             this.data.jobDailyMeta = remote.jobDailyMeta;
             changed = true;
@@ -4433,1518 +11141,10 @@ var DeplorixDatabase = class {
         last_login_at: "2026-09-29T07:50:00Z"
       }
     ];
-    const courses = [
-      {
-        id: "crs_01",
-        title: "Full-Stack Modern Cloud Software Engineering",
-        slug: "fullstack-cloud-engineering",
-        description: "Master enterprise TypeScript, React 19, Node.js microservices, relational databases, cloud architectures, and CI/CD pipelines.",
-        duration: "90 Days",
-        level: "Professional Immersion",
-        status: "PUBLISHED",
-        modules_count: 5,
-        lessons_count: 16,
-        total_enrolled: 0,
-        fee: 5e3,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-01-01T00:00:00Z"
-      },
-      {
-        id: "crs_02",
-        title: "Java Full-Stack Developer Course",
-        slug: "java-fullstack-developer",
-        description: "Core Java, Spring Boot, Hibernate, Microservices architecture, REST APIs, MySQL, and Docker containerization.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 5,
-        lessons_count: 60,
-        total_enrolled: 0,
-        fee: 4200,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-01-10T00:00:00Z"
-      },
-      {
-        id: "crs_03",
-        title: "Python & Data Science Developer Course",
-        slug: "python-data-science",
-        description: "Python programming, NumPy, Pandas, Scikit-Learn, data visualization, machine learning models, and automated scripting.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 5,
-        lessons_count: 14,
-        total_enrolled: 0,
-        fee: 4200,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-01-12T00:00:00Z"
-      },
-      {
-        id: "crs_06",
-        title: "UI/UX Design & Product Experience Course",
-        slug: "ui-ux-product-design",
-        description: "User research, wireframing, high-fidelity Figma design systems, prototyping, micro-interactions, usability heuristics, and design handoff.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 4,
-        lessons_count: 12,
-        total_enrolled: 0,
-        fee: 3800,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-01-25T00:00:00Z"
-      },
-      {
-        id: "crs_07",
-        title: "Cloud Computing & Databases",
-        slug: "cloud-computing-databases",
-        description: "AWS cloud architecture, Docker containerization, CI/CD automation pipelines, PostgreSQL/MySQL tuning, and distributed NoSQL databases.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 3,
-        lessons_count: 6,
-        total_enrolled: 0,
-        fee: 4500,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-02-01T00:00:00Z"
-      },
-      {
-        id: "crs_08",
-        title: "Data Analytics",
-        slug: "data-analytics",
-        description: "Advanced Excel modeling, SQL analytics, Power BI dashboards, Tableau storytelling, KPI design, and executive business insights.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 3,
-        lessons_count: 6,
-        total_enrolled: 0,
-        fee: 4e3,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-02-05T00:00:00Z"
-      },
-      {
-        id: "crs_09",
-        title: "Embedded Systems & IoT Development",
-        slug: "embedded-systems-iot",
-        description: "Arduino, ESP32, Raspberry Pi, sensor interfacing, MQTT/HTTP IoT cloud telemetry, and Smart Home automation capstone.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 3,
-        lessons_count: 6,
-        total_enrolled: 0,
-        fee: 4500,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-02-10T00:00:00Z"
-      },
-      {
-        id: "crs_10",
-        title: "Artificial Intelligence & Machine Learning",
-        slug: "artificial-intelligence-machine-learning",
-        description: "Python, NumPy, Pandas, supervised & deep ML models, feature engineering, model deployment, and Sensor Fault Detection capstone.",
-        duration: "90 Days",
-        level: "Starter / Advanced",
-        status: "PUBLISHED",
-        modules_count: 3,
-        lessons_count: 6,
-        total_enrolled: 0,
-        fee: 4800,
-        thumbnail: "/src/assets/images/cert_seal_gold_1790700105865.jpg",
-        created_at: "2026-02-15T00:00:00Z"
-      }
-    ];
-    const modules = [
-      {
-        id: "mod_01",
-        course_id: "crs_01",
-        order: 1,
-        title: "Modern TypeScript & Architectural Foundations",
-        description: "Advanced type systems, generics, utility types, functional composition, and clean architecture paradigms.",
-        objectives: [
-          "Master TypeScript strict compiler semantics and discriminating unions",
-          "Implement domain-driven entity models and immutable patterns",
-          "Write idiomatic unit tests with mocking and property testing"
-        ],
-        quiz_id: "quiz_01",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_02",
-        course_id: "crs_01",
-        order: 2,
-        title: "High-Performance React & Design Systems",
-        description: "Component architecture, state containment, custom hooks, memoization, and scalable Tailwind CSS design systems.",
-        objectives: [
-          "Design resilient component contracts with WCAG AA compliance",
-          "Optimize render cycles with granular state primitives and transition hooks",
-          "Architect cohesive design token architectures"
-        ],
-        quiz_id: "quiz_02",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_03",
-        course_id: "crs_01",
-        order: 3,
-        title: "Server Architecture, Express & Relational Storage",
-        description: "RESTful API protocols, middleware pipelines, relational schema modeling, migrations, and atomic database transactions.",
-        objectives: [
-          "Build layered Node.js/Express controllers and service layers",
-          "Design 3NF relational schemas with strict foreign keys and index strategies",
-          "Implement secure session management and PBKDF2/Argon2 password hashing"
-        ],
-        quiz_id: "quiz_03",
-        has_career_checklist: true,
-        lessons_count: 4
-      },
-      {
-        id: "mod_04",
-        course_id: "crs_01",
-        order: 4,
-        title: "Cloud Deployment, Security & Production Reliability",
-        description: "Docker containerization, NGINX reverse proxies, SSL certificates, webhook idempotency, and audit logging pipelines.",
-        objectives: [
-          "Containerize multi-stage full-stack applications with Docker",
-          "Implement HMAC-signed webhook verification and transaction reconciliation",
-          "Establish structured structured JSON audit telemetry"
-        ],
-        quiz_id: "quiz_04",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_05",
-        course_id: "crs_01",
-        order: 5,
-        title: "Capstone Engineering & Production Defense",
-        description: "Autonomous deployment of an enterprise multi-tenant platform with live mentor defense and code review.",
-        objectives: [
-          "Deliver an end-to-end production SaaS platform with RBAC",
-          "Demonstrate zero-downtime database migrations and automated health checks",
-          "Defend architectural choices before the academic technical board"
-        ],
-        quiz_id: "quiz_05",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      // Modules for crs_02 (Java Full-Stack Developer Course) - 5 Modules with 12 Video Classes each
-      ...javaModules,
-      // Modules for crs_03 (Python & Data Science Developer Course)
-      {
-        id: "mod_py_01",
-        course_id: "crs_03",
-        order: 1,
-        title: "Python Mastery, Algorithms & OOP",
-        description: "Python 3.12 syntax, generator pipelines, list comprehensions, decorators, and memory profiling.",
-        objectives: ["Master Pythonic programming idioms", "Design modular object-oriented packages", "Optimize runtime complexity"],
-        quiz_id: "quiz_py_01",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_py_02",
-        course_id: "crs_03",
-        order: 2,
-        title: "Data Wrangling with NumPy, Pandas & Vectorization",
-        description: "Matrix manipulation, multidimensional arrays, data cleansing, aggregations, and performance vectorization.",
-        objectives: ["Wrangle messy raw datasets", "Perform time-series transformations", "Eliminate slow iterative loops with vectorized broadcasting"],
-        quiz_id: "quiz_py_02",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_py_03",
-        course_id: "crs_03",
-        order: 3,
-        title: "Machine Learning Pipelines & Predictive AI",
-        description: "Scikit-Learn, regression, classification, random forests, hyperparameter tuning, and cross-validation.",
-        objectives: ["Train supervised machine learning models", "Evaluate confusion matrices and ROC-AUC curves", "Deploy inference APIs with FastAPI"],
-        quiz_id: "quiz_py_03",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      // Modules for crs_06 (UI/UX Design & Product Experience Course)
-      {
-        id: "mod_ux_01",
-        course_id: "crs_06",
-        order: 1,
-        title: "User Research, Empathy Mapping & Information Architecture",
-        description: "Qualitative user interviews, problem statement framing, affinity diagrams, user personas, journey maps, and low-fi wireframing in FigJam.",
-        objectives: ["Formulate structured user research hypotheses", "Synthesize user interview findings into actionable personas", "Construct hierarchical site maps and wireframes"],
-        quiz_id: "quiz_ux_01",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_ux_02",
-        course_id: "crs_06",
-        order: 2,
-        title: "Figma Auto-Layout 5.0, Component Sets & Design Systems",
-        description: "Master responsive auto-layout frames, component variants with boolean properties, global design tokens, typography scales, and WCAG AA contrast rules.",
-        objectives: ["Build comprehensive Figma design system components", "Enforce strict 8pt grid token spacing", "Design fully accessible high-fidelity responsive screens"],
-        quiz_id: "quiz_ux_02",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      {
-        id: "mod_ux_03",
-        course_id: "crs_06",
-        order: 3,
-        title: "Interactive Prototyping, Motion & Usability Defense",
-        description: "Smart animate transitions, interactive component states, micro-interactions, usability testing rubrics, and developer handoff documentation.",
-        objectives: ["Create realistic clickable prototype walkthroughs", "Document component specs for frontend engineering teams", "Synthesize remote usability test metrics"],
-        quiz_id: "quiz_ux_03",
-        has_career_checklist: true,
-        lessons_count: 3
-      },
-      // Modules for crs_07 (Cloud Computing & Databases)
-      {
-        id: "mod_cloud_01",
-        course_id: "crs_07",
-        order: 1,
-        title: "AWS Cloud Core, IAM, VPC & Compute Services",
-        description: "AWS IAM least-privilege policies, VPC networking, EC2, S3, and serverless deployment fundamentals.",
-        objectives: ["Architect secure VPC subnets and IAM roles", "Deploy and scale workloads on AWS EC2 & S3"],
-        quiz_id: "quiz_cloud_01",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_cloud_02",
-        course_id: "crs_07",
-        order: 2,
-        title: "Docker Containers & Automated CI/CD Pipelines",
-        description: "Multi-stage Dockerfiles, Docker Compose, GitHub Actions CI/CD, and zero-downtime cloud rollouts.",
-        objectives: ["Containerize full-stack services with multi-stage Docker builds", "Automate build, test, and deployment pipelines"],
-        quiz_id: "quiz_cloud_02",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_cloud_03",
-        course_id: "crs_07",
-        order: 3,
-        title: "Relational SQL & Distributed NoSQL Architecture",
-        description: "PostgreSQL indexing, ACID transactions, query optimization, Redis caching, and MongoDB/DynamoDB data modeling.",
-        objectives: ["Optimize slow SQL queries using EXPLAIN ANALYZE", "Design scalable NoSQL partition keys and caching layers"],
-        quiz_id: "quiz_cloud_03",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      // Modules for crs_08 (Data Analytics)
-      {
-        id: "mod_da_01",
-        course_id: "crs_08",
-        order: 1,
-        title: "Excel Analytics & SQL Business Querying",
-        description: "Pivot tables, XLOOKUP, statistical formulas, SQL joins, window functions, and cohort retention queries.",
-        objectives: ["Build automated Excel financial & operational models", "Write analytical SQL window and CTE queries"],
-        quiz_id: "quiz_da_01",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_da_02",
-        course_id: "crs_08",
-        order: 2,
-        title: "Power BI DAX Modeling & Interactive Dashboards",
-        description: "Power Query ETL transformations, star-schema data modeling, DAX measures, and executive KPI reporting.",
-        objectives: ["Clean and transform multi-source datasets in Power Query", "Author dynamic DAX time-intelligence measures"],
-        quiz_id: "quiz_da_02",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_da_03",
-        course_id: "crs_08",
-        order: 3,
-        title: "Tableau Storytelling & Business Insights",
-        description: "Tableau calculated fields, visual hierarchy, executive storytelling, and stakeholder decision decks.",
-        objectives: ["Design interactive Tableau dashboards with drill-down filters", "Translate raw KPIs into executive recommendations"],
-        quiz_id: "quiz_da_03",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      // Modules for crs_09 (Embedded Systems & IoT Development)
-      {
-        id: "mod_iot_01",
-        course_id: "crs_09",
-        order: 1,
-        title: "Microcontroller Foundations: Arduino & ESP32",
-        description: "Embedded C/C++, GPIO, PWM, ADC/DAC, UART/I2C/SPI protocols, and Wi-Fi telemetry on ESP32.",
-        objectives: ["Program Arduino & ESP32 digital/analog I/O interfaces", "Debug serial communication protocols reliably"],
-        quiz_id: "quiz_iot_01",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_iot_02",
-        course_id: "crs_09",
-        order: 2,
-        title: "Raspberry Pi Edge Computing & Sensor Fusion",
-        description: "Linux GPIO control, temperature/motion/relay sensors, edge data filtering, and local event triggers.",
-        objectives: ["Interface multi-sensor arrays with Raspberry Pi", "Implement resilient edge polling and debouncing"],
-        quiz_id: "quiz_iot_02",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_iot_03",
-        course_id: "crs_09",
-        order: 3,
-        title: "IoT Cloud Telemetry & Smart Home Capstone",
-        description: "MQTT brokers, REST webhooks, real-time cloud dashboards, and end-to-end Smart Home automation.",
-        objectives: ["Stream sensor telemetry securely over MQTT to IoT Cloud", "Deliver a remotely controllable Smart Home system"],
-        quiz_id: "quiz_iot_03",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      // Modules for crs_10 (Artificial Intelligence & Machine Learning)
-      {
-        id: "mod_aiml_01",
-        course_id: "crs_10",
-        order: 1,
-        title: "Python Scientific Stack: NumPy & Pandas",
-        description: "Vectorized NumPy operations, Pandas data wrangling, exploratory data analysis, and feature scaling.",
-        objectives: ["Manipulate high-dimensional tensors with NumPy", "Clean and engineer features with Pandas pipelines"],
-        quiz_id: "quiz_aiml_01",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_aiml_02",
-        course_id: "crs_10",
-        order: 2,
-        title: "Supervised & Unsupervised Machine Learning Models",
-        description: "Regression, classification, ensemble trees (XGBoost/Random Forest), clustering, and cross-validation.",
-        objectives: ["Train and tune Scikit-Learn classification & regression models", "Evaluate precision, recall, F1, and ROC-AUC metrics"],
-        quiz_id: "quiz_aiml_02",
-        has_career_checklist: true,
-        lessons_count: 2
-      },
-      {
-        id: "mod_aiml_03",
-        course_id: "crs_10",
-        order: 3,
-        title: "Model Inference & Sensor Fault Detection Capstone",
-        description: "Anomaly detection, neural baselines, FastAPI model serving, and real-time Sensor Fault Detection.",
-        objectives: ["Build an anomaly/fault detection ML pipeline", "Deploy trained ML inference endpoints for production"],
-        quiz_id: "quiz_aiml_03",
-        has_career_checklist: true,
-        lessons_count: 2
-      }
-    ];
-    const lessons = [
-      // mod_01
-      {
-        id: "les_01_01",
-        module_id: "mod_01",
-        course_id: "crs_01",
-        order: 1,
-        title: "Deep Dive into TypeScript Type System & Generics",
-        duration: "45 mins",
-        type: "VIDEO",
-        content: "Comprehensive exploration of conditional types, mapped types, keyof index access, and type inference boundaries.",
-        video_url: "",
-        resources: [
-          { title: "TypeScript 5.x Cheatsheet", url: "https://www.typescriptlang.org/docs/", type: "PDF" },
-          { title: "Generics Lab Starter Repository", url: "https://github.com/deplorix/ts-starter", type: "GITHUB" }
-        ],
-        practical_prompt: "Create a typed generic EventEmitter class with strict event-to-payload map verification."
-      },
-      {
-        id: "les_01_02",
-        module_id: "mod_01",
-        course_id: "crs_01",
-        order: 2,
-        title: "Clean Architecture & Domain Entity Design",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Separating persistence concerns from business invariants using repository and unit-of-work patterns.",
-        practical_prompt: "Refactor an anemic user registration service into a validated Value-Object domain model."
-      },
-      {
-        id: "les_01_03",
-        module_id: "mod_01",
-        course_id: "crs_01",
-        order: 3,
-        title: "Testing Strategies: Unit, Integration & Invariant Mocks",
-        duration: "40 mins",
-        type: "ASSIGNMENT",
-        content: "Writing robust test suites with high branch coverage without brittleness to UI refactoring."
-      },
-      // mod_02
-      {
-        id: "les_02_01",
-        module_id: "mod_02",
-        course_id: "crs_01",
-        order: 1,
-        title: "React 19 Hooks, Actions & Server Component Mechanics",
-        duration: "60 mins",
-        type: "VIDEO",
-        content: "Understanding useActionState, useOptimistic, compiler memoization, and hydration lifecycle."
-      },
-      {
-        id: "les_02_02",
-        module_id: "mod_02",
-        course_id: "crs_01",
-        order: 2,
-        title: "Enterprise Design Systems with Tailwind CSS",
-        duration: "55 mins",
-        type: "PRACTICAL",
-        content: "Constructing token-driven component libraries with accessible keyboard navigability and focus traps."
-      },
-      {
-        id: "les_02_03",
-        module_id: "mod_02",
-        course_id: "crs_01",
-        order: 3,
-        title: "Client State Management & Data Fetching Caching",
-        duration: "45 mins",
-        type: "ASSIGNMENT",
-        content: "Building stale-while-revalidate client caches with optimistic mutations and background refresh."
-      },
-      // mod_03
-      {
-        id: "les_03_01",
-        module_id: "mod_03",
-        course_id: "crs_01",
-        order: 1,
-        title: "Relational Database Schema Design & 3NF Normalization",
-        duration: "65 mins",
-        type: "VIDEO",
-        content: "Entity relationship diagrams, foreign key cascading strategies, indexing B-trees, and query plan execution."
-      },
-      {
-        id: "les_03_02",
-        module_id: "mod_03",
-        course_id: "crs_01",
-        order: 2,
-        title: "Express RESTful Architecture & Middleware Chaining",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Structured request validation, error boundaries, rate limiting, and RBAC authorization interceptors."
-      },
-      {
-        id: "les_03_03",
-        module_id: "mod_03",
-        course_id: "crs_01",
-        order: 3,
-        title: "Authentication & Session Architecture",
-        duration: "45 mins",
-        type: "PRACTICAL",
-        content: "Implementing secure bearer session tokens, password hashing with PBKDF2/Scrypt, and revocation lists."
-      },
-      {
-        id: "les_03_04",
-        module_id: "mod_03",
-        course_id: "crs_01",
-        order: 4,
-        title: "ACID Transactions & Financial Ledgers",
-        duration: "50 mins",
-        type: "ASSIGNMENT",
-        content: "Writing multi-statement transactional updates for payment reconciliation without race conditions."
-      },
-      // mod_04 (Enterprise Docker & Microservices)
-      {
-        id: "les_04_01",
-        module_id: "mod_04",
-        course_id: "crs_01",
-        order: 1,
-        title: "Docker Containerization & Production Build Pipelines",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Multi-stage Dockerfiles, layer caching, alpine runtimes, and environment configuration injection."
-      },
-      {
-        id: "les_04_02",
-        module_id: "mod_04",
-        course_id: "crs_01",
-        order: 2,
-        title: "Webhook Verification, Idempotency & Payment Gateways",
-        duration: "60 mins",
-        type: "PRACTICAL",
-        content: "Verifying cryptographic HMAC signatures, preventing double-spend replay attacks with unique idempotency keys."
-      },
-      {
-        id: "les_04_03",
-        module_id: "mod_04",
-        course_id: "crs_01",
-        order: 3,
-        title: "Enterprise Audit Logging & Operational Telemetry",
-        duration: "45 mins",
-        type: "ASSIGNMENT",
-        content: "Designing tamper-evident audit logs tracking all administrative actions with actor metadata and timestamps."
-      },
-      // mod_05
-      {
-        id: "les_05_01",
-        module_id: "mod_05",
-        course_id: "crs_01",
-        order: 1,
-        title: "Capstone System Architecture Blueprint",
-        duration: "60 mins",
-        type: "ARTICLE",
-        content: "Formulating the high-level architecture diagram and RFC proposal for the final capstone project."
-      },
-      {
-        id: "les_05_02",
-        module_id: "mod_05",
-        course_id: "crs_01",
-        order: 2,
-        title: "Live Technical Defense & Peer Code Review",
-        duration: "90 mins",
-        type: "PRACTICAL",
-        content: "Defending code quality, security posture, and test coverage before the senior mentor committee."
-      },
-      {
-        id: "les_05_03",
-        module_id: "mod_05",
-        course_id: "crs_01",
-        order: 3,
-        title: "Production Verification & Certificate Issuance",
-        duration: "30 mins",
-        type: "ASSIGNMENT",
-        content: "Automated validation of all milestone deliverables leading to verified institutional graduation certificate."
-      },
-      // Lessons for crs_02 (Java Full-Stack Developer Course) - 60 Video Classes across 5 Modules
-      ...javaLessons,
-      // Lessons for crs_03 (Python & Data Science Developer Course) - Day 01 .. Day 12 sequential daily classes
-      ...pythonLessons,
-      // Lessons for crs_06 (UI/UX Design & Product Experience Course)
-      {
-        id: "les_ux_01_01",
-        module_id: "mod_ux_01",
-        course_id: "crs_06",
-        order: 1,
-        title: "User Research Methodologies, User Personas & Empathy Maps",
-        duration: "45 mins",
-        type: "VIDEO",
-        content: "Conducting exploratory user interviews, defining target behavioral personas, empathy mapping, and identifying core pain points.",
-        video_url: "https://www.youtube.com/embed/c9Wg6Cb_YlU"
-      },
-      {
-        id: "les_ux_01_02",
-        module_id: "mod_ux_01",
-        course_id: "crs_06",
-        order: 2,
-        title: "Information Architecture & FigJam Wireframe Iteration",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Constructing intuitive sitemaps, card sorting exercises, user navigation flows, and rapid low-fidelity wireframing."
-      },
-      {
-        id: "les_ux_02_01",
-        module_id: "mod_ux_02",
-        course_id: "crs_06",
-        order: 1,
-        title: "Figma Auto-Layout 5.0, Component Sets & Design Tokens",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "Mastering responsive auto-layout frames, nested component variants, boolean properties, color & typography design tokens.",
-        video_url: "https://www.youtube.com/embed/NrKX46DzkGQ"
-      },
-      {
-        id: "les_ux_02_02",
-        module_id: "mod_ux_02",
-        course_id: "crs_06",
-        order: 2,
-        title: "Building Enterprise Design Systems & WCAG AA Accessibility",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Establishing scalable component libraries, dark/light token themes, touch targets, and accessible contrast compliance."
-      },
-      {
-        id: "les_ux_03_01",
-        module_id: "mod_ux_03",
-        course_id: "crs_06",
-        order: 1,
-        title: "Interactive Prototyping, Micro-Interactions & Smart Animate",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Creating high-fidelity interactive state transitions, bottom sheet gestures, tab switches, and delightful micro-interactions.",
-        video_url: "https://www.youtube.com/embed/j6Ule7GXaRs"
-      },
-      {
-        id: "les_ux_03_02",
-        module_id: "mod_ux_03",
-        course_id: "crs_06",
-        order: 2,
-        title: "Remote Usability Testing, Developer Handoff & Behance Portfolio",
-        duration: "55 mins",
-        type: "ASSIGNMENT",
-        content: "Conducting unmoderated usability tests on prototypes, generating developer handoff specs, and publishing a placement-ready Behance case study."
-      },
-      // Lessons for crs_07 (Cloud Computing & Databases)
-      {
-        id: "les_cloud_01_01",
-        module_id: "mod_cloud_01",
-        course_id: "crs_07",
-        order: 1,
-        title: "AWS VPC Networking, IAM Least Privilege & EC2 Architecture",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Designing isolated public/private VPC subnets, security groups, IAM roles, and highly available EC2 compute instances.",
-        video_url: "https://www.youtube.com/embed/SOTamWNgDKc"
-      },
-      {
-        id: "les_cloud_01_02",
-        module_id: "mod_cloud_01",
-        course_id: "crs_07",
-        order: 2,
-        title: "S3 Object Storage, CloudFront CDN & Static Hosting Lab",
-        duration: "45 mins",
-        type: "PRACTICAL",
-        content: "Configuring versioned S3 buckets, lifecycle policies, bucket permissions, and global CloudFront distributions."
-      },
-      {
-        id: "les_cloud_02_01",
-        module_id: "mod_cloud_02",
-        course_id: "crs_07",
-        order: 1,
-        title: "Docker Multi-Stage Builds, Volumes & Container Networking",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "Building lean production Docker images, composing multi-container stacks, and managing persistent volumes.",
-        video_url: "https://www.youtube.com/embed/fqMOX6JJhGo"
-      },
-      {
-        id: "les_cloud_02_02",
-        module_id: "mod_cloud_02",
-        course_id: "crs_07",
-        order: 2,
-        title: "Automated CI/CD Pipelines with GitHub Actions",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Writing declarative CI/CD workflows for automated linting, testing, container registry pushes, and cloud rollout."
-      },
-      {
-        id: "les_cloud_03_01",
-        module_id: "mod_cloud_03",
-        course_id: "crs_07",
-        order: 1,
-        title: "PostgreSQL Indexing, Transactions & Query Plan Optimization",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "Analyzing B-Tree vs GIN indexes, connection pooling, ACID isolation levels, and EXPLAIN ANALYZE diagnostics.",
-        video_url: "https://www.youtube.com/embed/qw--VYLpxG4"
-      },
-      {
-        id: "les_cloud_03_02",
-        module_id: "mod_cloud_03",
-        course_id: "crs_07",
-        order: 2,
-        title: "NoSQL Data Modeling (MongoDB / DynamoDB) & Redis Caching",
-        duration: "50 mins",
-        type: "ASSIGNMENT",
-        content: "Designing single-table NoSQL access patterns and implementing write-through/cache-aside strategies in Redis."
-      },
-      // Lessons for crs_08 (Data Analytics)
-      {
-        id: "les_da_01_01",
-        module_id: "mod_da_01",
-        course_id: "crs_08",
-        order: 1,
-        title: "Advanced Excel: Pivot Tables, XLOOKUP & Dynamic Arrays",
-        duration: "45 mins",
-        type: "VIDEO",
-        content: "Automating multi-sheet business reports using XLOOKUP, SUMIFS, Pivot Tables, and dynamic array formulas.",
-        video_url: "https://www.youtube.com/embed/Vl0H-qTclOg"
-      },
-      {
-        id: "les_da_01_02",
-        module_id: "mod_da_01",
-        course_id: "crs_08",
-        order: 2,
-        title: "SQL Analytics: CTEs, Window Functions & Cohort Retention",
-        duration: "55 mins",
-        type: "PRACTICAL",
-        content: "Writing RANK(), DENSE_RANK(), LAG/LEAD, and rolling 7-day revenue metrics in SQL."
-      },
-      {
-        id: "les_da_02_01",
-        module_id: "mod_da_02",
-        course_id: "crs_08",
-        order: 1,
-        title: "Power BI: Power Query ETL & Star-Schema Data Modeling",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Building clean fact-and-dimension star schemas and automated Power Query transformation steps.",
-        video_url: "https://www.youtube.com/embed/AGrl-H87pRU"
-      },
-      {
-        id: "les_da_02_02",
-        module_id: "mod_da_02",
-        course_id: "crs_08",
-        order: 2,
-        title: "DAX Measures & Executive KPI Dashboard Lab",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Authoring CALCULATE, SAMEPERIODLASTYEAR, and interactive drill-through KPI visuals in Power BI."
-      },
-      {
-        id: "les_da_03_01",
-        module_id: "mod_da_03",
-        course_id: "crs_08",
-        order: 1,
-        title: "Tableau Visual Analytics & Interactive Storyboards",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Designing calculated fields, LOD expressions, heatmaps, and executive decision dashboards in Tableau.",
-        video_url: "https://www.youtube.com/embed/aHaOIvR00So"
-      },
-      {
-        id: "les_da_03_02",
-        module_id: "mod_da_03",
-        course_id: "crs_08",
-        order: 2,
-        title: "Business Insights Case Study & Stakeholder Presentation",
-        duration: "45 mins",
-        type: "ASSIGNMENT",
-        content: "Synthesizing churn, funnel, and revenue trends into an actionable executive insights deck."
-      },
-      // Lessons for crs_09 (Embedded Systems & IoT Development)
-      {
-        id: "les_iot_01_01",
-        module_id: "mod_iot_01",
-        course_id: "crs_09",
-        order: 1,
-        title: "Embedded C/C++ & Arduino / ESP32 Architecture",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Understanding microcontroller pinouts, interrupts, PWM motor/LED control, and ADC sensor sampling on ESP32.",
-        video_url: "https://www.youtube.com/embed/nL34zDTPkcs"
-      },
-      {
-        id: "les_iot_01_02",
-        module_id: "mod_iot_01",
-        course_id: "crs_09",
-        order: 2,
-        title: "Serial Protocols: UART, I2C, SPI & Wi-Fi Telemetry Lab",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Connecting OLED displays and digital sensors via I2C/SPI and transmitting JSON payloads over ESP32 Wi-Fi."
-      },
-      {
-        id: "les_iot_02_01",
-        module_id: "mod_iot_02",
-        course_id: "crs_09",
-        order: 1,
-        title: "Raspberry Pi Edge Gateway & Multi-Sensor Integration",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "Configuring Raspberry Pi OS, Python GPIO pipelines, DHT/ultrasonic/PIR sensors, and relay actuation.",
-        video_url: "https://www.youtube.com/embed/eZ74x6dVYes"
-      },
-      {
-        id: "les_iot_02_02",
-        module_id: "mod_iot_02",
-        course_id: "crs_09",
-        order: 2,
-        title: "Edge Filtering, Watchdogs & Fail-Safe Actuation",
-        duration: "45 mins",
-        type: "PRACTICAL",
-        content: "Implementing moving-average noise filtering and hardware watchdog recovery for continuous IoT uptime."
-      },
-      {
-        id: "les_iot_03_01",
-        module_id: "mod_iot_03",
-        course_id: "crs_09",
-        order: 1,
-        title: "MQTT Brokers, TLS Security & IoT Cloud Dashboards",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Designing MQTT pub/sub topic hierarchies, QoS levels, and real-time telemetry visualization in the cloud.",
-        video_url: "https://www.youtube.com/embed/EIxdz-2rhug"
-      },
-      {
-        id: "les_iot_03_02",
-        module_id: "mod_iot_03",
-        course_id: "crs_09",
-        order: 2,
-        title: "Smart Home IoT Automation Capstone Build",
-        duration: "60 mins",
-        type: "ASSIGNMENT",
-        content: "Integrating environmental sensors, relay controls, and cloud alerts into a complete Smart Home project."
-      },
-      // Lessons for crs_10 (Artificial Intelligence & Machine Learning)
-      {
-        id: "les_aiml_01_01",
-        module_id: "mod_aiml_01",
-        course_id: "crs_10",
-        order: 1,
-        title: "Vectorized Computing with NumPy & Pandas Pipelines",
-        duration: "50 mins",
-        type: "VIDEO",
-        content: "Broadcasting, matrix operations, missing-value imputation, and feature encoding for ML datasets.",
-        video_url: "https://www.youtube.com/embed/QUT1VHiLmmI"
-      },
-      {
-        id: "les_aiml_01_02",
-        module_id: "mod_aiml_01",
-        course_id: "crs_10",
-        order: 2,
-        title: "Exploratory Data Analysis & Feature Engineering Lab",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Correlation diagnostics, outlier treatment, and train/validation/test split hygiene without data leakage."
-      },
-      {
-        id: "les_aiml_02_01",
-        module_id: "mod_aiml_02",
-        course_id: "crs_10",
-        order: 1,
-        title: "Supervised Learning: Linear, Tree Ensembles & XGBoost",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "Bias-variance trade-off, regularization, Random Forests, gradient boosting, and hyperparameter tuning.",
-        video_url: "https://www.youtube.com/embed/7eh4d6sabA0"
-      },
-      {
-        id: "les_aiml_02_02",
-        module_id: "mod_aiml_02",
-        course_id: "crs_10",
-        order: 2,
-        title: "Model Evaluation: Confusion Matrices, ROC-AUC & Cross-Validation",
-        duration: "50 mins",
-        type: "PRACTICAL",
-        content: "Evaluating imbalanced classification datasets with stratified K-fold CV and precision-recall curves."
-      },
-      {
-        id: "les_aiml_03_01",
-        module_id: "mod_aiml_03",
-        course_id: "crs_10",
-        order: 1,
-        title: "Anomaly Detection & FastAPI ML Model Serving",
-        duration: "55 mins",
-        type: "VIDEO",
-        content: "Building Isolation Forest / neural anomaly detectors and packaging serialized pipelines behind FastAPI.",
-        video_url: "https://www.youtube.com/embed/aircAruvnKk"
-      },
-      {
-        id: "les_aiml_03_02",
-        module_id: "mod_aiml_03",
-        course_id: "crs_10",
-        order: 2,
-        title: "Sensor Fault Detection Capstone Project",
-        duration: "60 mins",
-        type: "ASSIGNMENT",
-        content: "Training and validating an end-to-end Sensor Fault Detection model with reproducible evaluation metrics."
-      }
-    ];
-    const quizzes = [
-      {
-        id: "quiz_java_01",
-        module_id: "mod_java_01",
-        course_id: "crs_02",
-        title: "Core Java 21 & OOP Assessment Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "qj1_1",
-            type: "MCQ",
-            question: "What is the primary difference between Java Virtual Threads (Project Loom) and traditional OS platform threads?",
-            options: [
-              "Virtual threads execute on GPU cores instead of CPU",
-              "Virtual threads are lightweight user-mode threads managed by the JVM rather than 1:1 OS kernel threads",
-              "Virtual threads cannot perform network I/O",
-              "Virtual threads require manual memory allocation via JNI"
-            ],
-            correctAnswers: [1],
-            explanation: "Virtual threads are lightweight threads managed entirely by the JVM, allowing millions of concurrent tasks with minimal memory overhead."
-          },
-          {
-            id: "qj1_2",
-            type: "TRUE_FALSE",
-            question: "In Java 17+, record classes are inherently final and immutable data carriers.",
-            options: ["True", "False"],
-            correctAnswers: [0],
-            explanation: "True. Java records automatically provide private final fields, accessors, equals, hashCode, and toString."
-          }
-        ]
-      },
-      {
-        id: "quiz_java_02",
-        module_id: "mod_java_02",
-        course_id: "crs_02",
-        title: "Spring Boot Microservices Assessment Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "qj2_1",
-            type: "MCQ",
-            question: "What is the purpose of Spring Boot @RestController annotation?",
-            options: [
-              "It renders JSP templates on the server",
-              "It combines @Controller and @ResponseBody, automatically serializing return values directly to JSON",
-              "It connects the application directly to the database without a repository",
-              "It enables multi-threading in Tomcat"
-            ],
-            correctAnswers: [1],
-            explanation: "@RestController simplifies REST API development by combining @Controller and @ResponseBody."
-          }
-        ]
-      },
-      {
-        id: "quiz_01",
-        module_id: "mod_01",
-        course_id: "crs_01",
-        title: "TypeScript & Architecture Assessment Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q1_1",
-            type: "MCQ",
-            question: "What is the primary benefit of TypeScript discriminating unions?",
-            options: [
-              "They automatically serialize data into JSON without runtime validation",
-              "They allow the compiler to exhaustively narrow polymorphic types based on a shared literal property",
-              "They bypass the type checker for legacy external dependencies",
-              "They convert async promises into synchronous execution threads"
-            ],
-            correctAnswers: [1],
-            explanation: "Discriminating unions allow TypeScript to narrow complex union variants reliably using a shared discriminant key."
-          },
-          {
-            id: "q1_2",
-            type: "TRUE_FALSE",
-            question: 'In TypeScript, the "unknown" type is safer than "any" because operations cannot be executed on it without explicit type narrowing.',
-            options: ["True", "False"],
-            correctAnswers: [0],
-            explanation: 'Correct! "unknown" forces developers to perform type narrowing or validation before invoking methods or properties.'
-          },
-          {
-            id: "q1_3",
-            type: "MULTIPLE",
-            question: "Which of the following are valid built-in TypeScript utility types? (Select all that apply)",
-            options: [
-              "Partial<T>",
-              "Omit<T, K>",
-              "Cast<T, U>",
-              "Record<K, T>"
-            ],
-            correctAnswers: [0, 1, 3],
-            explanation: "Partial, Omit, and Record are standard TypeScript utility types. Cast is not standard."
-          }
-        ]
-      },
-      {
-        id: "quiz_02",
-        module_id: "mod_02",
-        course_id: "crs_01",
-        title: "React Performance & Design System Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q2_1",
-            type: "MCQ",
-            question: "When should React `useCallback` or `useMemo` be introduced?",
-            options: [
-              "On every single function and variable unconditionally",
-              "When passing callbacks to heavily memoized children or computing computationally expensive operations",
-              "Only inside server-side components",
-              "To substitute for Redux global store actions"
-            ],
-            correctAnswers: [1],
-            explanation: "Memoization carries cache lookup overhead and should be targeted at computationally heavy functions or referentially stable child props."
-          },
-          {
-            id: "q2_2",
-            type: "TRUE_FALSE",
-            question: "WCAG AA requires a minimum contrast ratio of 4.5:1 for standard body text against its background.",
-            options: ["True", "False"],
-            correctAnswers: [0],
-            explanation: "True. 4.5:1 is required for normal text, and 3:1 for large display text."
-          }
-        ]
-      },
-      {
-        id: "quiz_03",
-        module_id: "mod_03",
-        course_id: "crs_01",
-        title: "Backend Systems & Database Transactions Quiz",
-        passing_score: 70,
-        time_limit_minutes: 20,
-        questions: [
-          {
-            id: "q3_1",
-            type: "MCQ",
-            question: 'What does the "I" in ACID database properties represent?',
-            options: [
-              "Indexing",
-              "Isolation",
-              "Idempotency",
-              "Integration"
-            ],
-            correctAnswers: [1],
-            explanation: "Isolation ensures concurrent transactions execute without interfering with one another."
-          },
-          {
-            id: "q3_2",
-            type: "MCQ",
-            question: "Why should passwords NEVER be hashed with simple MD5 or SHA-256 without salt and work factors?",
-            options: [
-              "MD5 hashes produce too many characters to fit in database tables",
-              "Fast cryptographic hashes are vulnerable to rainbow table precomputation and high-speed GPU brute force",
-              "SHA-256 cannot be reversed during password resets",
-              "Database indexes cannot index hashed strings"
-            ],
-            correctAnswers: [1],
-            explanation: "Password hashing requires adaptive slow key derivation functions like PBKDF2, Scrypt, or Argon2 with unique salts."
-          }
-        ]
-      },
-      {
-        id: "quiz_04",
-        module_id: "mod_04",
-        course_id: "crs_01",
-        title: "Cloud Security & Webhook Idempotency Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q4_1",
-            type: "MCQ",
-            question: "How does an idempotency key protect a payment webhook endpoint?",
-            options: [
-              "It encrypts the payload using symmetric AES-256",
-              "It guarantees that duplicate network delivery of the same payment event cannot cause double-credit or repeated student enrollment",
-              "It increases the network download speed of payment receipts",
-              "It verifies the student credit card CVV"
-            ],
-            correctAnswers: [1],
-            explanation: "Idempotency keys ensure repeated or retransmitted HTTP POST events yield identical safe state changes without duplicate processing."
-          },
-          {
-            id: "q4_2",
-            type: "TRUE_FALSE",
-            question: "A payment provider webhook should always be verified by validating its cryptographic HMAC signature against the shared secret before processing.",
-            options: ["True", "False"],
-            correctAnswers: [0],
-            explanation: "True. Without cryptographic signature validation, any attacker could spoof a payment success webhook."
-          }
-        ]
-      },
-      {
-        id: "quiz_05",
-        module_id: "mod_05",
-        course_id: "crs_01",
-        title: "Capstone Engineering Master Defense Quiz",
-        passing_score: 80,
-        time_limit_minutes: 25,
-        questions: [
-          {
-            id: "q5_1",
-            type: "MCQ",
-            question: "In a production multi-tenant architecture, what is the safest role authorization strategy?",
-            options: [
-              "Checking the user role in the frontend React state component",
-              "Enforcing role and permission verification strictly on the backend API server for every incoming request",
-              "Storing the role in an unencrypted cookie accessible to JavaScript",
-              "Assuming all logged-in users have administrative clearance"
-            ],
-            correctAnswers: [1],
-            explanation: "Security must be enforced server-side on every request to prevent privilege escalation."
-          }
-        ]
-      },
-      // Quizzes for crs_03 (Python & Data Science Developer Course)
-      {
-        id: "quiz_py_01",
-        module_id: "mod_py_01",
-        course_id: "crs_03",
-        title: "Python Core & Generator Pipelines Assessment Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_py_1_1",
-            type: "MCQ",
-            question: "What is the primary advantage of Python generators using the `yield` statement over regular list returns?",
-            options: [
-              "Generators run on separate CPU threads automatically",
-              "Generators evaluate lazily, consuming minimal memory for large streams without holding entire sequences in RAM",
-              "Generators convert Python bytecode into C++ at compile time",
-              "Generators prevent all exceptions from being thrown"
-            ],
-            correctAnswers: [1],
-            explanation: "Generators yield items one by one on-demand, enabling memory-efficient processing of massive or infinite datasets."
-          },
-          {
-            id: "q_py_1_2",
-            type: "TRUE_FALSE",
-            question: "In Python 3.12+, dictionary insertion order is guaranteed by the language specification.",
-            options: ["True", "False"],
-            correctAnswers: [0],
-            explanation: "True. Python dicts officially preserve key insertion order."
-          }
-        ]
-      },
-      {
-        id: "quiz_py_02",
-        module_id: "mod_py_02",
-        course_id: "crs_03",
-        title: "NumPy & Pandas Vectorized Data Wrangling Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_py_2_1",
-            type: "MCQ",
-            question: "Why is vectorized array arithmetic in NumPy substantially faster than iterating with Python for-loops?",
-            options: [
-              "NumPy uses GPU shaders exclusively",
-              "NumPy arrays are stored in contiguous memory blocks with pre-compiled C/Fortran SIMD vector instructions and no per-element type-checking overhead",
-              "Python for-loops are limited to 1,000 iterations per second",
-              "NumPy automatically deletes unused columns"
-            ],
-            correctAnswers: [1],
-            explanation: "NumPy leverages C contiguous buffers and SIMD instructions, avoiding dynamic type lookup per loop iteration."
-          }
-        ]
-      },
-      {
-        id: "quiz_py_03",
-        module_id: "mod_py_03",
-        course_id: "crs_03",
-        title: "Machine Learning Pipelines & Evaluation Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_py_3_1",
-            type: "MCQ",
-            question: "When evaluating an imbalanced classification model (e.g., fraud detection), which metric is preferred over accuracy?",
-            options: [
-              "Raw accuracy score",
-              "Precision, Recall, and ROC-AUC (Area Under the Curve)",
-              "Training loss alone",
-              "Batch size"
-            ],
-            correctAnswers: [1],
-            explanation: "Accuracy is misleading on skewed datasets; precision, recall, and ROC-AUC reflect real predictive utility for rare positive classes."
-          }
-        ]
-      },
-      // Quizzes for crs_06 (UI/UX Design & Product Experience Course)
-      {
-        id: "quiz_ux_01",
-        module_id: "mod_ux_01",
-        course_id: "crs_06",
-        title: "User Research & Information Architecture Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_ux_1_1",
-            type: "MCQ",
-            question: "What is the primary goal of Open Card Sorting during Information Architecture design?",
-            options: [
-              "Measuring server response latency on checkout screens",
-              "Understanding how real users naturally group and label concepts in their mental model",
-              "Generating CSS grid breakpoints automatically",
-              "Validating final color contrast ratios"
-            ],
-            correctAnswers: [1],
-            explanation: "Open card sorting reveals users natural mental models for grouping and naming navigation categories."
-          }
-        ]
-      },
-      {
-        id: "quiz_ux_02",
-        module_id: "mod_ux_02",
-        course_id: "crs_06",
-        title: "Figma Design Systems & Accessibility Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_ux_2_1",
-            type: "MCQ",
-            question: "What is the minimum WCAG 2.1 AA contrast ratio required for normal body text?",
-            options: ["2.5:1", "3.0:1", "4.5:1", "7.0:1"],
-            correctAnswers: [2],
-            explanation: "WCAG AA mandates a minimum contrast ratio of 4.5:1 for normal text and 3:1 for large text."
-          }
-        ]
-      },
-      {
-        id: "quiz_ux_03",
-        module_id: "mod_ux_03",
-        course_id: "crs_06",
-        title: "Prototyping & Usability Testing Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_ux_3_1",
-            type: "MCQ",
-            question: "During a moderated usability test, what should a facilitator avoid doing?",
-            options: [
-              "Asking open-ended follow-up questions",
-              "Giving the participant leading hints or telling them which button to click",
-              "Recording task completion time and hesitation points",
-              "Observing facial cues and think-aloud narration"
-            ],
-            correctAnswers: [1],
-            explanation: "Leading participants invalidates usability findings by masking genuine discoverability issues."
-          }
-        ]
-      },
-      // Quizzes for crs_07 (Cloud Computing & Databases)
-      {
-        id: "quiz_cloud_01",
-        module_id: "mod_cloud_01",
-        course_id: "crs_07",
-        title: "AWS Cloud & VPC Networking Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_cloud_1_1",
-            type: "MCQ",
-            question: "Which AWS security principle grants an IAM role only the exact permissions required to perform its task?",
-            options: ["Public Read Access", "Principle of Least Privilege", "Root Account Sharing", "Wildcard Policy Inheritance"],
-            correctAnswers: [1],
-            explanation: "Least privilege minimizes blast radius by restricting IAM roles to required actions and resources only."
-          }
-        ]
-      },
-      {
-        id: "quiz_cloud_02",
-        module_id: "mod_cloud_02",
-        course_id: "crs_07",
-        title: "Docker & CI/CD Pipelines Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_cloud_2_1",
-            type: "MCQ",
-            question: "Why are multi-stage Dockerfiles recommended for production microservices?",
-            options: [
-              "They require root SSH access in production",
-              "They strip build tools and compile artifacts into smaller, safer runtime images",
-              "They disable container caching completely",
-              "They bypass image digest verification"
-            ],
-            correctAnswers: [1],
-            explanation: "Multi-stage builds keep compilers/devDependencies out of the final runtime image, shrinking size and attack surface."
-          }
-        ]
-      },
-      {
-        id: "quiz_cloud_03",
-        module_id: "mod_cloud_03",
-        course_id: "crs_07",
-        title: "SQL & NoSQL Databases Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_cloud_3_1",
-            type: "MCQ",
-            question: "Which command inspects the actual execution steps and index usage of a PostgreSQL query?",
-            options: ["SHOW TABLES", "EXPLAIN ANALYZE", "TRUNCATE PLAN", "VACUUM FULL"],
-            correctAnswers: [1],
-            explanation: "EXPLAIN ANALYZE runs the query and prints real node timings, sequential vs index scans, and row estimates."
-          }
-        ]
-      },
-      // Quizzes for crs_08 (Data Analytics)
-      {
-        id: "quiz_da_01",
-        module_id: "mod_da_01",
-        course_id: "crs_08",
-        title: "Excel & SQL Analytics Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_da_1_1",
-            type: "MCQ",
-            question: "Which SQL clause defines the partitioning and ordering scope for a window function like ROW_NUMBER()?",
-            options: ["GROUP BY", "OVER (...)", "HAVING", "UNION ALL"],
-            correctAnswers: [1],
-            explanation: "Window functions compute values across rows defined by the OVER (PARTITION BY ... ORDER BY ...) clause."
-          }
-        ]
-      },
-      {
-        id: "quiz_da_02",
-        module_id: "mod_da_02",
-        course_id: "crs_08",
-        title: "Power BI & DAX Modeling Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_da_2_1",
-            type: "MCQ",
-            question: "What is the recommended analytical schema structure in Power BI for fast DAX calculations?",
-            options: ["Single flat unnormalized CSV", "Star schema with central fact tables and surrounding dimension tables", "Circular many-to-many joins", "Deeply nested snowflake JSON"],
-            correctAnswers: [1],
-            explanation: "A star schema simplifies filter propagation and makes DAX measures accurate and performant."
-          }
-        ]
-      },
-      {
-        id: "quiz_da_03",
-        module_id: "mod_da_03",
-        course_id: "crs_08",
-        title: "Tableau & Business Insights Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_da_3_1",
-            type: "MCQ",
-            question: "In Tableau, what do Level of Detail (LOD) expressions such as FIXED allow you to do?",
-            options: [
-              "Export raw CSV logs only",
-              "Compute aggregations at a granularity independent of the dimensions in the view",
-              "Disable dashboard filters",
-              "Encrypt SQL database passwords"
-            ],
-            correctAnswers: [1],
-            explanation: "FIXED/INCLUDE/EXCLUDE LOD expressions control aggregation granularity regardless of sheet layout."
-          }
-        ]
-      },
-      // Quizzes for crs_09 (Embedded Systems & IoT Development)
-      {
-        id: "quiz_iot_01",
-        module_id: "mod_iot_01",
-        course_id: "crs_09",
-        title: "Arduino & ESP32 Embedded Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_iot_1_1",
-            type: "MCQ",
-            question: "Which two-wire synchronous serial protocol uses SDA and SCL lines to connect multiple sensors?",
-            options: ["UART", "I2C", "PWM", "Ethernet"],
-            correctAnswers: [1],
-            explanation: "I2C uses a shared SDA (data) and SCL (clock) bus with 7-bit/10-bit device addressing."
-          }
-        ]
-      },
-      {
-        id: "quiz_iot_02",
-        module_id: "mod_iot_02",
-        course_id: "crs_09",
-        title: "Raspberry Pi & Sensors Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_iot_2_1",
-            type: "MCQ",
-            question: "Why should mechanical switch or sensor inputs be debounced in embedded firmware?",
-            options: [
-              "To increase Wi-Fi transmit power",
-              "To filter out rapid contact bounce transitions and prevent false multiple triggers",
-              "To convert AC voltage to DC",
-              "To disable GPIO interrupts"
-            ],
-            correctAnswers: [1],
-            explanation: "Debouncing ignores transient electrical chatter so one physical press produces one clean state change."
-          }
-        ]
-      },
-      {
-        id: "quiz_iot_03",
-        module_id: "mod_iot_03",
-        course_id: "crs_09",
-        title: "IoT Cloud & MQTT Telemetry Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_iot_3_1",
-            type: "MCQ",
-            question: "Which MQTT QoS level guarantees that a telemetry message is delivered exactly once?",
-            options: ["QoS 0", "QoS 1", "QoS 2", "QoS -1"],
-            correctAnswers: [2],
-            explanation: "MQTT QoS 2 performs a four-step handshake to guarantee exactly-once delivery."
-          }
-        ]
-      },
-      // Quizzes for crs_10 (Artificial Intelligence & Machine Learning)
-      {
-        id: "quiz_aiml_01",
-        module_id: "mod_aiml_01",
-        course_id: "crs_10",
-        title: "NumPy & Pandas Foundations Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_aiml_1_1",
-            type: "MCQ",
-            question: "Why must feature scalers (like StandardScaler) be fit only on the training split?",
-            options: [
-              "To make Pandas run slower",
-              "To prevent validation/test distribution statistics from leaking into training",
-              "Because test sets cannot contain numeric values",
-              "To double the dataset row count"
-            ],
-            correctAnswers: [1],
-            explanation: "Fitting scalers on the full dataset causes data leakage and overly optimistic evaluation scores."
-          }
-        ]
-      },
-      {
-        id: "quiz_aiml_02",
-        module_id: "mod_aiml_02",
-        course_id: "crs_10",
-        title: "ML Models & Evaluation Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_aiml_2_1",
-            type: "MCQ",
-            question: "Which metric is most informative when evaluating rare fault detection in a heavily imbalanced dataset?",
-            options: ["Raw Accuracy alone", "Precision-Recall / F1-Score", "Training Loss epoch 1", "Alphabetical feature count"],
-            correctAnswers: [1],
-            explanation: "Precision, Recall, and F1 reflect minority-class fault detection performance without being masked by majority-class accuracy."
-          }
-        ]
-      },
-      {
-        id: "quiz_aiml_03",
-        module_id: "mod_aiml_03",
-        course_id: "crs_10",
-        title: "Anomaly Detection & ML Deployment Quiz",
-        passing_score: 70,
-        time_limit_minutes: 15,
-        questions: [
-          {
-            id: "q_aiml_3_1",
-            type: "MCQ",
-            question: "What is the main advantage of bundling preprocessing and the estimator inside a scikit-learn Pipeline before serving?",
-            options: [
-              "It removes the need for evaluation metrics",
-              "It guarantees identical transformations during training and production inference",
-              "It automatically provisions AWS EC2 GPUs",
-              "It converts supervised models into SQL views"
-            ],
-            correctAnswers: [1],
-            explanation: "Pipelines prevent training-serving skew by encapsulating scaling, encoding, and prediction in one artifact."
-          }
-        ]
-      }
-    ];
+    const courses = plannedCourses.map((c) => ({ ...c }));
+    const modules = plannedModules.map((m) => ({ ...m }));
+    const lessons = plannedLessons.map((l) => ({ ...l }));
+    const quizzes = plannedQuizzes.map((q) => ({ ...q }));
     const students = [];
     const mentors = [
       {
@@ -6190,82 +11390,6 @@ var DeplorixDatabase = class {
         technology: ["Figma", "Auto-Layout 5.0", "Design Tokens", "WCAG AA", "Usability Testing"],
         deadline: "2026-05-30",
         is_unlocked: true
-      },
-      {
-        id: "proj_cloud_01",
-        course_id: "crs_07",
-        title: "Project 01: Multi-Tier AWS, Docker & PostgreSQL/Redis Production Stack",
-        description: "Containerize an API + worker stack, automate CI/CD, and deploy with AWS VPC isolation, PostgreSQL indexing, and Redis caching.",
-        introduction: "Design and deploy a production-ready cloud infrastructure combining containerized services, automated CI/CD, and resilient SQL/NoSQL data stores.",
-        objectives: ["Build multi-stage Docker & Compose services", "Configure GitHub Actions CI/CD", "Benchmark SQL indexes & Redis caching"],
-        tasks: ["Write production Dockerfiles", "Configure CI/CD workflow", "Document VPC, PostgreSQL & Redis architecture"],
-        requirements: ["GitHub repository with Dockerfile & CI workflow", "Database schema & index tuning notes"],
-        deliverables: ["GitHub repository URL", "Architecture & benchmark summary"],
-        rubric: [
-          { criteria: "Cloud & Container Architecture", weight: "40%" },
-          { criteria: "CI/CD Automation", weight: "30%" },
-          { criteria: "SQL & NoSQL Performance", weight: "30%" }
-        ],
-        technology: ["AWS", "Docker", "CI/CD", "PostgreSQL", "Redis"],
-        deadline: "2026-06-30",
-        is_unlocked: true
-      },
-      {
-        id: "proj_da_01",
-        course_id: "crs_08",
-        title: "Project 01: Executive Revenue & Cohort Retention BI Suite",
-        description: "Clean raw transactional data in SQL/Power Query and deliver interactive Power BI & Tableau executive dashboards.",
-        introduction: "Build an end-to-end analytics pipeline transforming raw sales and retention logs into executive KPI scorecards.",
-        objectives: ["Perform cohort & churn analysis in SQL", "Build star-schema DAX models in Power BI", "Publish interactive Tableau insights"],
-        tasks: ["Write SQL cohort queries", "Model star schema in Power BI", "Create Tableau business insights deck"],
-        requirements: ["SQL analysis scripts", "Power BI / Tableau dashboard screenshots or public link"],
-        deliverables: ["SQL scripts & BI workbook link", "Executive insights PDF summary"],
-        rubric: [
-          { criteria: "SQL & Data Cleaning Rigor", weight: "35%" },
-          { criteria: "DAX & BI Modeling", weight: "35%" },
-          { criteria: "Business Storytelling", weight: "30%" }
-        ],
-        technology: ["Excel", "SQL", "Power BI", "Tableau"],
-        deadline: "2026-06-30",
-        is_unlocked: true
-      },
-      {
-        id: "proj_iot_01",
-        course_id: "crs_09",
-        title: "Project 01: Smart Home Telemetry & Cloud Automation System",
-        description: "Connect ESP32/Raspberry Pi environmental sensors over MQTT to a real-time IoT cloud dashboard with remote relay control.",
-        introduction: "Build a Smart Home automation prototype capturing live sensor telemetry and triggering automated & remote cloud actions.",
-        objectives: ["Acquire calibrated sensor readings on ESP32/Pi", "Stream telemetry over MQTT", "Implement remote relay automation"],
-        tasks: ["Write ESP32/Raspberry Pi firmware", "Configure MQTT pub/sub topics", "Document Smart Home wiring & cloud dashboard"],
-        requirements: ["Firmware source repository", "Circuit diagram & live demo screenshots/video"],
-        deliverables: ["GitHub firmware repo URL", "Hardware & MQTT architecture report"],
-        rubric: [
-          { criteria: "Embedded Firmware & Sensor Accuracy", weight: "40%" },
-          { criteria: "MQTT & IoT Cloud Telemetry", weight: "35%" },
-          { criteria: "Documentation & Fail-Safe Design", weight: "25%" }
-        ],
-        technology: ["Arduino", "ESP32", "Raspberry Pi", "MQTT", "IoT Cloud"],
-        deadline: "2026-06-30",
-        is_unlocked: true
-      },
-      {
-        id: "proj_aiml_01",
-        course_id: "crs_10",
-        title: "Project 01: Predictive Sensor Fault Detection ML Pipeline",
-        description: "Engineer time-series features in Pandas, train anomaly/classification models, and serve real-time fault predictions via FastAPI.",
-        introduction: "Build an end-to-end AI/ML predictive maintenance pipeline capable of detecting sensor anomalies before hardware failure.",
-        objectives: ["Clean & engineer time-series sensor features", "Compare ensemble ML & anomaly models", "Serve predictions via FastAPI"],
-        tasks: ["Run EDA & feature engineering notebook", "Evaluate F1/ROC-AUC across models", "Expose /predict endpoint in FastAPI"],
-        requirements: ["Reproducible Jupyter notebook + Python package", "Model evaluation metrics report"],
-        deliverables: ["GitHub ML repository URL", "Model validation & API test summary"],
-        rubric: [
-          { criteria: "Feature Engineering & Leakage Hygiene", weight: "35%" },
-          { criteria: "Model Performance & Validation", weight: "35%" },
-          { criteria: "Inference API Readiness", weight: "30%" }
-        ],
-        technology: ["Python", "NumPy", "Pandas", "Scikit-Learn", "FastAPI"],
-        deadline: "2026-06-30",
-        is_unlocked: true
       }
     ];
     const projectSubmissions = [];
@@ -6431,62 +11555,6 @@ var DeplorixDatabase = class {
           { criteria: "WCAG AA Accessibility Compliance", weight: "30%" }
         ],
         deadline: "2026-05-15",
-        max_score: 100
-      },
-      {
-        id: "asg_cloud_01",
-        course_id: "crs_07",
-        module_id: "mod_cloud_02",
-        title: "Assignment 01: Multi-Stage Docker Compose & Postgres/Redis Stack",
-        description: "Containerize an API service with PostgreSQL and Redis healthchecks and automated CI build validation.",
-        introduction: "Practice production container hygiene, non-root execution, and deterministic database migrations.",
-        tasks: ["Write multi-stage Dockerfile", "Configure docker-compose healthchecks", "Verify CI build workflow"],
-        requirements: ["Dockerfile & docker-compose.yml", "CI workflow YAML"],
-        deliverables: ["GitHub repository link"],
-        rubric: [{ criteria: "Container & Security Hygiene", weight: "50%" }, { criteria: "CI/CD Reliability", weight: "50%" }],
-        deadline: "2026-06-15",
-        max_score: 100
-      },
-      {
-        id: "asg_da_01",
-        course_id: "crs_08",
-        module_id: "mod_da_02",
-        title: "Assignment 01: SQL Cohort Query & Power BI KPI Scorecard",
-        description: "Compute monthly cohort retention in SQL and build an interactive Power BI KPI dashboard.",
-        introduction: "Connect SQL retention metrics directly into a clean star-schema BI scorecard.",
-        tasks: ["Write cohort retention SQL query", "Build DAX YoY growth measures", "Publish dashboard PDF/screenshots"],
-        requirements: ["SQL file", "Power BI visuals summary"],
-        deliverables: ["SQL script & dashboard export"],
-        rubric: [{ criteria: "SQL Accuracy", weight: "50%" }, { criteria: "DAX & Visual Clarity", weight: "50%" }],
-        deadline: "2026-06-15",
-        max_score: 100
-      },
-      {
-        id: "asg_iot_01",
-        course_id: "crs_09",
-        module_id: "mod_iot_02",
-        title: "Assignment 01: ESP32 Sensor Telemetry & MQTT Alerting",
-        description: "Read environmental sensor data, filter noise, and publish JSON alerts over MQTT.",
-        introduction: "Implement reliable embedded telemetry with non-blocking timers and reconnect logic.",
-        tasks: ["Implement moving-average filter", "Publish MQTT JSON payload", "Verify reconnect handling"],
-        requirements: ["Arduino/ESP32 sketch or Python script", "Serial/MQTT output log"],
-        deliverables: ["GitHub firmware link"],
-        rubric: [{ criteria: "Firmware Stability", weight: "50%" }, { criteria: "Telemetry Structure", weight: "50%" }],
-        deadline: "2026-06-15",
-        max_score: 100
-      },
-      {
-        id: "asg_aiml_01",
-        course_id: "crs_10",
-        module_id: "mod_aiml_02",
-        title: "Assignment 01: Imbalanced Sensor Fault Classification Pipeline",
-        description: "Build a leak-free scikit-learn Pipeline comparing Logistic Regression, Random Forest, and XGBoost.",
-        introduction: "Apply stratified cross-validation and precision-recall optimization to industrial sensor logs.",
-        tasks: ["Perform EDA & missing value handling", "Fit scikit-learn Pipeline with StratifiedKFold", "Report F1 & ROC-AUC"],
-        requirements: ["Python script or notebook", "Evaluation summary"],
-        deliverables: ["GitHub notebook/script link"],
-        rubric: [{ criteria: "Pipeline & Leakage Prevention", weight: "50%" }, { criteria: "Metric Evaluation", weight: "50%" }],
-        deadline: "2026-06-15",
         max_score: 100
       }
     ];
@@ -6685,86 +11753,6 @@ var DeplorixDatabase = class {
           "Review Auto-Layout 5.0 token system assignment",
           "Verify WCAG AA 4.5:1 text contrast guidelines"
         ],
-        duration_minutes: 90,
-        total_marks: 100,
-        passing_marks: 70,
-        status: "ACTIVE",
-        due_date: "2026-08-25"
-      },
-      {
-        id: "asm_cloud_01",
-        course_id: "crs_07",
-        title: "AWS Architecture, Docker & Database Optimization Exam",
-        description: "Evaluates VPC/IAM design, container security, CI/CD pipelines, and SQL/NoSQL tuning.",
-        introduction: "Comprehensive technical assessment covering cloud networking, containerization, and database performance.",
-        included_topics: ["AWS IAM & VPC Subnets", "Multi-Stage Docker & GitHub Actions", "PostgreSQL Indexing & Redis Caching"],
-        tasks: ["Design secure multi-AZ VPC layout", "Optimize slow SQL query with indexes", "Troubleshoot CI/CD container build"],
-        format_breakdown: [
-          { section: "Part A: Cloud & Networking", marks: 35, details: "IAM & VPC scenarios" },
-          { section: "Part B: Containers & CI/CD", marks: 30, details: "Docker & pipeline design" },
-          { section: "Part C: SQL & NoSQL Tuning", marks: 35, details: "Indexing & partition keys" }
-        ],
-        preparation_checklist: ["Review AWS IAM/VPC & Docker modules", "Practice EXPLAIN ANALYZE diagnostics"],
-        duration_minutes: 90,
-        total_marks: 100,
-        passing_marks: 70,
-        status: "ACTIVE",
-        due_date: "2026-08-25"
-      },
-      {
-        id: "asm_da_01",
-        course_id: "crs_08",
-        title: "SQL Analytics, Power BI DAX & Tableau Assessment",
-        description: "Evaluates window functions, star-schema modeling, DAX, and executive KPI storytelling.",
-        introduction: "Validates practical business intelligence and SQL analytical querying skills.",
-        included_topics: ["Excel Dynamic Arrays", "SQL Window Functions & CTEs", "Power BI Star Schema & DAX", "Tableau LOD Expressions"],
-        tasks: ["Write SQL rolling-average query", "Fix broken DAX filter context", "Choose right chart for KPI decision"],
-        format_breakdown: [
-          { section: "Part A: SQL & Excel Analytics", marks: 40, details: "Window functions & cohorts" },
-          { section: "Part B: Power BI & DAX", marks: 35, details: "Star schema & measures" },
-          { section: "Part C: Tableau & Insights", marks: 25, details: "LOD & visual design" }
-        ],
-        preparation_checklist: ["Review SQL CTE/window exercises", "Practice DAX CALCULATE filter context"],
-        duration_minutes: 90,
-        total_marks: 100,
-        passing_marks: 70,
-        status: "ACTIVE",
-        due_date: "2026-08-25"
-      },
-      {
-        id: "asm_iot_01",
-        course_id: "crs_09",
-        title: "Embedded Protocols, Sensors & IoT Cloud Assessment",
-        description: "Evaluates ESP32/Arduino hardware interfacing, I2C/SPI/UART, Raspberry Pi edge logic, and MQTT.",
-        introduction: "Tests end-to-end embedded firmware and IoT cloud telemetry design.",
-        included_topics: ["Arduino/ESP32 GPIO & ADC", "UART, I2C & SPI Buses", "Raspberry Pi Edge Processing", "MQTT QoS & Security"],
-        tasks: ["Diagnose I2C bus pull-up issue", "Write non-blocking sensor loop", "Design MQTT topic schema"],
-        format_breakdown: [
-          { section: "Part A: Microcontrollers & Buses", marks: 40, details: "ESP32 & I2C/SPI/UART" },
-          { section: "Part B: Edge & Sensors", marks: 30, details: "Debouncing & filtering" },
-          { section: "Part C: IoT Cloud & MQTT", marks: 30, details: "Broker QoS & telemetry" }
-        ],
-        preparation_checklist: ["Review ESP32 & Raspberry Pi labs", "Verify MQTT QoS 0/1/2 differences"],
-        duration_minutes: 90,
-        total_marks: 100,
-        passing_marks: 70,
-        status: "ACTIVE",
-        due_date: "2026-08-25"
-      },
-      {
-        id: "asm_aiml_01",
-        course_id: "crs_10",
-        title: "AI/ML Pipelines, Evaluation & Fault Detection Assessment",
-        description: "Evaluates NumPy/Pandas wrangling, ML algorithms, cross-validation, and model serving.",
-        introduction: "Validates mathematical intuition and production ML engineering practices.",
-        included_topics: ["NumPy & Pandas Vectorization", "Leak-Free Pipelines", "Tree Ensembles & Regularization", "Precision/Recall & Serving"],
-        tasks: ["Identify data leakage in preprocessing", "Select metric for imbalanced faults", "Diagnose overfitting vs underfitting"],
-        format_breakdown: [
-          { section: "Part A: Data & Feature Hygiene", marks: 30, details: "NumPy, Pandas & splits" },
-          { section: "Part B: ML Algorithms & Tuning", marks: 40, details: "Ensembles & validation" },
-          { section: "Part C: Deployment & Anomaly Detection", marks: 30, details: "Fault detection & FastAPI" }
-        ],
-        preparation_checklist: ["Review scikit-learn Pipeline assignment", "Practice confusion matrix & ROC-AUC"],
         duration_minutes: 90,
         total_marks: 100,
         passing_marks: 70,
@@ -20932,46 +25920,6 @@ apiRouter.get("/student/curriculum-progress", authMiddleware, (req, res) => {
       { skill: "Interactive Prototyping & Micro-interactions", category: "Interaction" },
       { skill: "Usability Testing & WCAG Accessibility", category: "Quality" },
       { skill: "Developer Handoff & Product Thinking", category: "Strategy" }
-    ],
-    crs_04: [
-      { skill: "Technical SEO & Keyword Strategy", category: "Organic Growth" },
-      { skill: "Meta & Google Paid Acquisition", category: "Performance Ads" },
-      { skill: "Conversion Funnels & Landing CRO", category: "Conversion" },
-      { skill: "GA4 Attribution & Cohort Analytics", category: "Analytics" },
-      { skill: "Email Lifecycle & CRM Automation", category: "Retention" },
-      { skill: "Content Strategy & Brand Storytelling", category: "Content" }
-    ],
-    crs_07: [
-      { skill: "AWS VPC, IAM & Cloud Compute", category: "Cloud Infra" },
-      { skill: "Docker Containers & Orchestration", category: "Containers" },
-      { skill: "GitHub Actions CI/CD Automation", category: "DevOps" },
-      { skill: "PostgreSQL Query Tuning & Indexing", category: "SQL Databases" },
-      { skill: "NoSQL Data Modeling & Redis Caching", category: "NoSQL" },
-      { skill: "Cloud Security & Observability", category: "Reliability" }
-    ],
-    crs_08: [
-      { skill: "Excel Modeling & Dynamic Arrays", category: "Spreadsheets" },
-      { skill: "SQL CTEs & Window Analytics", category: "SQL" },
-      { skill: "Power BI Star Schema & DAX", category: "BI Modeling" },
-      { skill: "Tableau Visual Storytelling", category: "Visualization" },
-      { skill: "Cohort, Funnel & Churn Diagnostics", category: "Business Insights" },
-      { skill: "Executive KPI Reporting", category: "Strategy" }
-    ],
-    crs_09: [
-      { skill: "Embedded C/C++ & Arduino/ESP32", category: "Microcontrollers" },
-      { skill: "UART, I2C & SPI Hardware Buses", category: "Protocols" },
-      { skill: "Raspberry Pi Edge & GPIO Control", category: "Edge Computing" },
-      { skill: "Sensor Calibration & Debouncing", category: "Hardware" },
-      { skill: "MQTT Brokers & IoT Cloud Telemetry", category: "IoT Cloud" },
-      { skill: "Smart Home Actuation & Safety", category: "Systems" }
-    ],
-    crs_10: [
-      { skill: "NumPy & Pandas Data Pipelines", category: "Data Prep" },
-      { skill: "Exploratory Analysis & Feature Scaling", category: "Features" },
-      { skill: "Supervised & Ensemble ML Models", category: "Modeling" },
-      { skill: "Cross-Validation & ROC-AUC Tuning", category: "Evaluation" },
-      { skill: "Anomaly & Sensor Fault Detection", category: "Applied AI" },
-      { skill: "FastAPI Inference Deployment", category: "MLOps" }
     ]
   };
   const defaultJavaSkills = [
