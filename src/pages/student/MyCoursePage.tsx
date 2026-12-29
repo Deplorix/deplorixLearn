@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../services/api.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh.ts';
@@ -57,6 +57,7 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [checklistModuleId, setChecklistModuleId] = useState<string | null>(null);
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
+  const hasLoadedCourseRef = useRef(false);
 
   useEffect(() => {
     if (initialTab) {
@@ -68,9 +69,15 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
     }
   }, [initialTab]);
 
-  const fetchCourseDetails = useCallback(async () => {
+  const userId = user?.id;
+  const userDeplorixId = user?.deplorix_id;
+
+  const fetchCourseDetails = useCallback(async (showSpinner = false) => {
+    if (showSpinner && !hasLoadedCourseRef.current) {
+      setIsLoading(true);
+    }
     try {
-      const stuProfile = await api.getStudentById(user?.id || user?.deplorix_id || 'me').catch(() => null);
+      const stuProfile = await api.getStudentById(userId || userDeplorixId || 'me').catch(() => null);
       if (stuProfile?.student) {
         setStudent(stuProfile.student);
         const courseId = stuProfile.student.course_id || roleData?.course_id || 'crs_02';
@@ -113,18 +120,18 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
       }
     } catch (err) {
       console.error('Failed to load course details, using fallback curriculum:', err);
-      setCourseData(fallbackCourseData);
+      setCourseData((prev: any) => prev || fallbackCourseData);
     } finally {
+      hasLoadedCourseRef.current = true;
       setIsLoading(false);
     }
-  }, [user, roleData?.course_id]);
+  }, [userId, userDeplorixId, roleData?.course_id]);
 
   useEffect(() => {
-    setIsLoading(true);
-    fetchCourseDetails();
+    fetchCourseDetails(!hasLoadedCourseRef.current);
   }, [fetchCourseDetails]);
 
-  useRealtimeRefresh(fetchCourseDetails, ['ACADEMIC', 'COURSE']);
+  useRealtimeRefresh(() => fetchCourseDetails(false), ['ACADEMIC', 'COURSE']);
 
   const toggleModule = (modId: string) => {
     setExpandedModules((prev) => ({ ...prev, [modId]: !prev[modId] }));

@@ -21,6 +21,7 @@ export const AttendanceSessionProvider: React.FC<{ children: React.ReactNode }> 
   const secondsRef = useRef(0);
   const activeRef = useRef(false);
   const initializedUserRef = useRef<string | null>(null);
+  const recordedDateRef = useRef<string | null>(null);
 
   const setActiveState = useCallback((active: boolean) => {
     activeRef.current = active;
@@ -113,9 +114,13 @@ export const AttendanceSessionProvider: React.FC<{ children: React.ReactNode }> 
               setTotalMinutesToday(Math.floor(result.total_seconds_today / 60));
             }
             if (result?.attendance_recorded) {
-              window.dispatchEvent(new CustomEvent('dlx:realtime', {
-                detail: { event: 'attendance_updated', entity: 'ATTENDANCE' },
-              }));
+              const todayKey = `${user.id}:${new Date().toISOString().split('T')[0]}`;
+              if (recordedDateRef.current !== todayKey) {
+                recordedDateRef.current = todayKey;
+                window.dispatchEvent(new CustomEvent('dlx:realtime', {
+                  detail: { event: 'attendance_updated', entity: 'ATTENDANCE' },
+                }));
+              }
             }
           })
           .catch(() => {});

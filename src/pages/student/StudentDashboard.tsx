@@ -207,24 +207,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [streakTriggeredPulse, setStreakTriggeredPulse] = useState(false);
   const [copiedBioLink, setCopiedBioLink] = useState(false);
 
-  const fetchDashboard = React.useCallback(async () => {
+  const hasLoadedRef = React.useRef(false);
+
+  const fetchDashboard = React.useCallback(async (showSpinner = false) => {
+    if (showSpinner && !hasLoadedRef.current) {
+      setIsLoading(true);
+    }
     try {
       const res = await api.getDashboard('STUDENT').catch(() => null);
-      setData(res || fallbackStudentDashboard);
+      setData((prev: any) => res || prev || fallbackStudentDashboard);
     } catch (err) {
       console.error('Failed to load student dashboard:', err);
-      setData(fallbackStudentDashboard);
+      setData((prev: any) => prev || fallbackStudentDashboard);
     } finally {
+      hasLoadedRef.current = true;
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    setIsLoading(true);
-    fetchDashboard();
+    fetchDashboard(!hasLoadedRef.current);
   }, [fetchDashboard]);
 
-  useRealtimeRefresh(fetchDashboard, ['ACADEMIC', 'COURSE', 'ATTENDANCE']);
+  useRealtimeRefresh(() => fetchDashboard(false), ['ACADEMIC', 'COURSE', 'ATTENDANCE']);
 
   if (isLoading || !data) {
     return (

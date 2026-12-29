@@ -44,6 +44,7 @@ function readCurrentSessionUser(): { id?: string; role?: string } | null {
 class RealtimeNotificationService {
   private channel: any = null;
   private eventSource: EventSource | null = null;
+  private sseErrorCount: number = 0;
   private listeners: Set<NotificationListener> = new Set();
   private seenIds: Set<string> = new Set();
   private isConnected: boolean = false;
@@ -101,10 +102,32 @@ class RealtimeNotificationService {
         '/api'
       ).replace(/\/$/, '');
       this.eventSource = new EventSource(`${apiBase}/realtime/events`, { withCredentials: true });
+      this.eventSource.addEventListener('connected', (evt: MessageEvent) => {
+        try {
+          const payload = JSON.parse(evt.data);
+          this.sseErrorCount = 0;
+          // On serverless deployments (Vercel), the server immediately ends SSE responses.
+          // Close the EventSource cleanly so the browser never reconnect-loops every 30s.
+          if (payload?.serverless) {
+            this.eventSource?.close();
+            this.eventSource = null;
+          }
+        } catch {
+          // ignore malformed handshake
+        }
+      });
       this.eventSource.onmessage = (evt) => {
         try {
           const payload = JSON.parse(evt.data);
-          // Dispatch domain refresh events so widgets/pages reload persisted data
+          this.sseErrorCount = 0;
+          if (payload?.event === 'connected') {
+            if (payload?.serverless) {
+              this.eventSource?.close();
+              this.eventSource = null;
+            }
+            return;
+          }
+          // Dispatch domain refresh events so widgets/pages reload persisted data silently
           window.dispatchEvent(new CustomEvent('dlx:realtime', { detail: payload }));
 
           // ONLY emit genuine persisted notifications (never invent notifications for unrelated mutations)
@@ -132,7 +155,12 @@ class RealtimeNotificationService {
         }
       };
       this.eventSource.onerror = () => {
-        // EventSource automatically reconnects
+        this.sseErrorCount += 1;
+        // Stop aggressive auto-reconnect loops after repeated failures (e.g. serverless close / offline)
+        if (this.sseErrorCount >= 3) {
+          this.eventSource?.close();
+          this.eventSource = null;
+        }
       };
     } catch {
       // ignore in non-browser environments

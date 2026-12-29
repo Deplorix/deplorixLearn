@@ -100,8 +100,8 @@ export const StudentMeetingsPage: React.FC = () => {
     setTimeout(() => setFeedback(null), 5000);
   };
 
-  const fetchMeetings = useCallback(async () => {
-    setIsLoading(true);
+  const fetchMeetings = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [mtgData, mentorsData, stuData] = await Promise.all([
         api.getMeetings().catch(() => []),
@@ -145,12 +145,12 @@ export const StudentMeetingsPage: React.FC = () => {
   }, [isStaff, roleData?.mentor_id]);
 
   useEffect(() => {
-    fetchMeetings();
+    fetchMeetings(false);
 
     const handleRealtime = (evt: Event) => {
       const detail = (evt as CustomEvent).detail;
       if (detail?.entity === 'MEETING') {
-        fetchMeetings();
+        fetchMeetings(true);
       }
     };
     window.addEventListener('dlx:realtime', handleRealtime);

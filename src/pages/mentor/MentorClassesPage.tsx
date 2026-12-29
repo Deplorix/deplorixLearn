@@ -61,20 +61,20 @@ export const MentorClassesPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(false);
 
     const handleRealtime = (evt: Event) => {
       const detail = (evt as CustomEvent).detail;
       if (detail?.entity === 'CLASS') {
-        fetchData();
+        fetchData(true);
       }
     };
     window.addEventListener('dlx:realtime', handleRealtime);
     return () => window.removeEventListener('dlx:realtime', handleRealtime);
   }, []);
 
-  const fetchData = async () => {
-    setIsLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [clsData, stuData, crsData] = await Promise.all([
         api.getClasses().catch(() => []),

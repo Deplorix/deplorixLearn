@@ -75,6 +75,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setPermissions([]);
   }, []);
 
+  const applySessionIfChanged = useCallback(
+    (nextUser: User, nextRoleData: any, nextPermissions: string[]) => {
+      const normalizedRole = nextRoleData ?? null;
+      const normalizedPerms = nextPermissions || [];
+      setUser((prev) => {
+        try {
+          if (prev && JSON.stringify(prev) === JSON.stringify(nextUser)) return prev;
+        } catch {}
+        return nextUser;
+      });
+      setRoleData((prev: any) => {
+        try {
+          if (JSON.stringify(prev ?? null) === JSON.stringify(normalizedRole)) return prev;
+        } catch {}
+        return normalizedRole;
+      });
+      setPermissions((prev) => {
+        try {
+          if (JSON.stringify(prev) === JSON.stringify(normalizedPerms)) return prev;
+        } catch {}
+        return normalizedPerms;
+      });
+      writeCachedSession(nextUser, normalizedRole, normalizedPerms);
+    },
+    []
+  );
+
   const syncSupabaseSessionSilently = useCallback(
     async (sbSession?: { access_token: string; refresh_token: string } | null) => {
       if (!sbSession?.access_token || !sbSession?.refresh_token) return;
@@ -127,10 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAuthToken(refreshed.token);
       }
       if (refreshed?.user) {
-        setUser(refreshed.user);
-        setRoleData(refreshed.roleData ?? null);
-        setPermissions(refreshed.permissions || []);
-        writeCachedSession(refreshed.user, refreshed.roleData ?? null, refreshed.permissions || []);
+        applySessionIfChanged(refreshed.user, refreshed.roleData ?? null, refreshed.permissions || []);
         updateOfflineCredentialSession(
           refreshed.user,
           refreshed.roleData ?? null,
@@ -154,7 +178,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return false;
     }
-  }, [clearSessionState, syncSupabaseSessionSilently]);
+  }, [applySessionIfChanged, clearSessionState, syncSupabaseSessionSilently]);
 
   const fetchCurrentUser = useCallback(async () => {
     const startEpoch = authEpochRef.current;
@@ -192,13 +216,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const data = await api.getCurrentUser();
           if (authEpochRef.current !== startEpoch) return;
           setIsOfflineMode(false);
-          setUser(data.user);
-          setRoleData(data.roleData);
-          setPermissions(data.permissions || []);
-          writeCachedSession(data.user, data.roleData, data.permissions || []);
+          lastRefreshAtRef.current = Date.now();
+          applySessionIfChanged(data.user, data.roleData, data.permissions || []);
           updateOfflineCredentialSession(data.user, data.roleData, data.permissions || [], token).catch(() => {});
-          // Also quietly extend token expiry in background without blocking render
-          performSilentRefresh(false).catch(() => {});
           return;
         } catch (err: any) {
           if (authEpochRef.current !== startEpoch) return;
@@ -238,7 +258,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoading(false);
       }
     }
-  }, [clearSessionState, performSilentRefresh]);
+  }, [applySessionIfChanged, clearSessionState, performSilentRefresh]);
 
   useEffect(() => {
     fetchCurrentUser();

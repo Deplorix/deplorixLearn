@@ -26,20 +26,20 @@ export const AttendancePage: React.FC = () => {
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
 
   useEffect(() => {
-    fetchAttendanceData();
+    fetchAttendanceData(false);
 
     const handleRealtimeRefresh = (evt: Event) => {
       const detail = (evt as CustomEvent).detail;
       if (detail?.entity === 'CLASS' || detail?.entity === 'ATTENDANCE') {
-        fetchAttendanceData();
+        fetchAttendanceData(true);
       }
     };
     window.addEventListener('dlx:realtime', handleRealtimeRefresh);
     return () => window.removeEventListener('dlx:realtime', handleRealtimeRefresh);
   }, []);
 
-  const fetchAttendanceData = async () => {
-    setIsLoading(true);
+  const fetchAttendanceData = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [attData, reqData, checkInStatus] = await Promise.all([
         api.getAttendance().catch(() => []),

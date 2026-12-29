@@ -44,8 +44,8 @@ export const StudentChatPage: React.FC = () => {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
 
-  const loadChatData = async () => {
-    setIsLoading(true);
+  const loadChatData = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [msgsData, mentorsData, studentsData] = await Promise.all([
         api.getMessages().catch(() => []),
@@ -117,9 +117,12 @@ export const StudentChatPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadChatData();
-    const onRealtime = () => {
-      loadChatData();
+    loadChatData(false);
+    const onRealtime = (evt: Event) => {
+      const detail = (evt as CustomEvent)?.detail;
+      if (!detail || detail.event === 'connected') return;
+      if (detail.entity && detail.entity !== 'MESSAGE' && detail.entity !== 'CHAT' && detail.entity !== 'NOTIFICATION') return;
+      loadChatData(true);
     };
     window.addEventListener('dlx:realtime', onRealtime);
     return () => window.removeEventListener('dlx:realtime', onRealtime);
