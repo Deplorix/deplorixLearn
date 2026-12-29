@@ -1033,6 +1033,7 @@ export interface StudentPortfolio {
   id: string;
   student_id: string;
   student_name?: string;
+  avatar_url?: string;
   is_published: boolean;
   public_slug: string;
   headline: string;

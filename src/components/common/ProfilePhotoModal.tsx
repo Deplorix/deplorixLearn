@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from './Modal.tsx';
 import { Avatar } from './Avatar.tsx';
 import {
@@ -11,10 +11,12 @@ import {
 } from '../../utils/assetUrl.ts';
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   Linkedin,
   Link as LinkIcon,
   Save,
+  Trash2,
   Upload,
 } from 'lucide-react';
 
@@ -38,8 +40,10 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
   const [selectedPreview, setSelectedPreview] = useState<string>('');
   const [customUrl, setCustomUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [isLinkedInShared, setIsLinkedInShared] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -67,24 +71,53 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
     `Excited to update my professional identity as a verified ${roleLabel} at DeploriX Learn! #DeploriXLearn #TechCareers`
   )}`;
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const processSelectedFile = async (file?: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setNotice({ type: 'error', text: 'Please select a valid image file (JPG, PNG, or WebP).' });
+      setNotice({ type: 'error', text: 'Please select a valid image file (JPG, PNG, WebP, or GIF).' });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setNotice({ type: 'error', text: 'Please choose an image smaller than 5 MB.' });
+    if (file.size > 8 * 1024 * 1024) {
+      setNotice({ type: 'error', text: 'Please choose a photo smaller than 8 MB.' });
       return;
     }
     try {
       const compressed = await compressImageFileToDataUrl(file, 320, 0.82);
       setSelectedPreview(compressed);
       setCustomUrl('');
-      setNotice(null);
+      setNotice({ type: 'success', text: 'Photo ready! Click "Save Profile Photo" to apply it everywhere.' });
     } catch (err: any) {
       setNotice({ type: 'error', text: err?.message || 'Failed to process image file.' });
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    await processSelectedFile(e.target.files?.[0]);
+    e.target.value = '';
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    await processSelectedFile(e.dataTransfer.files?.[0]);
+  };
+
+  const handleRemovePhoto = async () => {
+    setIsSaving(true);
+    setNotice(null);
+    try {
+      await onSaveAvatar('');
+      setSelectedPreview('');
+      setCustomUrl('');
+      setNotice({ type: 'success', text: 'Custom photo removed. Using your default initials avatar.' });
+      setTimeout(() => {
+        setNotice(null);
+        onClose();
+      }, 900);
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.message || 'Failed to remove profile photo.' });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -170,8 +203,55 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
           </p>
         </div>
 
+        {/* Real Photo Upload (Primary Action) */}
         <div className="space-y-2">
-          <label className="block font-semibold text-slate-700">Choose from Preset Avatars</label>
+          <label className="block font-bold text-slate-800 flex items-center gap-1.5">
+            <Camera className="w-4 h-4 text-purple-600" />
+            <span>Upload Your Real Photo</span>
+          </label>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            className={`p-4 rounded-2xl border-2 border-dashed transition-all text-center cursor-pointer flex flex-col items-center gap-2 ${
+              isDragging
+                ? 'border-purple-600 bg-purple-50'
+                : 'border-purple-200 bg-purple-50/40 hover:border-purple-400 hover:bg-purple-50/80'
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/*"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+            <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-sm">
+              <Upload className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-bold text-slate-800">Click to choose a photo from your device</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Or drag &amp; drop here · JPG, PNG, WebP or GIF (max 8 MB, auto-cropped square)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="block font-semibold text-slate-700">Or Choose a Preset Avatar</label>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
             {PRESET_AVATARS.map((preset) => (
               <button
@@ -197,21 +277,6 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
                 <span className="text-[9px] text-slate-600 truncate w-full text-center">{preset.label}</span>
               </button>
             ))}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="block font-semibold text-slate-700 flex items-center gap-1.5">
-            <Upload className="w-3.5 h-3.5 text-purple-600" />
-            <span>Upload Your Own Image File</span>
-          </label>
-          <div className="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileUpload}
-              className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
-            />
           </div>
         </div>
 
@@ -250,7 +315,19 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
             <span>{isLinkedInShared ? 'Opening LinkedIn...' : 'Share to LinkedIn'}</span>
           </a>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {currentAvatar && (
+              <button
+                type="button"
+                onClick={handleRemovePhoto}
+                disabled={isSaving}
+                className="px-3 py-2 font-semibold text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-1 cursor-pointer"
+                title="Remove custom profile photo"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

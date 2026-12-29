@@ -328,13 +328,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
               />
               <button
                 type="button"
-                aria-label="Change profile photo"
-                className="absolute inset-0 rounded-3xl bg-slate-900/45 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity cursor-pointer"
+                aria-label="Upload real profile photo"
+                title="Upload your real photo"
+                className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-purple-600 hover:bg-purple-700 text-white border-2 border-white dark:border-slate-900 shadow-md flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Camera className="w-5 h-5 mb-0.5" />
-                <span className="text-[9px] font-bold uppercase tracking-wide">Change</span>
+                <Camera className="w-4 h-4" />
               </button>
-              <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 ring-2 ring-emerald-200 dark:ring-emerald-900" />
             </div>
 
             <div className="space-y-1">
@@ -396,8 +395,16 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
             </div>
           </div>
 
-          {/* Action button: Edit profile */}
-          <div className="flex items-center gap-3 shrink-0 self-stretch sm:self-auto">
+          {/* Action buttons: Upload Photo & Edit Profile */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 self-stretch sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setIsPhotoModalOpen(true)}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition-all cursor-pointer"
+            >
+              <Camera className="w-4 h-4" />
+              <span>Upload Photo</span>
+            </button>
             <button
               onClick={() => setIsEditing(!isEditing)}
               className={`w-full sm:w-auto px-5 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs ${

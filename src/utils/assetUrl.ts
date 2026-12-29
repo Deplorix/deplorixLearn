@@ -69,8 +69,9 @@ export function getAvatarInitials(name?: string | null): string {
 }
 
 /**
- * Compresses a selected image file into a compact square-ish JPEG data URL (max 320px side)
- * so profile photos save quickly and stay well within database and API payload limits.
+ * Compresses and center-crops a selected image file into a crisp square JPEG data URL
+ * (320x320, ~12-25 KB) so real student photos render cleanly in circular/rounded avatars
+ * and persist reliably across Supabase and Vercel serverless functions.
  */
 export function compressImageFileToDataUrl(file: File, maxDimension = 320, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -83,23 +84,27 @@ export function compressImageFileToDataUrl(file: File, maxDimension = 320, quali
         return;
       }
       const img = new Image();
-      img.onerror = () => reject(new Error('Selected file is not a valid image.'));
+      img.onerror = () => reject(new Error('Unsupported image format. Please choose a JPG, PNG, or WebP photo.'));
       img.onload = () => {
         try {
-          const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
-          const w = Math.max(1, Math.round((img.width || maxDimension) * scale));
-          const h = Math.max(1, Math.round((img.height || maxDimension) * scale));
+          const srcW = img.naturalWidth || img.width || 1;
+          const srcH = img.naturalHeight || img.height || 1;
+          const side = Math.min(srcW, srcH);
+          const sx = Math.max(0, Math.round((srcW - side) / 2));
+          const sy = Math.max(0, Math.round((srcH - side) / 2));
+          const target = Math.min(maxDimension, side);
+
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
+          canvas.width = target;
+          canvas.height = target;
           const ctx = canvas.getContext('2d');
           if (!ctx) {
             resolve(dataUrl);
             return;
           }
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
+          ctx.fillRect(0, 0, target, target);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, target, target);
           resolve(canvas.toDataURL('image/jpeg', quality));
         } catch {
           resolve(dataUrl);

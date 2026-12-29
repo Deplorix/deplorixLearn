@@ -260,12 +260,12 @@ export const ProfilePage: React.FC = () => {
             />
             <button
               type="button"
-              className="absolute inset-0 rounded-full bg-slate-900/40 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity backdrop-blur-2xs"
+              aria-label="Upload profile photo"
+              title="Upload profile photo"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-purple-600 hover:bg-purple-700 text-white border-2 border-white shadow-md flex items-center justify-center transition-colors cursor-pointer"
             >
-              <Camera className="w-5 h-5 mb-0.5" />
-              <span className="text-[9px] font-bold uppercase">Change</span>
+              <Camera className="w-4 h-4" />
             </button>
-            <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white" />
           </div>
 
           <div className="space-y-1.5">

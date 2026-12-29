@@ -21445,6 +21445,18 @@ apiRouter.post("/auth/refresh", async (req, res) => {
 apiRouter.get("/auth/me", authMiddleware, async (req, res) => {
   try {
     const user = ensureSessionEntitiesInDb(req.user);
+    if (!user.avatar && isSupabaseConfigured()) {
+      try {
+        const suUser = await fetchUserFromSupabase(user.deplorix_id || user.id);
+        if (suUser) {
+          if (suUser.avatar) user.avatar = suUser.avatar;
+          if (!user.title && suUser.title) user.title = suUser.title;
+          if (!user.bio && suUser.bio) user.bio = suUser.bio;
+          syncSessionUser(user);
+        }
+      } catch {
+      }
+    }
     let roleData = null;
     const normDid = normalizeIdStr(user.deplorix_id).toUpperCase();
     if (user.role === "STUDENT") {
@@ -21609,8 +21621,18 @@ apiRouter.post("/auth/logout", (req, res) => {
   }
   return res.json({ message: "Logged out successfully." });
 });
-apiRouter.get("/profile", authMiddleware, (req, res) => {
-  const user = req.user;
+apiRouter.get("/profile", authMiddleware, async (req, res) => {
+  const user = ensureSessionEntitiesInDb(req.user);
+  if (!user.avatar && isSupabaseConfigured()) {
+    try {
+      const suUser = await fetchUserFromSupabase(user.deplorix_id || user.id);
+      if (suUser?.avatar) {
+        user.avatar = suUser.avatar;
+        syncSessionUser(user);
+      }
+    } catch {
+    }
+  }
   let roleDetails = null;
   if (user.role === "STUDENT") {
     const normDid = normalizeIdStr(user.deplorix_id).toUpperCase();
@@ -21657,15 +21679,19 @@ apiRouter.put("/profile", authMiddleware, async (req, res) => {
   if (phone !== void 0) targetUser.phone = String(phone).trim();
   if (title !== void 0) targetUser.title = String(title).trim();
   if (bio !== void 0) targetUser.bio = String(bio).trim();
-  if (avatar !== void 0 && avatar) {
-    const avatarStr = String(avatar).trim();
-    if (avatarStr.length > MAX_AVATAR_LEN) {
-      return res.status(400).json({ error: "Profile image is too large. Please upload an image under 2 MB." });
+  if (avatar !== void 0) {
+    const avatarStr = String(avatar || "").trim();
+    if (!avatarStr) {
+      targetUser.avatar = "";
+    } else {
+      if (avatarStr.length > MAX_AVATAR_LEN) {
+        return res.status(400).json({ error: "Profile image is too large. Please upload an image under 2 MB." });
+      }
+      if (/^(javascript|vbscript):/i.test(avatarStr) || avatarStr.startsWith("data:") && !/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(avatarStr)) {
+        return res.status(400).json({ error: "Invalid profile image format. Please use JPG, PNG, WebP, or GIF." });
+      }
+      targetUser.avatar = avatarStr;
     }
-    if (/^(javascript|vbscript):/i.test(avatarStr)) {
-      return res.status(400).json({ error: "Invalid profile image URL." });
-    }
-    targetUser.avatar = avatarStr;
   }
   targetUser.updated_at = (/* @__PURE__ */ new Date()).toISOString();
   let updatedStudent;
@@ -30084,8 +30110,20 @@ apiRouter.post("/leetcode/reviews/:id/evaluate", authMiddleware, requireRole("SU
     review
   });
 });
-apiRouter.get("/student/profile", authMiddleware, (req, res) => {
-  const user = req.user;
+apiRouter.get("/student/profile", authMiddleware, async (req, res) => {
+  const user = ensureSessionEntitiesInDb(req.user);
+  if (!user.avatar && isSupabaseConfigured()) {
+    try {
+      const suUser = await fetchUserFromSupabase(user.deplorix_id || user.id);
+      if (suUser) {
+        if (suUser.avatar) user.avatar = suUser.avatar;
+        if (!user.title && suUser.title) user.title = suUser.title;
+        if (!user.bio && suUser.bio) user.bio = suUser.bio;
+        syncSessionUser(user);
+      }
+    } catch {
+    }
+  }
   const allStudents = db.get("students") || [];
   const normDid = normalizeIdStr(user.deplorix_id).toUpperCase();
   const student = allStudents.find(
@@ -30220,15 +30258,23 @@ apiRouter.put("/student/profile", authMiddleware, async (req, res) => {
   if (phone !== void 0) dbUser.phone = String(phone).trim();
   if (bio !== void 0) dbUser.bio = String(bio).trim();
   if (title !== void 0) dbUser.title = String(title).trim();
-  if (avatar !== void 0 && avatar) {
-    const avatarStr = String(avatar).trim();
-    if (avatarStr.length > MAX_AVATAR_LEN) {
-      return res.status(400).json({ error: "Profile image is too large. Please upload an image under 2 MB." });
+  if (avatar !== void 0) {
+    const avatarStr = String(avatar || "").trim();
+    if (!avatarStr) {
+      dbUser.avatar = "";
+    } else {
+      if (avatarStr.length > MAX_AVATAR_LEN) {
+        return res.status(400).json({ error: "Profile image is too large. Please upload an image under 2 MB." });
+      }
+      if (/^(javascript|vbscript):/i.test(avatarStr) || avatarStr.startsWith("data:") && !/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(avatarStr)) {
+        return res.status(400).json({ error: "Invalid profile image format. Please use JPG, PNG, WebP, or GIF." });
+      }
+      dbUser.avatar = avatarStr;
     }
-    if (/^(javascript|vbscript):/i.test(avatarStr)) {
-      return res.status(400).json({ error: "Invalid profile image URL." });
+    const existingPortfolio = (db.get("portfolios") || []).find((p) => p.student_id === dbUser.id);
+    if (existingPortfolio) {
+      existingPortfolio.avatar_url = dbUser.avatar;
     }
-    dbUser.avatar = avatarStr;
   }
   dbUser.updated_at = (/* @__PURE__ */ new Date()).toISOString();
   syncSessionUser(dbUser);
