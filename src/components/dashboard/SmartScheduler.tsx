@@ -148,14 +148,14 @@ function formatShortDate(ymd: string): string {
 }
 
 const WEEKDAY_HEADERS = [
-  { key: 'Mon', label: 'Mon', isWeekend: false },
-  { key: 'Tue', label: 'Tue', isWeekend: false },
-  { key: 'Wed', label: 'Wed', isWeekend: false },
-  { key: 'Thu', label: 'Thu', isWeekend: false },
-  { key: 'Fri', label: 'Fri', isWeekend: false },
-  { key: 'Sat', label: 'Sat · Off', isWeekend: true },
-  { key: 'Sun', label: 'Sun · Off', isWeekend: true },
+  { key: 'Mon', label: 'Mon' },
+  { key: 'Tue', label: 'Tue' },
+  { key: 'Wed', label: 'Wed' },
+  { key: 'Thu', label: 'Thu' },
+  { key: 'Fri', label: 'Fri' },
 ];
+
+const FIRST_BATCH_START_YM = '2027-01';
 
 export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
   initialData,
@@ -189,19 +189,24 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
     }
   }, []);
 
+  const weekdayMonthDays = useMemo(
+    () => (scheduler?.month_days || []).filter((d) => !d.is_weekend),
+    [scheduler?.month_days]
+  );
+
   useEffect(() => {
     if (!scheduler) return;
-    const stillVisible = scheduler.month_days.some((d) => d.date === selectedDate);
+    const stillVisible = weekdayMonthDays.some((d) => d.date === selectedDate);
     if (!selectedDate || !stillVisible) {
-      const firstAbsentInMonth = scheduler.month_days.find((d) => d.status === 'ABSENT');
-      const todayCell = scheduler.month_days.find((d) => d.is_today);
-      const firstStudy = scheduler.month_days.find((d) => d.in_residency_window && !d.is_weekend);
-      const defaultCell = firstAbsentInMonth || todayCell || firstStudy || scheduler.month_days[0];
+      const firstAbsentInMonth = weekdayMonthDays.find((d) => d.status === 'ABSENT');
+      const todayCell = weekdayMonthDays.find((d) => d.is_today);
+      const firstStudy = weekdayMonthDays.find((d) => d.in_residency_window);
+      const defaultCell = firstAbsentInMonth || todayCell || firstStudy || weekdayMonthDays[0];
       if (defaultCell) {
         setSelectedDate(defaultCell.date);
       }
     }
-  }, [scheduler, selectedDate]);
+  }, [scheduler, weekdayMonthDays, selectedDate]);
 
   const loadMonth = async (monthYm?: string, selectDateAfter?: string) => {
     setIsLoadingMonth(true);
@@ -282,22 +287,23 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
   };
 
   const leadingEmptyCells = useMemo(() => {
-    if (!scheduler?.month) return 0;
-    const [y, m] = scheduler.month.split('-').map(Number);
-    if (!y || !m) return 0;
-    const firstUtcDay = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
-    return (firstUtcDay + 6) % 7; // Mon=0 .. Sun=6
-  }, [scheduler?.month]);
+    const firstWeekday = weekdayMonthDays[0];
+    if (!firstWeekday?.date) return 0;
+    const [y, m, d] = firstWeekday.date.split('-').map(Number);
+    if (!y || !m || !d) return 0;
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // Mon=1 .. Fri=5
+    return Math.max(0, Math.min(4, dow - 1));
+  }, [weekdayMonthDays]);
 
   const selectedDay = useMemo(() => {
     if (!scheduler) return null;
     return (
-      scheduler.month_days.find((d) => d.date === selectedDate) ||
+      weekdayMonthDays.find((d) => d.date === selectedDate) ||
       scheduler.absent_days.find((d) => d.date === selectedDate) ||
-      scheduler.month_days[0] ||
+      weekdayMonthDays[0] ||
       null
     );
-  }, [scheduler, selectedDate]);
+  }, [scheduler, weekdayMonthDays, selectedDate]);
 
   if (!scheduler) {
     return (
@@ -316,7 +322,8 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
     );
   }
 
-  const { summary, month_days: monthDays, absent_days: absentDays } = scheduler;
+  const { summary, absent_days: absentDays } = scheduler;
+  const monthDays = weekdayMonthDays;
   const currentMonthYm = new Date().toISOString().slice(0, 7);
 
   return (
@@ -333,18 +340,18 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
             <span>Smart 90-Day Scheduler</span>
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
             <span className="text-slate-600 dark:text-slate-400 font-semibold">
-              Mon–Fri Counting Days (Sat &amp; Sun Excluded)
+              First Batch · Mon–Fri Classes Only
             </span>
           </div>
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            90-Day Learning Calendar &amp; Absent Recovery Planner
+            Batch 1 Learning Calendar (Jan 4 – Mar 31, 2027)
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Joined <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">{summary.enrollment_date}</span>
+            Batch Start <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">{summary.enrollment_date}</span>
             {' · '}
-            Window ends <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">{summary.valid_until}</span>
+            Batch End <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">{summary.valid_until}</span>
             {' · '}
-            Saturdays and Sundays never count as absences or consume study days.
+            Monday to Friday only (Sat &amp; Sun removed).
           </p>
         </div>
 
@@ -399,11 +406,21 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
             </button>
           </div>
 
+          {scheduler.month !== FIRST_BATCH_START_YM && (
+            <button
+              type="button"
+              onClick={() => loadMonth(FIRST_BATCH_START_YM, '2027-01-04')}
+              className="px-3 py-2 rounded-xl text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Batch 1 (Jan 4)
+            </button>
+          )}
+
           {scheduler.month !== currentMonthYm && (
             <button
               type="button"
               onClick={() => loadMonth(currentMonthYm)}
-              className="px-3 py-2 rounded-xl text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Today
             </button>
@@ -463,42 +480,38 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
 
         <div className="p-4">
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
-            Calendar Weekend Rule
+            First Batch Schedule
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <strong className="text-sm font-extrabold text-slate-800 dark:text-slate-200">
-              Sat &amp; Sun Excluded
+              Mon – Fri Only
             </strong>
-            <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
-              {summary.weekend_days_in_month} off this month
+            <span className="text-[11px] font-semibold text-purple-700 dark:text-purple-400 tabular-nums">
+              Jan 4 – Mar 31
             </span>
           </div>
         </div>
       </div>
 
-      {/* Main 12-Col Layout: Calendar Grid (Left 7 Cols) + Selected Day & Makeup Planner (Right 5 Cols) */}
+      {/* Main 12-Col Layout: Weekday Calendar Grid (Left 7 Cols) + Selected Day & Makeup Planner (Right 5 Cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Month Calendar */}
+        {/* Left: Month Weekday Calendar (Mon–Fri Only) */}
         <div className="lg:col-span-7 space-y-3">
-          {/* Day-of-Week Header */}
-          <div className="grid grid-cols-7 gap-1.5 text-center">
+          {/* Day-of-Week Header (Mon–Fri) */}
+          <div className="grid grid-cols-5 gap-2 text-center">
             {WEEKDAY_HEADERS.map((hdr) => (
               <div
                 key={hdr.key}
-                className={`py-1.5 text-[11px] font-extrabold tracking-tight rounded-lg ${
-                  hdr.isWeekend
-                    ? 'text-slate-400 dark:text-slate-500 bg-slate-100/70 dark:bg-slate-800/40'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
+                className="py-1.5 text-[11px] font-extrabold tracking-tight rounded-lg text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50"
               >
                 {hdr.label}
               </div>
             ))}
           </div>
 
-          {/* Calendar Cells */}
+          {/* Calendar Cells (Mon–Fri Only) */}
           <div
-            className={`grid grid-cols-7 gap-1.5 transition-opacity ${
+            className={`grid grid-cols-5 gap-2 transition-opacity ${
               isLoadingMonth ? 'opacity-60 pointer-events-none' : 'opacity-100'
             }`}
           >
@@ -631,8 +644,8 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
             </span>
             <span aria-hidden="true" className="text-slate-300">·</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
-              <CalendarOff className="w-3.5 h-3.5" />
-              <span>Sat &amp; Sun Excluded</span>
+              <CalendarDays className="w-3.5 h-3.5" />
+              <span>Mon–Fri Classes Only</span>
             </span>
           </div>
         </div>

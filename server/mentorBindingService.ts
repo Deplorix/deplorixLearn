@@ -4,6 +4,10 @@ import type { Batch, Course, MentorProfile, StudentPortfolio, StudentProfile, Us
 export const PUBLIC_PORTFOLIO_DOMAIN = 'deployrextechnologies.site';
 const LEGACY_PORTFOLIO_DOMAIN = 'deployer.deplorix.app';
 
+export const FIRST_BATCH_START_DATE = '2027-01-04'; // Monday, Jan 4, 2027
+export const FIRST_BATCH_END_DATE = '2027-03-31';   // Wednesday, Mar 31, 2027 (63 Mon–Fri weekdays)
+export const FIRST_BATCH_WEEKDAYS = 63;
+
 const STUDY_PLAN_BATCH_TEMPLATES: Record<
   string,
   { id: string; code: string; name: string; timing: string; keywords: string[] }
@@ -169,8 +173,8 @@ export function createSeedStudyPlanBatches(mentors: MentorProfile[], courses?: C
   const mentorId = defaultMentor?.user_id || 'usr_mnt_01';
   const mentorName = defaultMentor?.name || 'Vikram Malhotra';
   const courseList = courses || [];
-  const startDate = new Date().toISOString().split('T')[0];
-  const endDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const startDate = FIRST_BATCH_START_DATE;
+  const endDate = FIRST_BATCH_END_DATE;
 
   return Object.entries(STUDY_PLAN_BATCH_TEMPLATES).map(([courseId, tpl]) => {
     const matchedCourse = courseList.find((c) => c.id === courseId);
@@ -317,19 +321,19 @@ export function findOrCreateBatchForStudyPlan(
 
   // Create cohort batch automatically if missing for this study plan
   const tpl = STUDY_PLAN_BATCH_TEMPLATES[resolvedCourseId];
-  const startDate = new Date().toISOString().split('T')[0];
-  const endDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const startDate = FIRST_BATCH_START_DATE;
+  const endDate = FIRST_BATCH_END_DATE;
   const newBatch: Batch = {
     id: tpl?.id && !batches.some((b) => b.id === tpl.id) ? tpl.id : `bat_${resolvedCourseId}_${Date.now().toString(36)}`,
     name: tpl?.name || `${targetCourse?.title || 'Study Plan'} Cohort`,
-    code: tpl?.code || `DLX-${resolvedCourseId.toUpperCase()}-2026`,
+    code: tpl?.code || `DLX-${resolvedCourseId.toUpperCase()}-2027`,
     course_id: resolvedCourseId,
     course_title: targetCourse?.title || tpl?.name || 'DeploriX Program',
     mentor_id: resolvedMentor?.user_id || 'usr_mnt_01',
     mentor_name: resolvedMentor?.name || 'Assigned Faculty Mentor',
     start_date: startDate,
     end_date: endDate,
-    schedule_timing: tpl?.timing || 'Mon, Wed, Fri · 07:00 PM IST',
+    schedule_timing: tpl?.timing || 'Mon - Fri · 10:00 AM IST',
     status: 'ACTIVE',
     student_ids: [],
   };

@@ -85,14 +85,11 @@ interface CourseWorkspaceMeta {
 function resolveCourseTrack(courseId?: string, courseTitle?: string): CourseTrackKey {
   const id = (courseId || '').toLowerCase();
   const title = (courseTitle || '').toLowerCase();
-  if (id === 'crs_03' || title.includes('python') || title.includes('data science')) {
+  if (id === 'crs_01' || id === 'crs_03' || title.includes('python') || title.includes('data science')) {
     return 'PYTHON';
   }
   if (id === 'crs_06' || title.includes('ui/ux') || title.includes('uiux') || title.includes('design')) {
     return 'UIUX';
-  }
-  if (id === 'crs_04' || title.includes('marketing') || title.includes('growth')) {
-    return 'MARKETING';
   }
   return 'JAVA';
 }
@@ -110,7 +107,7 @@ function getCourseWorkspaceMeta(track: CourseTrackKey): CourseWorkspaceMeta {
         pillars: [
           { title: 'Python Coding Arena', subtitle: 'Daily DSA & algorithmic drills', route: '/student/leetcode' },
           { title: 'Data & API Labs', subtitle: 'FastAPI, Pandas & ML notebooks', route: '/student/course' },
-          { title: 'GitHub Portfolio Sync', subtitle: 'Push verified Python repositories', route: '/student/github-analyzer' },
+          { title: 'GitHub Portfolio Sync', subtitle: 'Push verified Python repositories', route: '/student/social-optimizer' },
           { title: 'Capstone Delivery', subtitle: 'End-to-end production ML/API builds', route: '/student/projects' },
         ],
         isCodingTrack: true,
@@ -178,7 +175,7 @@ function getCourseWorkspaceMeta(track: CourseTrackKey): CourseWorkspaceMeta {
         pillars: [
           { title: 'Java & Spring Modules', subtitle: 'Core Java 21, Spring Boot & JPA', route: '/student/course' },
           { title: 'DSA Coding Arena', subtitle: 'Daily algorithmic problem solving', route: '/student/leetcode' },
-          { title: 'GitHub Repo Audits', subtitle: 'Track production commits & PR hygiene', route: '/student/github-analyzer' },
+          { title: 'GitHub Repo Audits', subtitle: 'Track production commits & PR hygiene', route: '/student/social-optimizer' },
           { title: 'Microservice Capstones', subtitle: 'Ship Dockerized full-stack builds', route: '/student/projects' },
         ],
         isCodingTrack: true,

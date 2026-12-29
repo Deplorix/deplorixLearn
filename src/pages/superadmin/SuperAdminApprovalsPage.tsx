@@ -201,11 +201,10 @@ export const SuperAdminApprovalsPage: React.FC<SuperAdminApprovalsPageProps> = (
     const ci = (lead.course_interest || lead.booking_details?.course_title || '').toLowerCase();
     const targetCrs =
       lead.booking_details?.course_id ||
-      (ci.includes('python') ? 'crs_03' :
+      (ci.includes('python') && (ci.includes('data') || ci.includes('science')) ? 'crs_03' :
+       ci.includes('python') ? 'crs_01' :
        ci.includes('java') ? 'crs_02' :
-       ci.includes('ui') || ci.includes('ux') ? 'crs_06' :
-       ci.includes('marketing') ? 'crs_04' :
-       ci.includes('human') || ci.includes('hr') ? 'crs_05' : 'crs_01');
+       ci.includes('ui') || ci.includes('ux') || ci.includes('design') ? 'crs_06' : 'crs_01');
     setSelectedCourseForIssuance(targetCrs);
     setCredentialModalOpen(true);
   };

@@ -186,7 +186,15 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
     const ci = (lead.course_interest || lead.booking_details?.course_title || '').toLowerCase();
     setSelectedCourseId(
       lead.booking_details?.course_id ||
-        (ci.includes('python') ? 'crs_03' : ci.includes('java') ? 'crs_02' : ci.includes('ui') ? 'crs_06' : ci.includes('marketing') ? 'crs_04' : 'crs_02')
+        (ci.includes('python') && (ci.includes('data') || ci.includes('science'))
+          ? 'crs_03'
+          : ci.includes('python')
+          ? 'crs_01'
+          : ci.includes('java')
+          ? 'crs_02'
+          : ci.includes('ui') || ci.includes('ux') || ci.includes('design')
+          ? 'crs_06'
+          : 'crs_01')
     );
     setSelectedMentorId(lead.booking_details?.mentor_id || mentors[0]?.user_id || mentors[0]?.id || '');
     setCredentialDispatchResult(null);

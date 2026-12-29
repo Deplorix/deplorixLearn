@@ -9878,6 +9878,8 @@ function sendMetaWhatsAppIfConfigured(toPhone, message) {
 // server/mentorBindingService.ts
 var PUBLIC_PORTFOLIO_DOMAIN = "deployrextechnologies.site";
 var LEGACY_PORTFOLIO_DOMAIN = "deployer.deplorix.app";
+var FIRST_BATCH_START_DATE = "2027-01-04";
+var FIRST_BATCH_END_DATE = "2027-03-31";
 var STUDY_PLAN_BATCH_TEMPLATES = {
   crs_01: {
     id: "bat_crs_01",
@@ -10009,8 +10011,8 @@ function createSeedStudyPlanBatches(mentors, courses) {
   const mentorId = defaultMentor?.user_id || "usr_mnt_01";
   const mentorName = defaultMentor?.name || "Vikram Malhotra";
   const courseList = courses || [];
-  const startDate = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-  const endDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3).toISOString().split("T")[0];
+  const startDate = FIRST_BATCH_START_DATE;
+  const endDate = FIRST_BATCH_END_DATE;
   return Object.entries(STUDY_PLAN_BATCH_TEMPLATES).map(([courseId, tpl]) => {
     const matchedCourse = courseList.find((c) => c.id === courseId);
     const assignedMentor = resolveMentorForCourse(courseId, mentors, mentorId);
@@ -10124,19 +10126,19 @@ function findOrCreateBatchForStudyPlan(courseId, explicitMentorId, explicitBatch
     return matchedBatch;
   }
   const tpl = STUDY_PLAN_BATCH_TEMPLATES[resolvedCourseId];
-  const startDate = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-  const endDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3).toISOString().split("T")[0];
+  const startDate = FIRST_BATCH_START_DATE;
+  const endDate = FIRST_BATCH_END_DATE;
   const newBatch = {
     id: tpl?.id && !batches.some((b) => b.id === tpl.id) ? tpl.id : `bat_${resolvedCourseId}_${Date.now().toString(36)}`,
     name: tpl?.name || `${targetCourse?.title || "Study Plan"} Cohort`,
-    code: tpl?.code || `DLX-${resolvedCourseId.toUpperCase()}-2026`,
+    code: tpl?.code || `DLX-${resolvedCourseId.toUpperCase()}-2027`,
     course_id: resolvedCourseId,
     course_title: targetCourse?.title || tpl?.name || "DeploriX Program",
     mentor_id: resolvedMentor?.user_id || "usr_mnt_01",
     mentor_name: resolvedMentor?.name || "Assigned Faculty Mentor",
     start_date: startDate,
     end_date: endDate,
-    schedule_timing: tpl?.timing || "Mon, Wed, Fri \xB7 07:00 PM IST",
+    schedule_timing: tpl?.timing || "Mon - Fri \xB7 10:00 AM IST",
     status: "ACTIVE",
     student_ids: []
   };
@@ -10875,6 +10877,24 @@ var DeplorixDatabase = class {
             }
           }
           this.data.courses = (this.data.courses || []).filter((c) => PLANNED_COURSE_IDS.has(c.id) || !RETIRED_COURSE_IDS.has(c.id));
+          const FIRST_BATCH_CODES = {
+            bat_crs_01: "DLX-PYFS-2027",
+            bat_crs_02: "DLX-JAVA-2027",
+            bat_crs_03: "DLX-PYDS-2027",
+            bat_crs_06: "DLX-UIUX-2027"
+          };
+          this.data.batches = (this.data.batches || []).filter((b) => b && !RETIRED_COURSE_IDS.has(String(b.course_id))).map((b) => {
+            if (FIRST_BATCH_CODES[b.id]) {
+              return {
+                ...b,
+                code: FIRST_BATCH_CODES[b.id],
+                start_date: FIRST_BATCH_START_DATE,
+                end_date: FIRST_BATCH_END_DATE,
+                schedule_timing: "Mon - Fri \xB7 10:00 AM IST"
+              };
+            }
+            return b;
+          });
           if (remote.jobDailyMeta && typeof remote.jobDailyMeta === "object") {
             this.data.jobDailyMeta = remote.jobDailyMeta;
             changed = true;
@@ -20172,7 +20192,7 @@ function buildSmartSchedulerForStudent(params) {
   );
   const pendingQuizzes = quizzes.filter((q) => q && !attemptedQuizIds.has(q.id));
   const nextUnlockedIncompleteLesson = hydratedLessons.find((l) => l.is_unlocked && !completedLessonSet.has(l.id)) || hydratedLessons[0] || null;
-  const isCodingTrack = !["crs_04", "crs_06"].includes(student.course_id);
+  const isCodingTrack = student.course_id !== "crs_06";
   const buildMakeupTasksForDay = (dateYmd, studyDayNum, status, scheduledLesson) => {
     const needsRecovery = status === "ABSENT" || Boolean(
       scheduledLesson && scheduledLesson.is_unlocked && !scheduledLesson.is_completed && dateYmd < todayYmd
@@ -20324,11 +20344,17 @@ function buildSmartSchedulerForStudent(params) {
       makeup_tasks: makeupTasks
     };
   };
-  const targetMonth = resolveRequestedMonth(requestedMonth, todayYmd);
+  const defaultMonthAnchor = todayYmd < metrics.enrollment_date ? metrics.enrollment_date : todayYmd;
+  const targetMonth = resolveRequestedMonth(requestedMonth, defaultMonthAnchor);
   const daysInMonth = new Date(Date.UTC(targetMonth.year, targetMonth.month, 0)).getUTCDate();
   const monthDays = [];
+  let weekendDaysInMonth = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const dateYmd = `${targetMonth.ym}-${String(d).padStart(2, "0")}`;
+    if (isWeekendYmd(dateYmd)) {
+      weekendDaysInMonth++;
+      continue;
+    }
     monthDays.push(evaluateDate(dateYmd));
   }
   const absentDays = [];
@@ -20374,7 +20400,7 @@ function buildSmartSchedulerForStudent(params) {
       present_days: presentCount,
       late_days: lateCount,
       absent_days: absentDays.length,
-      weekend_days_in_month: monthDays.filter((d) => d.is_weekend).length,
+      weekend_days_in_month: weekendDaysInMonth,
       attendance_percentage: computedAttPct,
       total_makeup_tasks: allActionableTasks.length,
       completed_makeup_tasks: completedTasksCount,
@@ -26418,7 +26444,7 @@ apiRouter.get("/crm/leads/disposition-summary", authMiddleware, requireRole("SUP
   });
 });
 apiRouter.get("/crm/leads/deletion-queue", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN", "BDE"), (req, res) => {
-  const stats = processDeadLeads72hScan();
+  processDeadLeads72hScan();
   const allLeads = db.get("leads");
   const queue = allLeads.filter((l) => l.status === "DEAD" || l.status === "WASTE" || l.in_deletion_queue);
   return res.json({
@@ -28899,8 +28925,8 @@ function getDefaultTrackForUser(userId) {
   const cid = student?.course_id || "";
   if (cid === "crs_01") return "python-fullstack";
   if (cid === "crs_02") return "java-fullstack";
-  if (cid === "crs_03") return "ui-ux-designer";
-  if (cid === "crs_04") return "digital-marketing";
+  if (cid === "crs_03") return "ai-solutions";
+  if (cid === "crs_06") return "uiux-designer";
   return "java-fullstack";
 }
 function getOrInitCareerSelection(userId) {

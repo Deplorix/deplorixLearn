@@ -449,12 +449,13 @@ export async function runMorningAttendanceCheckInJob(forceRun: boolean = false) 
  * Starts background cron jobs and workers
  */
 export function startBackgroundWorkers() {
+  if (process.env.VERCEL) return;
   if (linkedinIntervalId || githubIntervalId || morningAttendanceIntervalId) return;
 
   console.log('⚡ [Cron Services] Initializing LinkedIn 90-Day Publisher, GitHub Worker & Morning Attendance Check-In Cron...');
 
   // Run initial poll shortly after startup
-  setTimeout(() => {
+  const startupTimer = setTimeout(() => {
     try {
       ensureDailyJobPortalRefresh();
     } catch (err) {
@@ -464,6 +465,7 @@ export function startBackgroundWorkers() {
     runLinkedInCronJob().catch((err) => console.warn('[LinkedIn Cron] Initial run notice:', err));
     runGitHubWorkerJob().catch((err) => console.warn('[GitHub Worker] Initial run notice:', err));
   }, 5000);
+  startupTimer.unref?.();
 
   // Periodic schedule: Run every 60 minutes
   linkedinIntervalId = setInterval(() => {
@@ -474,10 +476,12 @@ export function startBackgroundWorkers() {
     }
     runLinkedInCronJob().catch((err) => console.warn('[LinkedIn Cron] Scheduled run notice:', err));
   }, 60 * 60 * 1000);
+  linkedinIntervalId.unref?.();
 
   githubIntervalId = setInterval(() => {
     runGitHubWorkerJob().catch((err) => console.warn('[GitHub Worker] Scheduled run notice:', err));
   }, 60 * 60 * 1000);
+  githubIntervalId.unref?.();
 
   // Morning Attendance Check-In scheduler: checks every 15 minutes so 09:00 AM IST runs promptly
   morningAttendanceIntervalId = setInterval(() => {
@@ -485,6 +489,7 @@ export function startBackgroundWorkers() {
       console.warn('[Morning Attendance Cron] Scheduled run notice:', err)
     );
   }, 15 * 60 * 1000);
+  morningAttendanceIntervalId.unref?.();
 }
 
 /**

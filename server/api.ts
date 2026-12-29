@@ -6985,7 +6985,7 @@ apiRouter.get('/crm/leads/disposition-summary', authMiddleware, requireRole('SUP
 // ------------------------------------------
 
 apiRouter.get('/crm/leads/deletion-queue', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN', 'BDE'), (req: AuthenticatedRequest, res: Response) => {
-  const stats = processDeadLeads72hScan();
+  processDeadLeads72hScan();
   const allLeads = db.get('leads');
   const queue = allLeads.filter(l => l.status === 'DEAD' || l.status === 'WASTE' || l.in_deletion_queue);
 
@@ -9948,8 +9948,8 @@ function getDefaultTrackForUser(userId: string): string {
   const cid = student?.course_id || '';
   if (cid === 'crs_01') return 'python-fullstack';
   if (cid === 'crs_02') return 'java-fullstack';
-  if (cid === 'crs_03') return 'ui-ux-designer';
-  if (cid === 'crs_04') return 'digital-marketing';
+  if (cid === 'crs_03') return 'ai-solutions';
+  if (cid === 'crs_06') return 'uiux-designer';
   return 'java-fullstack';
 }
 

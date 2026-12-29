@@ -294,7 +294,7 @@ export function buildSmartSchedulerForStudent(params: {
     hydratedLessons[0] ||
     null;
 
-  const isCodingTrack = !['crs_04', 'crs_06'].includes(student.course_id);
+  const isCodingTrack = student.course_id !== 'crs_06';
 
   const buildMakeupTasksForDay = (
     dateYmd: string,
@@ -488,12 +488,19 @@ export function buildSmartSchedulerForStudent(params: {
     };
   };
 
-  // Build month grid entries for requestedMonth
-  const targetMonth = resolveRequestedMonth(requestedMonth, todayYmd);
+  // Build month grid entries for requestedMonth (Mon–Fri weekdays only; Saturday & Sunday removed)
+  const defaultMonthAnchor =
+    todayYmd < metrics.enrollment_date ? metrics.enrollment_date : todayYmd;
+  const targetMonth = resolveRequestedMonth(requestedMonth, defaultMonthAnchor);
   const daysInMonth = new Date(Date.UTC(targetMonth.year, targetMonth.month, 0)).getUTCDate();
   const monthDays: SmartSchedulerDay[] = [];
+  let weekendDaysInMonth = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const dateYmd = `${targetMonth.ym}-${String(d).padStart(2, '0')}`;
+    if (isWeekendYmd(dateYmd)) {
+      weekendDaysInMonth++;
+      continue;
+    }
     monthDays.push(evaluateDate(dateYmd));
   }
 
@@ -551,7 +558,7 @@ export function buildSmartSchedulerForStudent(params: {
       present_days: presentCount,
       late_days: lateCount,
       absent_days: absentDays.length,
-      weekend_days_in_month: monthDays.filter((d) => d.is_weekend).length,
+      weekend_days_in_month: weekendDaysInMonth,
       attendance_percentage: computedAttPct,
       total_makeup_tasks: allActionableTasks.length,
       completed_makeup_tasks: completedTasksCount,

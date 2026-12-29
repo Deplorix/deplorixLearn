@@ -74,6 +74,8 @@ import {
   bindStudentToStudyPlanAndBatch,
   createSeedStudyPlanBatches,
   ensureStudentBioPortfolio,
+  FIRST_BATCH_START_DATE,
+  FIRST_BATCH_END_DATE,
 } from './mentorBindingService.ts';
 
 export interface DatabaseSchema {
@@ -849,6 +851,28 @@ class DeplorixDatabase {
           }
           // Guarantee retired courses never remain in memory even from older snapshots
           this.data.courses = (this.data.courses || []).filter((c) => PLANNED_COURSE_IDS.has(c.id) || !RETIRED_COURSE_IDS.has(c.id));
+
+          // Keep the 4 first-batch cohorts aligned strictly to Mon Jan 4 – Wed Mar 31, 2027 (Mon–Fri)
+          const FIRST_BATCH_CODES: Record<string, string> = {
+            bat_crs_01: 'DLX-PYFS-2027',
+            bat_crs_02: 'DLX-JAVA-2027',
+            bat_crs_03: 'DLX-PYDS-2027',
+            bat_crs_06: 'DLX-UIUX-2027',
+          };
+          this.data.batches = (this.data.batches || [])
+            .filter((b) => b && !RETIRED_COURSE_IDS.has(String(b.course_id)))
+            .map((b) => {
+              if (FIRST_BATCH_CODES[b.id]) {
+                return {
+                  ...b,
+                  code: FIRST_BATCH_CODES[b.id],
+                  start_date: FIRST_BATCH_START_DATE,
+                  end_date: FIRST_BATCH_END_DATE,
+                  schedule_timing: 'Mon - Fri · 10:00 AM IST',
+                };
+              }
+              return b;
+            });
 
           if (remote.jobDailyMeta && typeof remote.jobDailyMeta === 'object') {
             this.data.jobDailyMeta = remote.jobDailyMeta;

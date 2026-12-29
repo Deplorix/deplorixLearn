@@ -58,7 +58,7 @@ export const AdminStudentsPage: React.FC = () => {
   const [newCourseId, setNewCourseId] = useState('crs_03');
   const [newBatchId, setNewBatchId] = useState('');
   const [newMentorId, setNewMentorId] = useState('');
-  const [newEnrollmentDate, setNewEnrollmentDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [newEnrollmentDate, setNewEnrollmentDate] = useState('2027-01-04');
   const [createdInfo, setCreatedInfo] = useState<any | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 

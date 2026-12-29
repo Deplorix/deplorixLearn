@@ -65,7 +65,9 @@ class BackgroundNotificationService {
 
   private async performBackgroundCheck() {
     try {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const token = localStorage.getItem('dlx_token') || localStorage.getItem('deplorix_token');
+      if (!token) return;
       const apiBase = (
         (typeof import.meta !== 'undefined' && (import.meta as any)?.env?.VITE_API_BASE_URL) ||
         (typeof process !== 'undefined' && process?.env?.VITE_API_BASE_URL) ||
@@ -112,7 +114,7 @@ class BackgroundNotificationService {
       if (this.isSupported && typeof Notification !== 'undefined' && Notification && Notification.permission === 'granted') {
         new Notification(payload.title, {
           body: payload.body,
-          icon: '/favicon.ico',
+          icon: '/icon.svg',
           tag: payload.id,
           silent: false,
         });
