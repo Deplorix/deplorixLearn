@@ -69,7 +69,7 @@ export const StudentChatPage: React.FC = () => {
           id,
           name,
           role: roleLabel,
-          avatar: avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
+          avatar: avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg',
           lastMessage: last ? last.content : 'Start a 1-on-1 mentorship conversation',
           lastTime: last
             ? new Date(last.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })

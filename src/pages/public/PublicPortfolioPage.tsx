@@ -106,7 +106,7 @@ export const PublicPortfolioPage: React.FC<PublicPortfolioPageProps> = ({ slug, 
     imageUrl: p.image_url || p.imageUrl || '',
   }));
 
-  const avatar = portfolio.avatar_url || user?.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg';
+  const avatar = portfolio.avatar_url || user?.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg';
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 antialiased p-3 sm:p-8 selection:bg-purple-500 selection:text-white">

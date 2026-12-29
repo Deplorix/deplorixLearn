@@ -337,7 +337,7 @@ export const AdminMentorsPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <img
-                        src={m.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg'}
+                        src={m.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg'}
                         alt={m.name}
                         className="w-12 h-12 rounded-full object-cover border border-purple-100 shadow-xs"
                       />
@@ -433,7 +433,7 @@ export const AdminMentorsPage: React.FC = () => {
                     <td className="py-3.5 px-5">
                       <div className="flex items-center gap-3">
                         <img
-                          src={m.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg'}
+                          src={m.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg'}
                           alt={m.name}
                           className="w-9 h-9 rounded-full object-cover border border-purple-100"
                         />

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api.ts';
 import { Modal } from './common/Modal.tsx';
+import { Avatar } from './common/Avatar.tsx';
+import { DEFAULT_MENTOR_AVATAR } from '../utils/assetUrl.ts';
 import {
   Star,
   Award,
@@ -67,10 +69,12 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
         <div className="space-y-6 text-xs animate-in fade-in">
           {/* Header Card */}
           <div className="p-5 rounded-3xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-            <img
-              src={mentorData.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg'}
-              alt={mentorData.name}
+            <Avatar
+              src={mentorData.avatar}
+              name={mentorData.name}
+              fallbackSrc={DEFAULT_MENTOR_AVATAR}
               className="w-18 h-18 rounded-2xl object-cover border-2 border-white shadow-md"
+              initialsClassName="text-lg font-black"
             />
             <div className="space-y-1 flex-1">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">

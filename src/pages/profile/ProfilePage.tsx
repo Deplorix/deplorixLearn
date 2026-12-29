@@ -3,7 +3,13 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { api } from '../../services/api.ts';
 import { StatusBadge } from '../../components/common/StatusBadge.tsx';
 import { ProgressBar } from '../../components/common/ProgressBar.tsx';
-import { Modal } from '../../components/common/Modal.tsx';
+import { Avatar } from '../../components/common/Avatar.tsx';
+import { ProfilePhotoModal } from '../../components/common/ProfilePhotoModal.tsx';
+import {
+  DEFAULT_STUDENT_AVATAR,
+  isValidExternalUrl,
+  normalizeExternalUrl,
+} from '../../utils/assetUrl.ts';
 import {
   User as UserIcon,
   Shield,
@@ -13,26 +19,38 @@ import {
   Lock,
   CheckCircle2,
   AlertCircle,
-  Calendar,
-  Mail,
-  Phone,
   Save,
   Clock,
   KeyRound,
   FileText,
   Camera,
-  Upload,
   Linkedin,
   ExternalLink,
-  Share2,
-  Sparkles,
   Globe,
   GitBranch
 } from 'lucide-react';
 
+type ProfileTab = 'overview' | 'personal' | 'professional' | 'security' | 'notifications' | 'activity';
+
+function getInitialProfileTab(): ProfileTab {
+  if (typeof window === 'undefined') return 'overview';
+  const tab = new URLSearchParams(window.location.search).get('tab');
+  if (
+    tab === 'overview' ||
+    tab === 'personal' ||
+    tab === 'professional' ||
+    tab === 'security' ||
+    tab === 'notifications' ||
+    tab === 'activity'
+  ) {
+    return tab;
+  }
+  return 'overview';
+}
+
 export const ProfilePage: React.FC = () => {
   const { user, refreshUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<'overview' | 'personal' | 'professional' | 'security' | 'notifications' | 'activity'>('overview');
+  const [activeTab, setActiveTab] = useState<ProfileTab>(getInitialProfileTab);
   const [profileData, setProfileData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -70,87 +88,31 @@ export const ProfilePage: React.FC = () => {
   const [classReminders, setClassReminders] = useState(true);
   const [marketingUpdates, setMarketingUpdates] = useState(false);
 
-  // Profile Photo Change & LinkedIn Sharing State
+  // Profile Photo Change Modal State
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
-  const [selectedAvatarPreview, setSelectedAvatarPreview] = useState<string>('');
-  const [customAvatarUrl, setCustomAvatarUrl] = useState('');
-  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
-  const [avatarSuccessNotice, setAvatarSuccessNotice] = useState<string | null>(null);
-  const [isLinkedInPhotoShared, setIsLinkedInPhotoShared] = useState(false);
-
-  const presetAvatars = [
-    { label: 'Engineering Fellow', url: '/src/assets/images/avatar_student_lead_1790700069051.jpg' },
-    { label: 'Lead Faculty', url: '/src/assets/images/avatar_mentor_lead_1790700055705.jpg' },
-    { label: 'Admissions Lead', url: '/src/assets/images/avatar_bde_lead_1790700087661.jpg' },
-    { label: 'Executive Platform', url: '/src/assets/images/avatar_super_admin_1790700041372.jpg' },
-    { label: 'Cloud Architect', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80' },
-    { label: 'DevOps Specialist', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80' },
-  ];
 
   const handleOpenPhotoModal = () => {
-    setSelectedAvatarPreview(user?.avatar || presetAvatars[0].url);
-    setCustomAvatarUrl('');
-    setAvatarSuccessNotice(null);
-    setIsLinkedInPhotoShared(false);
     setIsPhotoModalOpen(true);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        setAvatarSuccessNotice('Please choose an image smaller than 2 MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setSelectedAvatarPreview(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+  const handleSaveAvatar = async (avatarUrl: string) => {
+    await api.updateProfile({ avatar: avatarUrl });
+    await refreshUser();
+    await fetchProfile(true);
   };
 
-  const handleSaveAvatar = async () => {
-    if (!selectedAvatarPreview) return;
-    setIsUpdatingAvatar(true);
-    try {
-      await api.updateProfile({ avatar: selectedAvatarPreview });
-      await refreshUser();
-      await fetchProfile();
-      setAvatarSuccessNotice('Profile photo updated successfully!');
-      setTimeout(() => {
-        setAvatarSuccessNotice(null);
-        setIsPhotoModalOpen(false);
-      }, 1500);
-    } catch (err: any) {
-      setAvatarSuccessNotice(err.message || 'Failed to update avatar photo.');
-    } finally {
-      setIsUpdatingAvatar(false);
-    }
-  };
-
-  const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://academy.deplorix.app')}&summary=${encodeURIComponent(
-    `🌟 Excited to update my professional identity as a verified ${
-      user?.role === 'STUDENT'
-        ? 'Engineering Fellow'
-        : user?.role === 'MENTOR'
-        ? 'Lead Faculty Mentor'
-        : user?.role === 'BDE'
-        ? 'Admissions Specialist'
-        : user?.role === 'ADMIN'
-        ? 'Academic Dean'
-        : 'Platform Director'
-    } at DeploriX Learn! #DeploriXLearn #TechCareers`
-  )}`;
+  useEffect(() => {
+    const syncTabFromUrl = () => setActiveTab(getInitialProfileTab());
+    window.addEventListener('popstate', syncTabFromUrl);
+    return () => window.removeEventListener('popstate', syncTabFromUrl);
+  }, []);
 
   useEffect(() => {
     fetchProfile();
-  }, []);
+  }, [user?.id]);
 
-  const fetchProfile = async () => {
-    setIsLoading(true);
+  const fetchProfile = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const data = await api.getProfile();
       setProfileData(data);
@@ -181,10 +143,24 @@ export const ProfilePage: React.FC = () => {
 
   const handlePersonalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
     setSaveError(null);
     setSaveSuccess(false);
 
+    if (user?.role === 'MENTOR') {
+      const mentorLinks: Array<[string, string]> = [
+        ['LinkedIn URL', linkedinUrl],
+        ['GitHub URL', githubUrl],
+        ['Portfolio Website URL', portfolioUrl],
+      ];
+      for (const [label, value] of mentorLinks) {
+        if (value.trim() && !isValidExternalUrl(value)) {
+          setSaveError(`${label} must be a valid http:// or https:// URL.`);
+          return;
+        }
+      }
+    }
+
+    setIsSaving(true);
     try {
       await api.updateProfile({
         name,
@@ -193,16 +169,16 @@ export const ProfilePage: React.FC = () => {
         bio,
         college,
         career_goal: careerGoal,
-        linkedin_url: linkedinUrl,
-        github_url: githubUrl,
-        portfolio_url: portfolioUrl,
+        linkedin_url: normalizeExternalUrl(linkedinUrl),
+        github_url: normalizeExternalUrl(githubUrl),
+        portfolio_url: normalizeExternalUrl(portfolioUrl),
         experience: mentorExperience,
         availability: mentorAvailability,
         expertise: mentorExpertise,
       });
       setSaveSuccess(true);
       await refreshUser();
-      await fetchProfile();
+      await fetchProfile(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err: any) {
       setSaveError(err.message || 'Failed to update profile.');
@@ -257,17 +233,30 @@ export const ProfilePage: React.FC = () => {
   const role = user.role;
   const roleData = profileData?.roleDetails;
 
+  const completionChecks = [
+    Boolean(user.name?.trim()),
+    Boolean(user.email?.trim()),
+    Boolean(user.phone?.trim()),
+    Boolean(user.title?.trim()),
+    Boolean(user.bio?.trim()),
+    Boolean(user.avatar?.trim()),
+  ];
+  const completionPct = Math.round(
+    (completionChecks.filter(Boolean).length / completionChecks.length) * 100
+  );
+
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Top Profile Header Card */}
       <div className="bg-white/90 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
         <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
           <div className="relative group cursor-pointer" onClick={handleOpenPhotoModal}>
-            <img
-              src={user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
-              alt={user.name}
-              referrerPolicy="no-referrer"
+            <Avatar
+              src={user.avatar}
+              name={user.name}
+              fallbackSrc={DEFAULT_STUDENT_AVATAR}
               className="w-24 h-24 rounded-full object-cover border-4 border-purple-50 shadow-md group-hover:opacity-90 transition-opacity"
+              initialsClassName="text-2xl font-black"
             />
             <button
               type="button"
@@ -312,10 +301,14 @@ export const ProfilePage: React.FC = () => {
         <div className="w-full md:w-56 p-4 rounded-2xl bg-purple-50/60 border border-purple-100 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
             <span>Profile Completion</span>
-            <span className="font-bold text-purple-700">92%</span>
+            <span className="font-bold text-purple-700">{completionPct}%</span>
           </div>
-          <ProgressBar value={92} height="h-2" color="bg-purple-600" />
-          <p className="text-[10px] text-slate-500 mt-2">Personal & security records verified.</p>
+          <ProgressBar value={completionPct} height="h-2" color="bg-purple-600" />
+          <p className="text-[10px] text-slate-500 mt-2">
+            {completionPct === 100
+              ? 'All personal & profile fields completed.'
+              : 'Add missing details in Personal Information.'}
+          </p>
         </div>
       </div>
 
@@ -391,19 +384,19 @@ export const ProfilePage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-1">
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Assigned Batches</span>
-                    <span className="text-lg font-bold text-purple-700">{roleData.assigned_batch_ids?.length || 2}</span>
+                    <span className="text-lg font-bold text-purple-700">{roleData.assigned_batch_ids?.length ?? 0}</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Classes Taken</span>
-                    <span className="text-lg font-bold text-slate-800 tabular-nums">{roleData.classes_taken}</span>
+                    <span className="text-lg font-bold text-slate-800 tabular-nums">{roleData.classes_taken ?? 0}</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Projects Reviewed</span>
-                    <span className="text-lg font-bold text-slate-800 tabular-nums">{roleData.projects_reviewed}</span>
+                    <span className="text-lg font-bold text-slate-800 tabular-nums">{roleData.projects_reviewed ?? 0}</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Student Rating</span>
-                    <span className="text-lg font-bold text-amber-600 tabular-nums">★ {roleData.rating}</span>
+                    <span className="text-lg font-bold text-amber-600 tabular-nums">★ {roleData.rating ?? 0}</span>
                   </div>
                 </div>
               )}
@@ -412,19 +405,19 @@ export const ProfilePage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-1">
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Active Leads</span>
-                    <span className="text-lg font-bold text-purple-700 tabular-nums">{roleData.active_leads_count}</span>
+                    <span className="text-lg font-bold text-purple-700 tabular-nums">{roleData.active_leads_count ?? 0}</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Conversions</span>
-                    <span className="text-lg font-bold text-emerald-600 tabular-nums">{roleData.conversions_count}</span>
+                    <span className="text-lg font-bold text-emerald-600 tabular-nums">{roleData.conversions_count ?? 0}</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Revenue Generated</span>
-                    <span className="text-lg font-bold text-slate-800 tabular-nums">₹{roleData.current_revenue.toLocaleString()}</span>
+                    <span className="text-lg font-bold text-slate-800 tabular-nums">₹{(roleData.current_revenue ?? 0).toLocaleString()}</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <span className="text-[11px] font-semibold text-slate-500 block">Monthly Target</span>
-                    <span className="text-lg font-bold text-slate-800 tabular-nums">₹{roleData.monthly_target.toLocaleString()}</span>
+                    <span className="text-lg font-bold text-slate-800 tabular-nums">₹{(roleData.monthly_target ?? 0).toLocaleString()}</span>
                   </div>
                 </div>
               )}
@@ -574,7 +567,7 @@ export const ProfilePage: React.FC = () => {
                       <span>LinkedIn URL</span>
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       value={linkedinUrl}
                       onChange={(e) => setLinkedinUrl(e.target.value)}
                       placeholder="https://linkedin.com/in/username"
@@ -588,7 +581,7 @@ export const ProfilePage: React.FC = () => {
                       <span>GitHub URL</span>
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       value={githubUrl}
                       onChange={(e) => setGithubUrl(e.target.value)}
                       placeholder="https://github.com/username"
@@ -602,7 +595,7 @@ export const ProfilePage: React.FC = () => {
                       <span>Portfolio Website URL</span>
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       value={portfolioUrl}
                       onChange={(e) => setPortfolioUrl(e.target.value)}
                       placeholder="https://vikrammalhotra.dev"
@@ -691,7 +684,9 @@ export const ProfilePage: React.FC = () => {
                 </div>
                 <div className="py-3 flex justify-between">
                   <span className="text-slate-500 font-medium">Core Expertise</span>
-                  <span className="font-semibold text-slate-800">{roleData.expertise?.join(', ')}</span>
+                  <span className="font-semibold text-slate-800">
+                    {Array.isArray(roleData.expertise) ? roleData.expertise.join(', ') : (roleData.expertise || '—')}
+                  </span>
                 </div>
                 <div className="py-3 flex justify-between">
                   <span className="text-slate-500 font-medium">Office Hours Availability</span>
@@ -929,109 +924,14 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Change Profile Photo & LinkedIn Sharing Modal */}
-      <Modal
+      <ProfilePhotoModal
         isOpen={isPhotoModalOpen}
         onClose={() => setIsPhotoModalOpen(false)}
-        title="Update Profile Photo & Brand Presence"
-        subtitle={`Role: ${user.role.replace('_', ' ')} · ${user.name}`}
-        maxWidth="max-w-lg"
-      >
-        <div className="space-y-5 text-xs">
-          {avatarSuccessNotice && (
-            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{avatarSuccessNotice}</span>
-            </div>
-          )}
-
-          {/* Current / Selected Preview */}
-          <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
-            <div className="relative">
-              <img
-                src={selectedAvatarPreview || user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
-                alt="Avatar Preview"
-                className="w-24 h-24 rounded-full object-cover border-4 border-purple-500 shadow-md"
-              />
-              <span className="absolute bottom-0 right-0 px-2 py-0.5 rounded-full bg-purple-600 text-white font-bold text-[9px] uppercase tracking-wider">
-                DeploriX
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 text-center">
-              Selected avatar with official DeploriX Academy verified institutional badge.
-            </p>
-          </div>
-
-          {/* Preset Avatars Selection */}
-          <div className="space-y-2">
-            <label className="block font-semibold text-slate-700">Choose from Preset Avatars</label>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {presetAvatars.map((preset, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSelectedAvatarPreview(preset.url)}
-                  className={`p-1.5 rounded-xl border transition-all flex flex-col items-center gap-1 ${
-                    selectedAvatarPreview === preset.url
-                      ? 'border-purple-600 bg-purple-50/60 ring-2 ring-purple-600/30'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
-                  }`}
-                >
-                  <img src={preset.url} alt={preset.label} className="w-10 h-10 rounded-full object-cover" />
-                  <span className="text-[9px] text-slate-600 truncate w-full text-center">{preset.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Custom File Upload */}
-          <div className="space-y-2">
-            <label className="block font-semibold text-slate-700">Upload Your Own Image File</label>
-            <div className="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
-              />
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <a
-              href={linkedInShareUrl}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setIsLinkedInPhotoShared(true)}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0A66C2] hover:bg-[#095196] shadow-sm transition-all flex items-center justify-center gap-1.5"
-            >
-              <Linkedin className="w-3.5 h-3.5" />
-              <span>{isLinkedInPhotoShared ? 'Opening LinkedIn...' : 'Share to LinkedIn'}</span>
-            </a>
-
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsPhotoModalOpen(false)}
-                className="px-4 py-2 font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSaveAvatar}
-                disabled={isUpdatingAvatar}
-                className="px-5 py-2 font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-xs flex items-center gap-1.5"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{isUpdatingAvatar ? 'Saving...' : 'Save Profile Photo'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </Modal>
+        currentAvatar={user.avatar}
+        userName={user.name}
+        userRole={user.role}
+        onSaveAvatar={handleSaveAvatar}
+      />
     </div>
   );
 };

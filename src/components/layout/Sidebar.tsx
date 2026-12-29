@@ -1,5 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { Avatar } from '../common/Avatar.tsx';
+import { DEFAULT_STUDENT_AVATAR } from '../../utils/assetUrl.ts';
 import {
   LayoutDashboard,
   BookOpen,
@@ -31,13 +33,16 @@ import {
   Receipt,
   Database,
   User,
-  CreditCard
+  CreditCard,
+  PanelLeftClose,
 } from 'lucide-react';
 
 interface SidebarProps {
   currentPath: string;
   onNavigate: (path: string) => void;
   isOpen: boolean;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
   onCloseMobile: () => void;
 }
 
@@ -45,6 +50,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentPath,
   onNavigate,
   isOpen,
+  isCollapsed = false,
+  onToggleCollapse,
   onCloseMobile,
 }) => {
   const { user, roleData } = useAuth();
@@ -189,12 +196,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-[#EDE9FE] dark:border-slate-800 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-[#EDE9FE] dark:border-slate-800 flex flex-col transition-transform duration-200 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${isCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'}`}
       >
         {/* Brand Header */}
-        <div className="h-18 flex items-center px-6 border-b border-[#EDE9FE]/80 dark:border-slate-800/80">
+        <div className="h-18 flex items-center justify-between px-6 border-b border-[#EDE9FE]/80 dark:border-slate-800/80">
           <button
             onClick={() => onNavigate('/')}
             className="flex items-center gap-2.5 text-left group"
@@ -212,6 +219,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
           </button>
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="hidden lg:inline-flex p-1.5 rounded-xl text-slate-400 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Slide sidebar closed"
+              title="Collapse sidebar"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Scrollable Navigation */}
@@ -250,11 +268,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Bottom User Quick Info Card */}
         <div className="p-4 border-t border-[#EDE9FE]/80 dark:border-slate-800/80">
           <div className="p-3 rounded-2xl bg-[#F8F5FF] dark:bg-slate-800/80 border border-[#EDE9FE] dark:border-slate-700/60 flex items-center gap-3">
-            <img
-              src={user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
-              alt={user.name}
-              referrerPolicy="no-referrer"
+            <Avatar
+              src={user.avatar}
+              name={user.name}
+              fallbackSrc={DEFAULT_STUDENT_AVATAR}
               className="w-8 h-8 rounded-full object-cover"
+              initialsClassName="text-[11px] font-extrabold"
             />
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-slate-800 dark:text-white truncate">{user.name}</div>

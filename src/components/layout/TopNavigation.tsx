@@ -14,10 +14,13 @@ import {
   WifiOff,
   Download,
   RefreshCw,
+  PanelLeftOpen,
 } from 'lucide-react';
 
 interface TopNavigationProps {
   onToggleSidebar: () => void;
+  onToggleDesktopSidebar?: () => void;
+  isDesktopSidebarCollapsed?: boolean;
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
   onOpenChangePassword: () => void;
@@ -27,6 +30,8 @@ interface TopNavigationProps {
 
 export const TopNavigation: React.FC<TopNavigationProps> = ({
   onToggleSidebar,
+  onToggleDesktopSidebar,
+  isDesktopSidebarCollapsed = false,
   onOpenSearch,
   onOpenNotifications,
   onOpenChangePassword,
@@ -119,15 +124,27 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
 
   return (
     <header className="sticky top-0 z-30 h-18 bg-white/65 dark:bg-slate-900/90 backdrop-blur-xl border-b border-[#EDE9FE]/80 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4 transition-colors duration-200">
-      {/* Left: Mobile Toggle & Page Title */}
+      {/* Left: Mobile & Desktop Sidebar Toggle & Page Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+          className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
           aria-label="Toggle Navigation"
         >
           <Menu className="w-5 h-5" />
         </button>
+
+        {onToggleDesktopSidebar && isDesktopSidebarCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleDesktopSidebar}
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+            aria-label="Slide sidebar open"
+            title="Show sidebar"
+          >
+            <PanelLeftOpen className="w-4 h-4" />
+          </button>
+        )}
 
         <div className="hidden sm:block min-w-0">
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">

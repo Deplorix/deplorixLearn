@@ -63,7 +63,7 @@ export const CareerHubPage: React.FC<CareerHubPageProps> = ({ onNavigate }) => {
 
   // Profile Image State & Brand Ambassador
   const [customAvatar, setCustomAvatar] = useState(
-    user?.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'
+    user?.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg'
   );
   const [isChangingAvatar, setIsChangingAvatar] = useState(false);
   const [newAvatarUrl, setNewAvatarUrl] = useState('');
@@ -73,7 +73,7 @@ export const CareerHubPage: React.FC<CareerHubPageProps> = ({ onNavigate }) => {
   const [tenureDays, setTenureDays] = useState(1);
 
   const avatarPresets = [
-    '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+    '/assets/images/avatar_student_lead_1790700069051.jpg',
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
     'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
     'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=250&q=80',

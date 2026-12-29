@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { Avatar } from '../common/Avatar.tsx';
+import { DEFAULT_STUDENT_AVATAR } from '../../utils/assetUrl.ts';
 import {
   User as UserIcon,
   Settings,
@@ -46,11 +48,12 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         className="flex items-center gap-3 p-1.5 pl-2 pr-3 rounded-full hover:bg-white/80 transition-all border border-transparent hover:border-slate-200/60 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
       >
         <div className="relative">
-          <img
-            src={user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
-            alt={user.name}
-            referrerPolicy="no-referrer"
+          <Avatar
+            src={user.avatar}
+            name={user.name}
+            fallbackSrc={DEFAULT_STUDENT_AVATAR}
             className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-xs"
+            initialsClassName="text-xs font-extrabold"
           />
           <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
         </div>
@@ -66,11 +69,12 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         <div className="absolute right-0 mt-2 w-72 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-100/90 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
           {/* User Header */}
           <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
-            <img
-              src={user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
-              alt={user.name}
-              referrerPolicy="no-referrer"
+            <Avatar
+              src={user.avatar}
+              name={user.name}
+              fallbackSrc={DEFAULT_STUDENT_AVATAR}
               className="w-11 h-11 rounded-full object-cover border border-purple-100 shadow-xs"
+              initialsClassName="text-sm font-extrabold"
             />
             <div className="min-w-0 flex-1">
               <h4 className="text-sm font-bold text-slate-900 truncate">{user.name}</h4>
@@ -97,7 +101,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
 
             <button
               onClick={() => {
-                onNavigate('/profile?tab=personal');
+                onNavigate(user?.role === 'STUDENT' ? '/student/profile?edit=1' : '/profile?tab=personal');
                 setIsOpen(false);
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-purple-50 hover:text-purple-700 transition-colors text-left"

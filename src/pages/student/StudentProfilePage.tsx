@@ -3,8 +3,17 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { api } from '../../services/api.ts';
 import { downloadResumePdfFile } from '../../utils/generateResumePdf.ts';
 import { LoadingProgressScreen } from '../../components/common/LoadingProgressScreen.tsx';
+import { Avatar } from '../../components/common/Avatar.tsx';
+import { ProfilePhotoModal } from '../../components/common/ProfilePhotoModal.tsx';
+import {
+  DEFAULT_MENTOR_AVATAR,
+  DEFAULT_STUDENT_AVATAR,
+  isValidExternalUrl,
+  normalizeExternalUrl,
+} from '../../utils/assetUrl.ts';
 import {
   User,
+  Camera,
   Linkedin,
   Github,
   Code,
@@ -45,7 +54,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
   const [profileData, setProfileData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -70,11 +81,18 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
   });
 
   useEffect(() => {
-    loadProfile();
-  }, [user]);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('edit') === '1' || params.get('tab') === 'personal') {
+      setIsEditing(true);
+    }
+  }, []);
 
-  const loadProfile = async () => {
-    setIsLoading(true);
+  useEffect(() => {
+    loadProfile();
+  }, [user?.id]);
+
+  const loadProfile = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const data = await api.getStudentProfile().catch(() => null);
       if (data && (data.student || data.user)) {
@@ -123,7 +141,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
           user: user || fallbackStudent,
           course: { title: 'Enrolled Course' },
           mentor: null,
-          leetcode_stats: { totalSolved: 0, easy: 0, medium: 0, hard: 0, streak: 0 },
+          leetcode_stats: {
+            current_day: 1,
+            total_solved: 0,
+            current_streak: 0,
+          },
         };
         setProfileData(defaultData);
         setFormData({
@@ -166,6 +188,22 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError(null);
+
+    const urlFields: Array<[string, string]> = [
+      ['LinkedIn Profile URL', formData.linkedin_url],
+      ['GitHub Profile URL', formData.github_url],
+      ['LeetCode Profile URL', formData.leetcode_url],
+      ['Personal Portfolio URL', formData.portfolio_url],
+      ['Resume PDF URL', formData.resume_url],
+    ];
+    for (const [label, value] of urlFields) {
+      if (value.trim() && !isValidExternalUrl(value)) {
+        setSaveError(`${label} must be a valid http:// or https:// URL (e.g. https://example.com).`);
+        return;
+      }
+    }
+
     setIsSaving(true);
     try {
       const skillsArray = formData.skills
@@ -175,18 +213,32 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
 
       await api.updateStudentProfile({
         ...formData,
+        linkedin_url: normalizeExternalUrl(formData.linkedin_url),
+        github_url: normalizeExternalUrl(formData.github_url),
+        leetcode_url: normalizeExternalUrl(formData.leetcode_url),
+        portfolio_url: normalizeExternalUrl(formData.portfolio_url),
+        resume_url: normalizeExternalUrl(formData.resume_url),
         skills: skillsArray,
       });
 
-      await loadProfile();
+      await loadProfile(true);
       await refreshUser();
       setIsEditing(false);
       showToast('Profile details, external URLs, and portfolios updated successfully!');
     } catch (err: any) {
-      showToast(err.message || 'Failed to update profile');
+      const message = err?.message || 'Failed to update profile.';
+      setSaveError(message);
+      showToast(message);
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSaveAvatar = async (avatarUrl: string) => {
+    await api.updateStudentProfile({ avatar: avatarUrl });
+    await loadProfile(true);
+    await refreshUser();
+    showToast('Profile photo updated successfully!');
   };
 
   const handleDownloadResumePdf = () => {
@@ -266,13 +318,22 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
           {/* Avatar & Identification */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div className="relative">
-              <img
-                src={student?.avatar || user?.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
-                alt={student?.name || user?.name}
-                referrerPolicy="no-referrer"
+            <div className="relative group cursor-pointer shrink-0" onClick={() => setIsPhotoModalOpen(true)}>
+              <Avatar
+                src={student?.avatar || user?.avatar}
+                name={student?.name || user?.name}
+                fallbackSrc={DEFAULT_STUDENT_AVATAR}
                 className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-4 border-white dark:border-slate-800 shadow-md ring-4 ring-purple-100 dark:ring-purple-950"
+                initialsClassName="text-3xl font-black"
               />
+              <button
+                type="button"
+                aria-label="Change profile photo"
+                className="absolute inset-0 rounded-3xl bg-slate-900/45 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity cursor-pointer"
+              >
+                <Camera className="w-5 h-5 mb-0.5" />
+                <span className="text-[9px] font-bold uppercase tracking-wide">Change</span>
+              </button>
               <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 ring-2 ring-emerald-200 dark:ring-emerald-900" />
             </div>
 
@@ -379,6 +440,13 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
             </div>
           </div>
 
+          {saveError && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{saveError}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
             {/* Full Name */}
             <div>
@@ -414,7 +482,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 <span>LinkedIn Profile URL</span>
               </label>
               <input
-                type="url"
+                type="text"
                 value={formData.linkedin_url}
                 onChange={(e) => setFormData({ ...formData, linkedin_url: e.target.value })}
                 placeholder="https://linkedin.com/in/username"
@@ -429,7 +497,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 <span>GitHub Profile URL</span>
               </label>
               <input
-                type="url"
+                type="text"
                 value={formData.github_url}
                 onChange={(e) => setFormData({ ...formData, github_url: e.target.value })}
                 placeholder="https://github.com/username"
@@ -458,7 +526,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 <span>LeetCode Profile URL</span>
               </label>
               <input
-                type="url"
+                type="text"
                 value={formData.leetcode_url}
                 onChange={(e) => setFormData({ ...formData, leetcode_url: e.target.value })}
                 placeholder="https://leetcode.com/u/username"
@@ -473,7 +541,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 <span>Personal Portfolio Website URL</span>
               </label>
               <input
-                type="url"
+                type="text"
                 value={formData.portfolio_url}
                 onChange={(e) => setFormData({ ...formData, portfolio_url: e.target.value })}
                 placeholder="https://yourportfolio.dev"
@@ -488,10 +556,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 <span>Resume Document / PDF URL</span>
               </label>
               <input
-                type="url"
+                type="text"
                 value={formData.resume_url}
                 onChange={(e) => setFormData({ ...formData, resume_url: e.target.value })}
-                placeholder="https://cdn.deplorix.app/resumes/my-resume.pdf"
+                placeholder="https://example.com/my-resume.pdf"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
@@ -505,6 +573,34 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 type="text"
                 value={formData.college}
                 onChange={(e) => setFormData({ ...formData, college: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+            </div>
+
+            {/* Degree */}
+            <div>
+              <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
+                Degree / Program
+              </label>
+              <input
+                type="text"
+                value={formData.degree}
+                onChange={(e) => setFormData({ ...formData, degree: e.target.value })}
+                placeholder="e.g. B.Tech / B.E. CSE"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+            </div>
+
+            {/* Graduation Year */}
+            <div>
+              <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
+                Graduation Year
+              </label>
+              <input
+                type="text"
+                value={formData.year}
+                onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+                placeholder="e.g. 2026"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
@@ -615,7 +711,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
               <div className="flex justify-between items-center">
                 <span className="text-slate-500 dark:text-slate-400">Career Optimizer</span>
                 <button
-                  onClick={() => onNavigate('/student/social')}
+                  onClick={() => onNavigate('/student/social-optimizer')}
                   className="font-bold text-blue-600 hover:underline cursor-pointer"
                 >
                   Open Social Optimizer
@@ -624,9 +720,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
             </div>
 
             <div className="flex items-center gap-2 pt-1">
-              {student?.linkedin_url ? (
+              {student?.linkedin_url && normalizeExternalUrl(student.linkedin_url) ? (
                 <a
-                  href={student.linkedin_url}
+                  href={normalizeExternalUrl(student.linkedin_url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 py-2 px-3 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
@@ -684,9 +780,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
             </div>
 
             <div className="flex items-center gap-2 pt-1">
-              {student?.github_url ? (
+              {student?.github_url && normalizeExternalUrl(student.github_url) ? (
                 <a
-                  href={student.github_url}
+                  href={normalizeExternalUrl(student.github_url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 py-2 px-3 rounded-xl text-xs font-bold text-white bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
@@ -736,7 +832,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
               <div className="flex justify-between items-center">
                 <span className="text-slate-500 dark:text-slate-400">90-Day Challenge Mastered</span>
                 <span className="font-bold text-purple-600 dark:text-purple-400">
-                  {leetcode_stats?.completed_days ?? leetcode_stats?.learned_days_count ?? 0} / 90 Days Done
+                  {leetcode_stats?.total_solved ?? leetcode_stats?.completed_days ?? leetcode_stats?.learned_days_count ?? 0} / 90 Days Done
                 </span>
               </div>
               <div className="flex justify-between items-center">
@@ -890,11 +986,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
             </div>
 
             <div className="flex items-center gap-3">
-              <img
-                src={mentor?.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg'}
-                alt={mentor?.name || 'Mentor'}
-                referrerPolicy="no-referrer"
+              <Avatar
+                src={mentor?.avatar}
+                name={mentor?.name || 'Mentor'}
+                fallbackSrc={DEFAULT_MENTOR_AVATAR}
                 className="w-12 h-12 rounded-2xl object-cover border border-purple-100 dark:border-purple-800 shadow-xs"
+                initialsClassName="text-sm font-black"
               />
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1068,6 +1165,15 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
           </div>
         </div>
       </div>
+
+      <ProfilePhotoModal
+        isOpen={isPhotoModalOpen}
+        onClose={() => setIsPhotoModalOpen(false)}
+        currentAvatar={student?.avatar || user?.avatar}
+        userName={student?.name || user?.name || 'Student'}
+        userRole={user?.role || 'STUDENT'}
+        onSaveAvatar={handleSaveAvatar}
+      />
     </div>
   );
 };

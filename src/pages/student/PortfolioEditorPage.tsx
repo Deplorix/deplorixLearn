@@ -210,7 +210,7 @@ export const PortfolioEditorPage: React.FC<PortfolioEditorPageProps> = ({ onNavi
   );
   const [deployerSlug, setDeployerSlug] = useState(defaultSlug);
   const [studentAvatar, setStudentAvatar] = useState<string>(
-    user?.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'
+    user?.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg'
   );
   const [skillsString, setSkillsString] = useState(
     'TypeScript, React 19, Node.js, Express, PostgreSQL, Docker, Redis, Tailwind CSS, CI/CD, Microservices'

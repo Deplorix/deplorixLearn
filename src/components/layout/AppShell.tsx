@@ -25,7 +25,24 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { user } = useAuth();
   const { info } = useNotification();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('dlx_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  const handleToggleSidebarCollapsed = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('dlx_sidebar_collapsed', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
@@ -193,14 +210,22 @@ export const AppShell: React.FC<AppShellProps> = ({
         currentPath={currentPath}
         onNavigate={onNavigate}
         isOpen={isSidebarOpen}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={handleToggleSidebarCollapsed}
         onCloseMobile={() => setIsSidebarOpen(false)}
       />
 
       {/* Main Content Area */}
-      <div className="lg:pl-64 flex flex-col min-h-screen relative z-10">
+      <div
+        className={`flex flex-col min-h-screen relative z-10 transition-[padding] duration-200 ease-in-out ${
+          isSidebarCollapsed ? 'lg:pl-0' : 'lg:pl-64'
+        }`}
+      >
         <TopNavigation
           currentPath={currentPath}
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+          onToggleDesktopSidebar={handleToggleSidebarCollapsed}
+          isDesktopSidebarCollapsed={isSidebarCollapsed}
           onOpenSearch={() => setIsSearchOpen(true)}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onOpenChangePassword={() => setIsChangePasswordOpen(true)}

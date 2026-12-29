@@ -1033,7 +1033,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               className="flex items-center gap-3 cursor-pointer group hover:opacity-90 transition-opacity"
             >
               <img
-                src={mentor?.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg'}
+                src={mentor?.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg'}
                 alt={mentor?.name || 'Mentor'}
                 referrerPolicy="no-referrer"
                 className="w-12 h-12 rounded-full object-cover border border-purple-100 shadow-xs group-hover:ring-2 group-hover:ring-purple-400 transition-all"

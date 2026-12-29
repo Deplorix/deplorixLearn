@@ -24,7 +24,7 @@ export const plannedCourses: Course[] = [
     "lessons_count": 190,
     "total_enrolled": 0,
     "fee": 4200,
-    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "thumbnail": "/assets/images/cert_seal_gold_1790700105865.jpg",
     "created_at": "2026-12-29T00:00:00Z"
   },
   {
@@ -39,7 +39,7 @@ export const plannedCourses: Course[] = [
     "lessons_count": 193,
     "total_enrolled": 0,
     "fee": 4200,
-    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "thumbnail": "/assets/images/cert_seal_gold_1790700105865.jpg",
     "created_at": "2026-12-29T00:00:00Z"
   },
   {
@@ -54,7 +54,7 @@ export const plannedCourses: Course[] = [
     "lessons_count": 86,
     "total_enrolled": 0,
     "fee": 4200,
-    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "thumbnail": "/assets/images/cert_seal_gold_1790700105865.jpg",
     "created_at": "2026-12-29T00:00:00Z"
   },
   {
@@ -69,7 +69,7 @@ export const plannedCourses: Course[] = [
     "lessons_count": 28,
     "total_enrolled": 0,
     "fee": 3800,
-    "thumbnail": "/src/assets/images/cert_seal_gold_1790700105865.jpg",
+    "thumbnail": "/assets/images/cert_seal_gold_1790700105865.jpg",
     "created_at": "2026-12-29T00:00:00Z"
   }
 ];

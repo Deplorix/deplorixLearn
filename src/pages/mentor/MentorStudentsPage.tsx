@@ -89,7 +89,7 @@ export const MentorStudentsPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <img
-                      src={stu.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
+                      src={stu.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg'}
                       alt={stu.name}
                       className="w-11 h-11 rounded-full object-cover border border-purple-100 shadow-xs"
                     />

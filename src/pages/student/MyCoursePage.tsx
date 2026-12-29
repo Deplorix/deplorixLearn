@@ -1081,6 +1081,33 @@ export const MyCoursePage: React.FC<MyCoursePageProps> = ({ initialTab }) => {
         isCompleted={selectedLesson ? completedLessonIds.includes(selectedLesson.id) : false}
         onCompleted={() => fetchCourseDetails()}
         onViewed={() => fetchCourseDetails()}
+        hasPrevLesson={(() => {
+          if (!selectedLesson || !lessons.length) return false;
+          const idx = lessons.findIndex((l: any) => l.id === selectedLesson.id);
+          return idx > 0;
+        })()}
+        hasNextLesson={(() => {
+          if (!selectedLesson || !lessons.length) return false;
+          const idx = lessons.findIndex((l: any) => l.id === selectedLesson.id);
+          return idx >= 0 && idx < lessons.length - 1;
+        })()}
+        isNextLessonUnlocked={(() => {
+          if (!selectedLesson || !lessons.length) return false;
+          const idx = lessons.findIndex((l: any) => l.id === selectedLesson.id);
+          if (idx < 0 || idx >= lessons.length - 1) return false;
+          const next = lessons[idx + 1];
+          return next.is_unlocked !== false || completedLessonIds.includes(selectedLesson.id);
+        })()}
+        onPrevLesson={() => {
+          if (!selectedLesson || !lessons.length) return;
+          const idx = lessons.findIndex((l: any) => l.id === selectedLesson.id);
+          if (idx > 0) handleOpenLesson(lessons[idx - 1]);
+        }}
+        onNextLesson={() => {
+          if (!selectedLesson || !lessons.length) return;
+          const idx = lessons.findIndex((l: any) => l.id === selectedLesson.id);
+          if (idx >= 0 && idx < lessons.length - 1) handleOpenLesson(lessons[idx + 1]);
+        }}
       />
 
       {selectedQuizId && (

@@ -13,7 +13,7 @@ export const fallbackCourseData = {
     lessons_count: 0,
     total_enrolled: 0,
     fee: 0,
-    thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
+    thumbnail: '/assets/images/cert_seal_gold_1790700105865.jpg',
   },
   modules: [] as any[],
   lessons: [] as any[],

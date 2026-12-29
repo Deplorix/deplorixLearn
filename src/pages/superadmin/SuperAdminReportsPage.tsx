@@ -331,7 +331,7 @@ export const SuperAdminReportsPage: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2.5">
                           <img
-                            src={stu.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
+                            src={stu.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg'}
                             alt={stu.name}
                             className="w-8 h-8 rounded-full object-cover border border-purple-100"
                           />
@@ -419,7 +419,7 @@ export const SuperAdminReportsPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <img
-                      src={stu.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
+                      src={stu.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg'}
                       alt={stu.name}
                       className="w-12 h-12 rounded-2xl object-cover border border-purple-100 shadow-2xs"
                     />

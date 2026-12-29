@@ -106,7 +106,7 @@ export const StudentLifecycleModal: React.FC<StudentLifecycleModalProps> = ({
           <div className="p-5 rounded-3xl bg-slate-50 border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <img
-                src={data.user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg'}
+                src={data.user.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg'}
                 alt={data.user.name}
                 className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-sm"
               />

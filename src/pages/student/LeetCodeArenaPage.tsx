@@ -53,7 +53,7 @@ export const LeetCodeArenaPage: React.FC = () => {
   const [assignedMentor, setAssignedMentor] = useState<{ name: string; title: string; avatar: string }>({
     name: 'Assigned Faculty Mentor',
     title: '1-on-1 Faculty Reviewer',
-    avatar: '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
+    avatar: '/assets/images/avatar_mentor_lead_1790700055705.jpg',
   });
   const [reviews, setReviews] = useState<any[]>([]);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -1336,7 +1336,7 @@ export const LeetCodeArenaPage: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <img
-                    src={assignedMentor.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg'}
+                    src={assignedMentor.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg'}
                     alt={assignedMentor.name}
                     referrerPolicy="no-referrer"
                     className="w-10 h-10 rounded-full object-cover border border-purple-100"

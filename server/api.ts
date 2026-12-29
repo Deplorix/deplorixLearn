@@ -480,7 +480,7 @@ apiRouter.post('/auth/login', async (req, res) => {
           status: 'ACTIVE',
           first_login: true,
           access_expires_at: validUntilISO,
-          avatar: '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+          avatar: '/assets/images/avatar_student_lead_1790700069051.jpg',
           title: `${matchedLead.course_interest || 'DeploriX'} Scholar`,
           created_at: matchedLead.created_at || new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -537,7 +537,7 @@ apiRouter.post('/auth/login', async (req, res) => {
             status: 'ACTIVE',
             first_login: false,
             access_expires_at: claims.role === 'STUDENT' ? validUntilISO : undefined,
-            avatar: '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+            avatar: '/assets/images/avatar_student_lead_1790700069051.jpg',
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           };
@@ -1222,6 +1222,16 @@ apiRouter.put('/profile', authMiddleware, async (req: AuthenticatedRequest, res:
 
   const targetUser = ensureSessionEntitiesInDb(user);
 
+  const MAX_AVATAR_LEN = 2 * 1024 * 1024;
+  const sanitizeProfileUrl = (raw: any): string => {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    if (/^(javascript|vbscript|data):/i.test(trimmed)) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith('//')) return `https:${trimmed}`;
+    return `https://${trimmed}`;
+  };
+
   if (name !== undefined && String(name).trim()) targetUser.name = String(name).trim();
   if (email !== undefined && String(email).trim()) {
     const nextEmail = String(email).trim().toLowerCase();
@@ -1236,7 +1246,16 @@ apiRouter.put('/profile', authMiddleware, async (req: AuthenticatedRequest, res:
   if (phone !== undefined) targetUser.phone = String(phone).trim();
   if (title !== undefined) targetUser.title = String(title).trim();
   if (bio !== undefined) targetUser.bio = String(bio).trim();
-  if (avatar !== undefined && avatar) targetUser.avatar = avatar;
+  if (avatar !== undefined && avatar) {
+    const avatarStr = String(avatar).trim();
+    if (avatarStr.length > MAX_AVATAR_LEN) {
+      return res.status(400).json({ error: 'Profile image is too large. Please upload an image under 2 MB.' });
+    }
+    if (/^(javascript|vbscript):/i.test(avatarStr)) {
+      return res.status(400).json({ error: 'Invalid profile image URL.' });
+    }
+    targetUser.avatar = avatarStr;
+  }
   targetUser.updated_at = new Date().toISOString();
 
   // If student, sync profile and update academic / social fields if provided
@@ -1253,10 +1272,10 @@ apiRouter.put('/profile', authMiddleware, async (req: AuthenticatedRequest, res:
       if (req.body.year !== undefined) stu.year = String(req.body.year).trim();
       if (req.body.career_goal !== undefined) stu.career_goal = String(req.body.career_goal).trim();
       if (req.body.bio !== undefined) stu.bio = String(req.body.bio).trim();
-      if (req.body.linkedin_url !== undefined) stu.linkedin_url = String(req.body.linkedin_url).trim();
-      if (req.body.github_url !== undefined) stu.github_url = String(req.body.github_url).trim();
-      if (req.body.leetcode_url !== undefined) stu.leetcode_url = String(req.body.leetcode_url).trim();
-      if (req.body.portfolio_url !== undefined) stu.portfolio_url = String(req.body.portfolio_url).trim();
+      if (req.body.linkedin_url !== undefined) stu.linkedin_url = sanitizeProfileUrl(req.body.linkedin_url);
+      if (req.body.github_url !== undefined) stu.github_url = sanitizeProfileUrl(req.body.github_url);
+      if (req.body.leetcode_url !== undefined) stu.leetcode_url = sanitizeProfileUrl(req.body.leetcode_url);
+      if (req.body.portfolio_url !== undefined) stu.portfolio_url = sanitizeProfileUrl(req.body.portfolio_url);
       updatedStudent = stu;
     }
   }
@@ -1269,9 +1288,9 @@ apiRouter.put('/profile', authMiddleware, async (req: AuthenticatedRequest, res:
       mentor.name = targetUser.name;
       mentor.email = targetUser.email;
       mentor.phone = targetUser.phone;
-      if (req.body.linkedin_url !== undefined) mentor.linkedin_url = req.body.linkedin_url;
-      if (req.body.github_url !== undefined) mentor.github_url = req.body.github_url;
-      if (req.body.portfolio_url !== undefined) mentor.portfolio_url = req.body.portfolio_url;
+      if (req.body.linkedin_url !== undefined) mentor.linkedin_url = sanitizeProfileUrl(req.body.linkedin_url);
+      if (req.body.github_url !== undefined) mentor.github_url = sanitizeProfileUrl(req.body.github_url);
+      if (req.body.portfolio_url !== undefined) mentor.portfolio_url = sanitizeProfileUrl(req.body.portfolio_url);
       if (req.body.experience !== undefined) mentor.experience = req.body.experience;
       if (req.body.availability !== undefined) mentor.availability = req.body.availability;
       if (req.body.bio !== undefined) mentor.bio = req.body.bio;
@@ -1998,7 +2017,7 @@ apiRouter.post('/students', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'),
     status: 'ACTIVE',
     first_login: true,
     access_expires_at: validUntilISO,
-    avatar: '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+    avatar: '/assets/images/avatar_student_lead_1790700069051.jpg',
     title: 'Academy Learner',
     bio: `Enrolled student specializing in ${degree || 'Software Engineering'}.`,
     created_at: new Date().toISOString(),
@@ -2531,7 +2550,7 @@ apiRouter.get('/mentors/:id/profile', authMiddleware, (req: AuthenticatedRequest
   return res.json({
     mentor: {
       ...mentor,
-      avatar: user?.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
+      avatar: user?.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg',
       bio: mentor.bio || user?.bio || 'Senior Full-Stack Architect with hands-on production engineering experience.',
       title: user?.title || 'Lead Faculty & Staff Systems Architect',
     }
@@ -2663,7 +2682,7 @@ apiRouter.post('/mentors', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'), 
     password_hash: hashPassword(finalPassword),
     status: 'ACTIVE',
     first_login: true,
-    avatar: '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
+    avatar: '/assets/images/avatar_mentor_lead_1790700055705.jpg',
     title: 'Senior Faculty Mentor',
     bio: experience || 'Experienced software mentor.',
     created_at: new Date().toISOString(),
@@ -2896,11 +2915,11 @@ apiRouter.post('/admin/users', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN
   const finalPassword = cleanPasswordStr(password) || 'DeploriX@2026';
 
   const avatarMap: Record<Role, string> = {
-    SUPER_ADMIN: '/src/assets/images/avatar_super_admin_1790700041372.jpg',
-    ADMIN: '/src/assets/images/avatar_super_admin_1790700041372.jpg',
-    MENTOR: '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
-    BDE: '/src/assets/images/avatar_bde_lead_1790700087661.jpg',
-    STUDENT: '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+    SUPER_ADMIN: '/assets/images/avatar_super_admin_1790700041372.jpg',
+    ADMIN: '/assets/images/avatar_super_admin_1790700041372.jpg',
+    MENTOR: '/assets/images/avatar_mentor_lead_1790700055705.jpg',
+    BDE: '/assets/images/avatar_bde_lead_1790700087661.jpg',
+    STUDENT: '/assets/images/avatar_student_lead_1790700069051.jpg',
   };
 
   const anchoredForNewUser = targetRole === 'STUDENT' ? computeAnchoredValidUntil(new Date(), 90) : null;
@@ -3265,7 +3284,7 @@ apiRouter.post('/courses', authMiddleware, requireRole('SUPER_ADMIN', 'ADMIN'), 
     lessons_count: 0,
     total_enrolled: 0,
     fee: Number(fee) || 45000,
-    thumbnail: '/src/assets/images/cert_seal_gold_1790700105865.jpg',
+    thumbnail: '/assets/images/cert_seal_gold_1790700105865.jpg',
     created_at: new Date().toISOString(),
   };
 
@@ -6853,7 +6872,7 @@ apiRouter.get('/crm/bde/conversions-leaderboard', authMiddleware, (_req: Authent
       return {
         id: bde.user_id,
         name: bde.name,
-        avatar: '/src/assets/images/avatar_bde_lead_1790700087661.jpg',
+        avatar: '/assets/images/avatar_bde_lead_1790700087661.jpg',
         conversions: myPaidLeads.length,
         revenue,
         target: bde.monthly_target || 300000,
@@ -10311,7 +10330,7 @@ apiRouter.get('/crm/bde/commissions', authMiddleware, requireRole('SUPER_ADMIN',
       id: targetBde?.user_id || user.id,
       name: targetBde?.name || user.name,
       deplorix_id: targetBde?.deplorix_id || user.deplorix_id || 'DLX-BDE-000001',
-      avatar: '/src/assets/images/avatar_bde_lead_1790700087661.jpg',
+      avatar: '/assets/images/avatar_bde_lead_1790700087661.jpg',
       commission_rate: commissionRate,
       monthly_target: targetBde?.monthly_target || 300000,
       monthly_commission_target: monthlyCommissionTarget,
@@ -10418,7 +10437,7 @@ apiRouter.get('/student/linkedin/performance-snapshot', authMiddleware, (req: Au
       name: user.name,
       college: student?.college || '',
       headline: `${course?.title || 'DeploriX'} Fellow @ DeploriX`,
-      avatar: user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+      avatar: user.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg',
       course_title: course?.title || 'Enrolled Course',
       current_streak: streakDays,
       attendance: student?.attendance_percentage ?? 0,
@@ -10453,7 +10472,7 @@ apiRouter.post('/student/linkedin/publish', authMiddleware, (req: AuthenticatedR
     id: `post_sim_${Date.now()}`,
     student_id: user.id,
     student_name: user.name,
-    student_avatar: user.avatar || '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+    student_avatar: user.avatar || '/assets/images/avatar_student_lead_1790700069051.jpg',
     headline: user.title || 'DeploriX Fellow',
     template_type: template_type || 'CUSTOM',
     post_text: post_text.trim(),
@@ -11062,13 +11081,13 @@ apiRouter.get('/leetcode/problems', authMiddleware, (req: AuthenticatedRequest, 
           id: assignedMentor.user_id || assignedMentor.id,
           name: assignedMentor.name,
           title: (assignedMentor as any).title || (assignedMentor.expertise?.[0] ? `${assignedMentor.expertise[0]} Mentor` : 'Assigned Faculty Mentor'),
-          avatar: mentorUser?.avatar || '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
+          avatar: mentorUser?.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg',
         }
       : {
           id: '',
           name: 'Assigned Faculty Mentor',
           title: 'DeploriX Faculty Reviewer',
-          avatar: '/src/assets/images/avatar_mentor_lead_1790700055705.jpg',
+          avatar: '/assets/images/avatar_mentor_lead_1790700055705.jpg',
         },
     stats: {
       easy_solved: easySolved,
@@ -11331,7 +11350,10 @@ apiRouter.post('/leetcode/reviews/:id/evaluate', authMiddleware, requireRole('SU
 apiRouter.get('/student/profile', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const allStudents = db.get('students') || [];
-  const student = allStudents.find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
+  const normDid = normalizeIdStr(user.deplorix_id).toUpperCase();
+  const student = allStudents.find(
+    s => s.user_id === user.id || (normDid && normalizeIdStr(s.deplorix_id).toUpperCase() === normDid)
+  );
   if (student && (!student.batch_id || !student.mentor_id)) {
     bindStudentToStudyPlanAndBatch(student, {
       course_id: student.course_id || 'crs_02',
@@ -11342,16 +11364,19 @@ apiRouter.get('/student/profile', authMiddleware, (req: AuthenticatedRequest, re
   const bioInfo = student ? ensureStudentBioPortfolio(student, user) : null;
   const course = db.get('courses').find(c => c.id === student?.course_id) || db.get('courses')[0];
   const batch = student?.batch_id ? (db.get('batches') || []).find(b => b.id === student.batch_id) || null : null;
-  const mentor = db.get('mentors').find(m => m.user_id === student?.mentor_id || m.id === student?.mentor_id);
+  const rawMentor = db.get('mentors').find(m => m.user_id === student?.mentor_id || m.id === student?.mentor_id);
+  const mentorUser = rawMentor ? (db.get('users') || []).find(u => u.id === rawMentor.user_id) : null;
+  const mentor = rawMentor ? { ...rawMentor, avatar: mentorUser?.avatar || '' } : null;
   const resume = db.get('resumes').find(r => r.student_id === user.id);
   const portfolio = bioInfo?.portfolio || db.get('portfolios').find(p => p.student_id === user.id);
 
   const lcProgress = getOrInitLeetCodeProgress(user.id);
   const learnedDays = lcProgress.learnedDays || [];
   const reviews = (db.get('leetcodeReviews') || []).filter(r => r.student_id === user.id);
+  const { password_hash: _ph, ...safeUser } = user as any;
 
   return res.json({
-    user,
+    user: safeUser,
     student: {
       ...(student || {
         id: user.id,
@@ -11440,13 +11465,41 @@ apiRouter.put('/student/profile', authMiddleware, async (req: AuthenticatedReque
     skills
   } = req.body;
 
+  const MAX_AVATAR_LEN = 2 * 1024 * 1024;
+  const sanitizeProfileUrl = (raw: any): string => {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    if (/^(javascript|vbscript|data):/i.test(trimmed)) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith('//')) return `https:${trimmed}`;
+    return `https://${trimmed}`;
+  };
+
   // Update User
   if (name !== undefined && String(name).trim()) dbUser.name = String(name).trim();
-  if (email !== undefined && String(email).trim()) dbUser.email = String(email).trim().toLowerCase();
+  if (email !== undefined && String(email).trim()) {
+    const nextEmail = String(email).trim().toLowerCase();
+    const conflict = (db.get('users') || []).find(
+      u => u && u.id !== dbUser.id && (u.email || '').trim().toLowerCase() === nextEmail
+    );
+    if (conflict) {
+      return res.status(409).json({ error: 'Another account already uses this email address.' });
+    }
+    dbUser.email = nextEmail;
+  }
   if (phone !== undefined) dbUser.phone = String(phone).trim();
   if (bio !== undefined) dbUser.bio = String(bio).trim();
   if (title !== undefined) dbUser.title = String(title).trim();
-  if (avatar !== undefined && avatar) dbUser.avatar = avatar;
+  if (avatar !== undefined && avatar) {
+    const avatarStr = String(avatar).trim();
+    if (avatarStr.length > MAX_AVATAR_LEN) {
+      return res.status(400).json({ error: 'Profile image is too large. Please upload an image under 2 MB.' });
+    }
+    if (/^(javascript|vbscript):/i.test(avatarStr)) {
+      return res.status(400).json({ error: 'Invalid profile image URL.' });
+    }
+    dbUser.avatar = avatarStr;
+  }
   dbUser.updated_at = new Date().toISOString();
   syncSessionUser(dbUser);
 
@@ -11460,12 +11513,12 @@ apiRouter.put('/student/profile', authMiddleware, async (req: AuthenticatedReque
     if (degree !== undefined) student.degree = String(degree).trim();
     if (year !== undefined) student.year = String(year).trim();
     if (career_goal !== undefined) student.career_goal = String(career_goal).trim();
-    if (linkedin_url !== undefined) student.linkedin_url = String(linkedin_url).trim();
-    if (github_url !== undefined) student.github_url = String(github_url).trim();
-    if (leetcode_url !== undefined) student.leetcode_url = String(leetcode_url).trim();
+    if (linkedin_url !== undefined) student.linkedin_url = sanitizeProfileUrl(linkedin_url);
+    if (github_url !== undefined) student.github_url = sanitizeProfileUrl(github_url);
+    if (leetcode_url !== undefined) student.leetcode_url = sanitizeProfileUrl(leetcode_url);
     if (leetcode_handle !== undefined) student.leetcode_handle = String(leetcode_handle).trim();
-    if (portfolio_url !== undefined) student.portfolio_url = String(portfolio_url).trim();
-    if (resume_url !== undefined) student.resume_url = String(resume_url).trim();
+    if (portfolio_url !== undefined) student.portfolio_url = sanitizeProfileUrl(portfolio_url);
+    if (resume_url !== undefined) student.resume_url = sanitizeProfileUrl(resume_url);
     if (resume_name !== undefined) student.resume_name = String(resume_name).trim();
     if (bio !== undefined) student.bio = String(bio).trim();
     if (skills !== undefined) student.skills = Array.isArray(skills) ? skills : String(skills).split(',').map(s => s.trim()).filter(Boolean);
@@ -12409,7 +12462,7 @@ apiRouter.post('/backup/import', authMiddleware, requireRole('SUPER_ADMIN', 'ADM
           phone: item.phone || '',
           first_login: Boolean(item.first_login ?? false),
           password_hash: hashPassword('Deplorix@2026'),
-          avatar: item.avatar || '/src/assets/images/avatar_student_fellow_1790700075591.jpg',
+          avatar: item.avatar || '/assets/images/avatar_student_fellow_1790700075591.jpg',
           created_at: item.created_at || new Date().toISOString(),
           updated_at: new Date().toISOString()
         });

@@ -285,7 +285,7 @@ export async function issueStudentAccountWithCredentials(params: {
       status: 'ACTIVE',
       first_login: true,
       access_expires_at: validUntilISO,
-      avatar: '/src/assets/images/avatar_student_lead_1790700069051.jpg',
+      avatar: '/assets/images/avatar_student_lead_1790700069051.jpg',
       title: `${courseRecord.title} Scholar`,
       bio: `Mentored learner in ${courseRecord.title} (Valid 90 days until ${validUntilDisplay}).`,
       created_at: now.toISOString(),
