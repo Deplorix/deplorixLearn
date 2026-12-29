@@ -2016,7 +2016,11 @@ admissionsRouter.post('/payments/razorpay-webhook', async (req: express.Request,
     const signature = req.headers['x-razorpay-signature'] as string;
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'dlx_rzp_webhook_secret_2026';
 
-    // Verify webhook signature if present
+    // Require valid Razorpay HMAC signature in production or whenever secret is configured
+    const mustVerifySignature = Boolean(process.env.RAZORPAY_WEBHOOK_SECRET || process.env.VERCEL || process.env.NODE_ENV === 'production');
+    if (mustVerifySignature && !signature) {
+      return res.status(400).json({ error: 'Missing Razorpay webhook signature.' });
+    }
     if (signature) {
       const expectedSignature = crypto
         .createHmac('sha256', webhookSecret)

@@ -13376,6 +13376,10 @@ admissionsRouter.post("/payments/razorpay-webhook", async (req, res) => {
     const rawBody = req.rawBody || JSON.stringify(req.body);
     const signature = req.headers["x-razorpay-signature"];
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "dlx_rzp_webhook_secret_2026";
+    const mustVerifySignature = Boolean(process.env.RAZORPAY_WEBHOOK_SECRET || process.env.VERCEL || process.env.NODE_ENV === "production");
+    if (mustVerifySignature && !signature) {
+      return res.status(400).json({ error: "Missing Razorpay webhook signature." });
+    }
     if (signature) {
       const expectedSignature = crypto5.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
       if (expectedSignature !== signature) {
@@ -16621,7 +16625,10 @@ apiRouter.get("/profile", authMiddleware, (req, res) => {
   const user = req.user;
   let roleDetails = null;
   if (user.role === "STUDENT") {
-    roleDetails = db.get("students").find((s) => s.user_id === user.id);
+    const normDid = normalizeIdStr(user.deplorix_id).toUpperCase();
+    roleDetails = db.get("students").find(
+      (s) => s.user_id === user.id || normDid && normalizeIdStr(s.deplorix_id).toUpperCase() === normDid
+    );
   } else if (user.role === "MENTOR") {
     roleDetails = db.get("mentors").find((m) => m.user_id === user.id);
   } else if (user.role === "BDE") {
@@ -16640,7 +16647,16 @@ apiRouter.put("/profile", authMiddleware, async (req, res) => {
   const { name, email, phone, title, bio, avatar } = req.body;
   const targetUser = ensureSessionEntitiesInDb(user);
   if (name !== void 0 && String(name).trim()) targetUser.name = String(name).trim();
-  if (email !== void 0 && String(email).trim()) targetUser.email = String(email).trim().toLowerCase();
+  if (email !== void 0 && String(email).trim()) {
+    const nextEmail = String(email).trim().toLowerCase();
+    const conflict = (db.get("users") || []).find(
+      (u) => u && u.id !== targetUser.id && (u.email || "").trim().toLowerCase() === nextEmail
+    );
+    if (conflict) {
+      return res.status(409).json({ error: "Another account already uses this email address." });
+    }
+    targetUser.email = nextEmail;
+  }
   if (phone !== void 0) targetUser.phone = String(phone).trim();
   if (title !== void 0) targetUser.title = String(title).trim();
   if (bio !== void 0) targetUser.bio = String(bio).trim();
@@ -16697,6 +16713,17 @@ apiRouter.put("/profile", authMiddleware, async (req, res) => {
     syncUserAndStudentToSupabase(targetUser, updatedStudent)
   ]);
   const freshToken = createSession(targetUser, updatedStudent || null);
+  try {
+    const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production" || !!process.env.VERCEL;
+    res.cookie("token", freshToken, {
+      httpOnly: true,
+      secure: isHttps,
+      sameSite: isHttps ? "none" : "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1e3,
+      path: "/"
+    });
+  } catch {
+  }
   db.logAudit(
     { id: targetUser.id, deplorix_id: targetUser.deplorix_id, name: targetUser.name, role: targetUser.role },
     "PROFILE_UPDATED",
@@ -18421,7 +18448,7 @@ apiRouter.delete("/courses/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADM
   );
   return res.json({ message: `Course ${removedCourse.title} deleted successfully.` });
 });
-apiRouter.post("/courses/:id/modules", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.post("/courses/:id/modules", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const course = db.get("courses").find((c) => c.id === req.params.id);
   if (!course) return res.status(404).json({ error: "Course not found." });
   const { title, description, order, objectives } = req.body;
@@ -18444,11 +18471,11 @@ apiRouter.post("/courses/:id/modules", authMiddleware, requireRole("SUPER_ADMIN"
   allModules.push(newModule);
   course.modules_count = existingCourseModules.length + 1;
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({ event: "module_created", entity: "COURSE", action: "UPDATED", data: { course_id: course.id, module_id: newModId } });
   return res.json({ message: "Module added successfully.", module: newModule });
 });
-apiRouter.put("/modules/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.put("/modules/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const mod = db.get("modules").find((m) => m.id === req.params.id);
   if (!mod) return res.status(404).json({ error: "Module not found." });
   const { title, description, order, objectives } = req.body;
@@ -18457,11 +18484,11 @@ apiRouter.put("/modules/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"
   if (order !== void 0) mod.order = Number(order);
   if (objectives !== void 0) mod.objectives = Array.isArray(objectives) ? objectives : [objectives];
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({ event: "module_updated", entity: "COURSE", action: "UPDATED", data: { module_id: mod.id } });
   return res.json({ message: "Module updated successfully.", module: mod });
 });
-apiRouter.delete("/modules/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.delete("/modules/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const modIdx = db.get("modules").findIndex((m) => m.id === req.params.id);
   if (modIdx === -1) return res.status(404).json({ error: "Module not found." });
   const [removedMod] = db.get("modules").splice(modIdx, 1);
@@ -18476,11 +18503,11 @@ apiRouter.delete("/modules/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADM
     course.modules_count = Math.max(0, (course.modules_count || 1) - 1);
   }
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({ event: "module_deleted", entity: "COURSE", action: "UPDATED", data: { module_id: removedMod.id } });
   return res.json({ message: "Module deleted successfully." });
 });
-apiRouter.post("/modules/:id/lessons", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.post("/modules/:id/lessons", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const mod = db.get("modules").find((m) => m.id === req.params.id);
   if (!mod) return res.status(404).json({ error: "Module not found." });
   const { title, duration, type, video_url, content, order, scheduled_date, scheduled_time, day_number } = req.body;
@@ -18515,7 +18542,7 @@ apiRouter.post("/modules/:id/lessons", authMiddleware, requireRole("SUPER_ADMIN"
     course.lessons_count = (course.lessons_count || 0) + 1;
   }
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({ event: "lesson_created", entity: "COURSE", action: "UPDATED", data: { lesson_id: newLesson.id, course_id: mod.course_id } });
   try {
     const enrolledStudents = (db.get("students") || []).filter(
@@ -18537,7 +18564,7 @@ apiRouter.post("/modules/:id/lessons", authMiddleware, requireRole("SUPER_ADMIN"
   }
   return res.json({ message: "Lesson / Video added successfully.", lesson: newLesson });
 });
-apiRouter.put("/modules/:id/lessons/reorder", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.put("/modules/:id/lessons/reorder", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const mod = db.get("modules").find((m) => m.id === req.params.id);
   if (!mod) return res.status(404).json({ error: "Module not found." });
   const lessonIds = req.body?.lesson_ids;
@@ -18561,7 +18588,7 @@ apiRouter.put("/modules/:id/lessons/reorder", authMiddleware, requireRole("SUPER
     }
   });
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({
     event: "lessons_reordered",
     entity: "COURSE",
@@ -18570,7 +18597,7 @@ apiRouter.put("/modules/:id/lessons/reorder", authMiddleware, requireRole("SUPER
   });
   return res.json({ message: "Module lesson order updated.", lesson_ids: lessonIds });
 });
-apiRouter.put("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.put("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const lesson = db.get("lessons").find((l) => l.id === req.params.id);
   if (!lesson) return res.status(404).json({ error: "Lesson not found." });
   const { title, duration, type, video_url, content, order, scheduled_date, scheduled_time } = req.body;
@@ -18597,7 +18624,7 @@ apiRouter.put("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"
     lesson.published_at = nowIso;
   }
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({ event: "lesson_updated", entity: "COURSE", action: "UPDATED", data: { lesson_id: lesson.id, course_id: lesson.course_id } });
   if (lesson.video_url && lesson.video_url !== previousVideoUrl) {
     try {
@@ -18622,7 +18649,7 @@ apiRouter.put("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"
   }
   return res.json({ message: "Lesson / Video updated successfully.", lesson });
 });
-apiRouter.delete("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.delete("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const allLessons = db.get("lessons");
   const lIdx = allLessons.findIndex((l) => l.id === req.params.id);
   if (lIdx === -1) return res.status(404).json({ error: "Lesson not found." });
@@ -18636,11 +18663,11 @@ apiRouter.delete("/lessons/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADM
     course.lessons_count = Math.max(0, (course.lessons_count || 1) - 1);
   }
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   broadcastRealtimeEvent({ event: "lesson_deleted", entity: "COURSE", action: "UPDATED", data: { lesson_id: removedLesson.id } });
   return res.json({ message: "Lesson deleted successfully." });
 });
-apiRouter.post("/modules/:id/quizzes", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
+apiRouter.post("/modules/:id/quizzes", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const mod = db.get("modules").find((m) => m.id === req.params.id);
   if (!mod) return res.status(404).json({ error: "Module not found." });
   const { title, passing_score, time_limit_minutes, questions } = req.body;
@@ -18672,6 +18699,7 @@ apiRouter.post("/modules/:id/quizzes", authMiddleware, requireRole("SUPER_ADMIN"
     mod.quiz_id = quiz.id;
   }
   db.save();
+  await db.flushToSupabase();
   return res.json({ message: "Quiz updated successfully.", quiz });
 });
 apiRouter.put("/quizzes/:id", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (req, res) => {
@@ -21796,7 +21824,7 @@ apiRouter.post("/crm/payments/create-link", authMiddleware, requireRole("SUPER_A
     error: "Payment link generation is permanently disabled. Use Super Admin Direct Credential Issuance instead."
   });
 });
-apiRouter.post("/payments/verify-webhook", async (req, res) => {
+apiRouter.post("/payments/verify-webhook", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const { payment_id, transaction_id, provider } = req.body;
   if (!payment_id) {
     return res.status(400).json({ error: "Payment ID is required." });
@@ -24639,11 +24667,11 @@ apiRouter.post("/student/social-optimizer/auto-pilot/trigger", authMiddleware, a
     });
   }
 });
-apiRouter.get("/cron/status", (_req, res) => {
+apiRouter.get("/cron/status", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (_req, res) => {
   const status = getBackgroundWorkersStatus();
   return res.json(status);
 });
-apiRouter.post("/cron/trigger-linkedin", authMiddleware, async (req, res) => {
+apiRouter.post("/cron/trigger-linkedin", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   try {
     const result = await runLinkedInCronJob();
     return res.json({
@@ -24655,7 +24683,7 @@ apiRouter.post("/cron/trigger-linkedin", authMiddleware, async (req, res) => {
     return res.status(500).json({ error: err.message || "Failed to trigger LinkedIn cron job" });
   }
 });
-apiRouter.post("/cron/trigger-github-poll", authMiddleware, async (req, res) => {
+apiRouter.post("/cron/trigger-github-poll", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   try {
     const result = await runGitHubWorkerJob();
     return res.json({
@@ -24667,18 +24695,18 @@ apiRouter.post("/cron/trigger-github-poll", authMiddleware, async (req, res) => 
     return res.status(500).json({ error: err.message || "Failed to trigger GitHub worker poller" });
   }
 });
-apiRouter.get("/integrations/supabase/status", async (_req, res) => {
+apiRouter.get("/integrations/supabase/status", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (_req, res) => {
   const status = await checkSupabaseHealth();
   return res.json(status);
 });
-apiRouter.get("/integrations/supabase/schema", authMiddleware, (_req, res) => {
+apiRouter.get("/integrations/supabase/schema", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), (_req, res) => {
   const sql = getSupabaseSchemaSql();
   return res.json({
     sql,
     project_id: process.env.SUPABASE_PROJECT_ID || "xtgitpxvtpczgyxlyqjd"
   });
 });
-apiRouter.post("/integrations/supabase/sync-all", authMiddleware, async (req, res) => {
+apiRouter.post("/integrations/supabase/sync-all", authMiddleware, requireRole("SUPER_ADMIN", "ADMIN"), async (req, res) => {
   const users = db.get("users") || [];
   const counts = await syncAllDatabaseToSupabase({
     users,
@@ -25242,6 +25270,17 @@ apiRouter.put("/student/profile", authMiddleware, async (req, res) => {
     syncUserAndStudentToSupabase(dbUser, student)
   ]);
   const freshToken = createSession(dbUser, student || null);
+  try {
+    const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production" || !!process.env.VERCEL;
+    res.cookie("token", freshToken, {
+      httpOnly: true,
+      secure: isHttps,
+      sameSite: isHttps ? "none" : "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1e3,
+      path: "/"
+    });
+  } catch {
+  }
   db.logAudit(
     { id: dbUser.id, deplorix_id: dbUser.deplorix_id, name: dbUser.name, role: dbUser.role },
     "STUDENT_PROFILE_UPDATED",
@@ -26375,7 +26414,10 @@ apiRouter.post("/ai/interview/complete", authMiddleware, (req, res) => {
     total_questions: totalQuestions
   });
 });
-apiRouter.post("/dev/reset-seed", (req, res) => {
+apiRouter.post("/dev/reset-seed", authMiddleware, requireRole("SUPER_ADMIN"), (req, res) => {
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+    return res.status(403).json({ error: "Database seed reset is disabled in production environments." });
+  }
   db.resetToSeed();
   return res.json({ message: "Database reset to initial demo seed data successfully." });
 });

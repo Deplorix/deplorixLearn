@@ -677,12 +677,39 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 </button>
               )}
               <button
-                onClick={handleOpenAddModule}
+                onClick={async () => {
+                  const firstMod = curriculumData.modules[0];
+                  if (firstMod) {
+                    handleOpenAddLesson(firstMod.id);
+                    return;
+                  }
+                  if (!activeCourseId) return;
+                  try {
+                    const created = await api.addCourseModule(activeCourseId, {
+                      title: `${curriculumData.course?.title || 'Course'} Curriculum`,
+                      description: 'Sequential Day 1 to Day N curriculum',
+                      order: 1,
+                    });
+                    await refreshCurriculum();
+                    if (created?.module?.id) handleOpenAddLesson(created.module.id);
+                  } catch (err: any) {
+                    showToast(err.message || 'Failed to initialize curriculum');
+                  }
+                }}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Module</span>
+                <span>Add Day / Lesson</span>
               </button>
+              {curriculumData.modules[0] && (
+                <button
+                  onClick={() => handleOpenEditQuiz(curriculumData.modules[0])}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:text-purple-700 flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap"
+                >
+                  <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+                  <span>{curriculumData.quizzes.length > 0 ? 'Edit Quiz' : 'Add Quiz'}</span>
+                </button>
+              )}
               <button
                 onClick={() => setActiveCourseId(null)}
                 className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
@@ -692,177 +719,126 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
             </div>
           </div>
 
-          {/* Modules List */}
-          <div className="space-y-4">
-            {curriculumData.modules.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs">
-                No modules authored yet. Click "Add Module" above to start building the curriculum.
-              </div>
-            ) : (
-              curriculumData.modules.map((mod: any, idx: number) => {
-                const modLessons = curriculumData.lessons
-                  .filter((l: any) => l.module_id === mod.id)
-                  .sort((a: any, b: any) =>
-                    (a.day_number || a.order || 0) - (b.day_number || b.order || 0) ||
-                    (a.order || 0) - (b.order || 0)
-                  );
-                const modQuiz = curriculumData.quizzes.find((q: any) => q.module_id === mod.id || q.id === mod.quiz_id);
+          {/* Flat Day 1 -> Day N Curriculum List (No Add/Remove Module UI) */}
+          {(() => {
+            const orderedLessons = [...curriculumData.lessons].sort(
+              (a: any, b: any) =>
+                (a.day_number || a.order || 0) - (b.day_number || b.order || 0) ||
+                (a.order || 0) - (b.order || 0)
+            );
+            const primaryModuleId = curriculumData.modules[0]?.id || orderedLessons[0]?.module_id || '';
 
-                return (
-                  <div
-                    key={mod.id}
-                    className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4"
-                  >
-                    {/* Module Header Bar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
-                      <div className="flex items-center gap-3">
-                        <span className="w-7 h-7 rounded-xl bg-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0">
-                          {idx + 1}
-                        </span>
-                        <div>
-                          <h4 className="text-sm font-extrabold text-slate-900">{mod.title}</h4>
-                          <p className="text-xs text-slate-500 line-clamp-1">{mod.description}</p>
-                        </div>
-                      </div>
+            if (orderedLessons.length === 0) {
+              return (
+                <div className="py-12 text-center text-slate-400 text-xs">
+                  No lessons authored yet. Click &quot;Add Day / Lesson&quot; above to add Day 1.
+                </div>
+              );
+            }
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          onClick={() => handleOpenAddLesson(mod.id)}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-purple-700 text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5 text-purple-600" />
-                          <span>Add Lesson / Video</span>
-                        </button>
-                        <button
-                          onClick={() => handleOpenEditQuiz(mod)}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-purple-700 text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer"
-                        >
-                          <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
-                          <span>{modQuiz ? 'Edit Quiz' : 'Add Quiz'}</span>
-                        </button>
-                        <button
-                          onClick={() => handleOpenEditModule(mod)}
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-purple-600 hover:bg-white"
-                          title="Edit Module Details"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteModule(mod.id)}
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-white"
-                          title="Delete Module"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+            return (
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    Day-by-Day Curriculum ({orderedLessons.length} Days / Video Lectures)
+                  </span>
+                  {orderedLessons.length > 1 && (
+                    <p className="text-[10px] text-slate-500">
+                      Drag any lesson card to reorder Day 1, Day 2, and following days.
+                    </p>
+                  )}
+                </div>
 
-                    {/* Lessons & Videos inside this module */}
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Lessons & Video Lectures ({modLessons.length})
-                      </span>
-                      {modLessons.length > 1 && (
-                        <p className="text-[10px] text-slate-500">
-                          Drag lessons within this module to set the Day 1, Day 2, and following video order.
-                        </p>
-                      )}
-
-                      {modLessons.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic py-2">
-                          No lessons added yet. Click "+ Add Lesson / Video".
-                        </p>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                          {modLessons.map((les: any, lessonIndex: number) => (
-                            <div
-                              key={les.id}
-                              draggable={!isReorderingModuleId}
-                              onDragStart={(event) => {
-                                event.dataTransfer.effectAllowed = 'move';
-                                event.dataTransfer.setData('text/plain', les.id);
-                                setDraggedLessonId(les.id);
-                              }}
-                              onDragOver={(event) => {
-                                event.preventDefault();
-                                event.dataTransfer.dropEffect = 'move';
-                              }}
-                              onDrop={(event) => handleLessonDrop(event, mod.id, les.id, modLessons)}
-                              onDragEnd={() => setDraggedLessonId(null)}
-                              aria-label={`Day ${lessonIndex + 1}: ${les.title}. Drag to reorder within this module.`}
-                              className={`p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3 shadow-2xs hover:border-purple-200 transition-all ${
-                                draggedLessonId === les.id ? 'opacity-50' : ''
-                              } ${isReorderingModuleId ? 'cursor-wait' : 'cursor-grab active:cursor-grabbing'}`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <GripVertical className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-                                <div className="p-2 rounded-lg bg-purple-50 text-purple-700 shrink-0">
-                                  {les.type === 'VIDEO' ? (
-                                    <Video className="w-3.5 h-3.5" />
-                                  ) : (
-                                    <FileCheck2 className="w-3.5 h-3.5" />
-                                  )}
-                                </div>
-                                <div className="min-w-0">
-                                  <h5 className="text-xs font-bold text-slate-800 truncate">
-                                    {les.title}
-                                  </h5>
-                                  <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-medium tabular-nums">
-                                    <span className="font-bold text-slate-700">Day {String(lessonIndex + 1).padStart(2, '0')}</span>
-                                    <span>·</span>
-                                    <span>{les.duration || '45 mins'}</span>
-                                    <span>·</span>
-                                    <span className="uppercase text-purple-600 font-bold">{les.type}</span>
-                                    {(les.scheduled_date || les.published_at) && (
-                                      <>
-                                        <span>·</span>
-                                        <span className="inline-flex items-center gap-0.5">
-                                          <Calendar className="w-3 h-3 text-purple-500" />
-                                          {les.scheduled_date
-                                            ? formatScheduledSlot(les.scheduled_date, les.scheduled_time, les.published_at)
-                                            : formatExactDateTime(les.published_at)}
-                                        </span>
-                                      </>
-                                    )}
-                                    {les.video_url && (
-                                      <>
-                                        <span>·</span>
-                                        <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                                          <PlayCircle className="w-3 h-3" />
-                                          In-App Video Linked
-                                        </span>
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  onClick={() => handleOpenEditLesson(les)}
-                                  className="p-1 rounded-lg text-slate-400 hover:text-purple-600 hover:bg-slate-50"
-                                  title="Edit Lesson & Video URL"
-                                >
-                                  <Edit className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteLesson(les.id)}
-                                  className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-50"
-                                  title="Delete Lesson"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {orderedLessons.map((les: any, lessonIndex: number) => {
+                    const targetModId = les.module_id || primaryModuleId;
+                    const sameModLessons = orderedLessons.filter((x: any) => (x.module_id || primaryModuleId) === targetModId);
+                    return (
+                      <div
+                        key={les.id}
+                        draggable={!isReorderingModuleId}
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = 'move';
+                          event.dataTransfer.setData('text/plain', les.id);
+                          setDraggedLessonId(les.id);
+                        }}
+                        onDragOver={(event) => {
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = 'move';
+                        }}
+                        onDrop={(event) => handleLessonDrop(event, targetModId, les.id, sameModLessons)}
+                        onDragEnd={() => setDraggedLessonId(null)}
+                        aria-label={`Day ${lessonIndex + 1}: ${les.title}. Drag to reorder.`}
+                        className={`p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3 shadow-2xs hover:border-purple-200 transition-all ${
+                          draggedLessonId === les.id ? 'opacity-50' : ''
+                        } ${isReorderingModuleId ? 'cursor-wait' : 'cursor-grab active:cursor-grabbing'}`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <GripVertical className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                          <div className="p-2 rounded-lg bg-purple-50 text-purple-700 shrink-0">
+                            {les.type === 'VIDEO' ? (
+                              <Video className="w-3.5 h-3.5" />
+                            ) : (
+                              <FileCheck2 className="w-3.5 h-3.5" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <h5 className="text-xs font-bold text-slate-800 truncate">
+                              {les.title}
+                            </h5>
+                            <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-medium tabular-nums">
+                              <span className="font-bold text-purple-700">Day {String(lessonIndex + 1).padStart(2, '0')}</span>
+                              <span>·</span>
+                              <span>{les.duration || '45 mins'}</span>
+                              <span>·</span>
+                              <span className="uppercase text-purple-600 font-bold">{les.type}</span>
+                              {(les.scheduled_date || les.published_at) && (
+                                <>
+                                  <span>·</span>
+                                  <span className="inline-flex items-center gap-0.5">
+                                    <Calendar className="w-3 h-3 text-purple-500" />
+                                    {les.scheduled_date
+                                      ? formatScheduledSlot(les.scheduled_date, les.scheduled_time, les.published_at)
+                                      : formatExactDateTime(les.published_at)}
+                                  </span>
+                                </>
+                              )}
+                              {les.video_url && (
+                                <>
+                                  <span>·</span>
+                                  <span className="text-emerald-600 font-bold flex items-center gap-0.5">
+                                    <PlayCircle className="w-3 h-3" />
+                                    In-App Video Linked
+                                  </span>
+                                </>
+                              )}
                             </div>
-                          ))}
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => handleOpenEditLesson(les)}
+                            className="p-1 rounded-lg text-slate-400 hover:text-purple-600 hover:bg-slate-50"
+                            title="Edit Lesson & Video URL"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteLesson(les.id)}
+                            className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-50"
+                            title="Delete Lesson"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -883,7 +859,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setTitle(e.target.value)}
               required
               placeholder="e.g. Distributed Cloud Systems Engineering"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -894,7 +870,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="Outline learning outcomes, technology stack, and objectives..."
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+              className="w-full p-2.5 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -906,7 +882,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
                 placeholder="16 Weeks"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -915,7 +891,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 type="number"
                 value={fee}
                 onChange={(e) => setFee(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -925,7 +901,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
             >
               <option value="Basic / Starter">Basic / Starter (~₹3,200)</option>
               <option value="Starter / Advanced">Medium / Starter (~₹4,200)</option>
@@ -979,7 +955,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
                 rows={3}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full p-2.5 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -990,7 +966,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                   type="text"
                   value={editDuration}
                   onChange={(e) => setEditDuration(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
@@ -999,7 +975,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                   type="number"
                   value={editFee}
                   onChange={(e) => setEditFee(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
+                  className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
                 />
               </div>
             </div>
@@ -1011,7 +987,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                   type="text"
                   value={editLevel}
                   onChange={(e) => setEditLevel(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
@@ -1082,7 +1058,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setModuleTitle(e.target.value)}
               required
               placeholder="e.g. Distributed Caching & Redis Pipelines"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
             />
           </div>
 
@@ -1104,7 +1080,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setModuleDesc(e.target.value)}
               rows={2}
               placeholder="Overview of syllabus covered in this module..."
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+              className="w-full p-2.5 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -1117,7 +1093,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setModuleObjectives(e.target.value)}
               rows={3}
               placeholder="Master Redis data structures&#10;Implement write-through caching&#10;Optimize query latency"
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-mono text-[11px]"
+              className="w-full p-2.5 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-mono text-[11px]"
             />
           </div>
 
@@ -1157,7 +1133,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               onChange={(e) => setLessonTitle(e.target.value)}
               required
               placeholder="e.g. Asynchronous Event Loops & Concurrency"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
+              className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-bold"
             />
           </div>
 
@@ -1167,7 +1143,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
               <select
                 value={lessonType}
                 onChange={(e) => setLessonType(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
+                className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-semibold"
               >
                 <option value="VIDEO">VIDEO (Lecture)</option>
                 <option value="PRACTICAL">PRACTICAL (Hands-on)</option>
@@ -1202,7 +1178,7 @@ export const AdminCoursesPage: React.FC<AdminCoursesPageProps> = ({ onNavigate }
                 type="time"
                 value={lessonScheduledTime}
                 onChange={(e) => setLessonScheduledTime(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                className="w-full px-3 py-2 text-slate-900 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
               />
             </div>
           </div>
