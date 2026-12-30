@@ -73,6 +73,7 @@ export interface SmartSchedulerDay {
   status: SchedulerDayStatus;
   attendance_remark: string;
   scheduled_lesson: SmartSchedulerLessonRef | null;
+  scheduled_lessons?: SmartSchedulerLessonRef[];
   makeup_tasks: SmartSchedulerMakeupTask[];
 }
 
@@ -203,10 +204,12 @@ export function buildSmartSchedulerForStudent(params: {
     guard++;
   }
 
-  // Index hydrated lessons by day_number and unlock_date
+  // Index hydrated lessons by exact scheduled_date/unlock_date (all classes for each day)
+  // and keep a day_number fallback for older datasets.
   const lessonByDayMap = new Map<number, SmartSchedulerLessonRef>();
-  const lessonByDateMap = new Map<string, SmartSchedulerLessonRef>();
+  const lessonsByDateMap = new Map<string, SmartSchedulerLessonRef[]>();
   for (const les of hydratedLessons) {
+    const lessonDate = (les as { scheduled_date?: string }).scheduled_date || les.unlock_date;
     const ref: SmartSchedulerLessonRef = {
       id: les.id,
       module_id: les.module_id,
@@ -219,7 +222,7 @@ export function buildSmartSchedulerForStudent(params: {
       description: (les as { description?: string }).description,
       code_starter: les.code_starter,
       language: les.language,
-      unlock_date: les.unlock_date,
+      unlock_date: les.unlock_date || lessonDate || '',
       is_unlocked: les.is_unlocked !== false,
       is_completed: completedLessonSet.has(les.id),
       is_viewed: viewedLessonSet.has(les.id),
@@ -228,8 +231,11 @@ export function buildSmartSchedulerForStudent(params: {
     if (!lessonByDayMap.has(ref.day_number)) {
       lessonByDayMap.set(ref.day_number, ref);
     }
-    if (ref.unlock_date && !lessonByDateMap.has(ref.unlock_date)) {
-      lessonByDateMap.set(ref.unlock_date, ref);
+    if (lessonDate) {
+      const dateKey = toUtcYmd(lessonDate);
+      const bucket = lessonsByDateMap.get(dateKey) || [];
+      bucket.push(ref);
+      lessonsByDateMap.set(dateKey, bucket);
     }
   }
 
@@ -424,10 +430,17 @@ export function buildSmartSchedulerForStudent(params: {
     const inResidencyWindow =
       dateYmd >= metrics.enrollment_date && dateYmd <= metrics.valid_until;
 
+    const scheduledLessonsForDay = !isWeekend ? (lessonsByDateMap.get(dateYmd) || []) : [];
     const scheduledLesson =
+      scheduledLessonsForDay[0] ||
       (studyDayNum ? lessonByDayMap.get(studyDayNum) : undefined) ||
-      (!isWeekend ? lessonByDateMap.get(dateYmd) : undefined) ||
       null;
+    const effectiveLessons =
+      scheduledLessonsForDay.length > 0
+        ? scheduledLessonsForDay
+        : scheduledLesson
+        ? [scheduledLesson]
+        : [];
 
     if (isWeekend) {
       return {
@@ -439,8 +452,9 @@ export function buildSmartSchedulerForStudent(params: {
         in_residency_window: false,
         study_day_number: null,
         status: 'WEEKEND',
-        attendance_remark: 'Saturday & Sunday are excluded — does not count toward 90-day residency or absences.',
+        attendance_remark: 'Saturday & Sunday are excluded — does not count toward batch residency or absences.',
         scheduled_lesson: null,
+        scheduled_lessons: [],
         makeup_tasks: [],
       };
     }
@@ -484,6 +498,7 @@ export function buildSmartSchedulerForStudent(params: {
       status,
       attendance_remark: remark,
       scheduled_lesson: scheduledLesson,
+      scheduled_lessons: effectiveLessons,
       makeup_tasks: makeupTasks,
     };
   };

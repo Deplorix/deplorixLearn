@@ -173,11 +173,12 @@ export function computeResidencyMetrics(
     : countWeekdaysInclusive(enrollmentYmd, todayYmd);
   const elapsedDays = Math.max(0, rawElapsed);
 
-  const nextCalendarDay = addDaysToYmd(todayYmd, 1);
+  const remainingStart =
+    todayYmd < enrollmentYmd ? enrollmentYmd : addDaysToYmd(todayYmd, 1);
   const daysRemaining =
     todayYmd >= validUntilYmd
       ? 0
-      : countWeekdaysInclusive(nextCalendarDay, validUntilYmd);
+      : countWeekdaysInclusive(remainingStart, validUntilYmd);
 
   const isExpired = todayYmd > validUntilYmd;
 

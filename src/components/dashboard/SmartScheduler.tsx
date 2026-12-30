@@ -78,6 +78,7 @@ export interface SmartSchedulerDay {
     | 'OUTSIDE_WINDOW';
   attendance_remark: string;
   scheduled_lesson: SmartSchedulerLessonRef | null;
+  scheduled_lessons?: SmartSchedulerLessonRef[];
   makeup_tasks: SmartSchedulerMakeupTask[];
 }
 
@@ -432,7 +433,7 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800">
         <div className="p-4">
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
-            90-Day Mon–Fri Residency
+            {summary.validity_days}-Day Mon–Fri Batch
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <strong className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
@@ -617,7 +618,20 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
                       </div>
                     ) : day.in_residency_window ? (
                       <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                        {day.scheduled_lesson ? `Lesson ${day.scheduled_lesson.day_number}` : 'Study'}
+                        {(() => {
+                          const dayList =
+                            day.scheduled_lessons && day.scheduled_lessons.length > 0
+                              ? day.scheduled_lessons
+                              : day.scheduled_lesson
+                              ? [day.scheduled_lesson]
+                              : [];
+                          if (dayList.length === 0) return 'Practice';
+                          if (dayList.length === 1) return `Day ${dayList[0].day_number} · 1 class`;
+                          const doneCount = dayList.filter((l) => l.is_completed).length;
+                          return doneCount > 0
+                            ? `${doneCount}/${dayList.length} classes`
+                            : `${dayList.length} classes`;
+                        })()}
                       </div>
                     ) : null}
                   </div>
@@ -712,63 +726,91 @@ export const SmartScheduler: React.FC<SmartSchedulerProps> = ({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                    Scheduled Daily Class
-                  </span>
-                  {selectedDay.scheduled_lesson ? (
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="text-[11px] font-bold text-purple-700 dark:text-purple-400 block">
-                            Day {String(selectedDay.scheduled_lesson.day_number).padStart(2, '0')} · {selectedDay.scheduled_lesson.module_title}
+                  {(() => {
+                    const dayLessons =
+                      selectedDay.scheduled_lessons && selectedDay.scheduled_lessons.length > 0
+                        ? selectedDay.scheduled_lessons
+                        : selectedDay.scheduled_lesson
+                        ? [selectedDay.scheduled_lesson]
+                        : [];
+                    return (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                            Scheduled Daily Classes ({dayLessons.length})
                           </span>
-                          <h4 className="text-xs font-extrabold text-slate-900 dark:text-white leading-snug mt-0.5">
-                            {selectedDay.scheduled_lesson.title}
-                          </h4>
+                          {dayLessons.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('/student/course')}
+                              className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+                            >
+                              View Full Course
+                            </button>
+                          )}
                         </div>
-                        <span className="text-[11px] font-mono text-slate-500 tabular-nums shrink-0">
-                          {selectedDay.scheduled_lesson.duration}
-                        </span>
-                      </div>
+                        {dayLessons.length > 0 ? (
+                          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                            {dayLessons.map((les) => (
+                              <div
+                                key={les.id}
+                                className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 space-y-2"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <span className="text-[11px] font-bold text-purple-700 dark:text-purple-400 block">
+                                      Day {String(les.day_number).padStart(2, '0')} · {les.module_title}
+                                    </span>
+                                    <h4 className="text-xs font-extrabold text-slate-900 dark:text-white leading-snug mt-0.5">
+                                      {les.title}
+                                    </h4>
+                                  </div>
+                                  <span className="text-[11px] font-mono text-slate-500 tabular-nums shrink-0">
+                                    {les.duration}
+                                  </span>
+                                </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span
-                          className={`text-[11px] font-bold ${
-                            selectedDay.scheduled_lesson.is_completed
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : selectedDay.scheduled_lesson.is_unlocked
-                              ? 'text-purple-700 dark:text-purple-300'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          {selectedDay.scheduled_lesson.is_completed
-                            ? 'Completed'
-                            : selectedDay.scheduled_lesson.is_unlocked
-                            ? 'Unlocked & Ready'
-                            : 'Locked until prior day'}
-                        </span>
+                                <div className="flex items-center justify-between gap-2 pt-0.5">
+                                  <span
+                                    className={`text-[11px] font-bold ${
+                                      les.is_completed
+                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                        : les.is_unlocked
+                                        ? 'text-purple-700 dark:text-purple-300'
+                                        : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {les.is_completed
+                                      ? 'Completed'
+                                      : les.is_unlocked
+                                      ? 'Unlocked & Ready'
+                                      : 'Locked until prior day'}
+                                  </span>
 
-                        {selectedDay.scheduled_lesson.is_unlocked && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenLesson(selectedDay.scheduled_lesson)}
-                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                          >
-                            <PlayCircle className="w-3.5 h-3.5" />
-                            <span>
-                              {selectedDay.scheduled_lesson.is_completed ? 'Review Class' : 'Open Class'}
-                            </span>
-                          </button>
+                                  {les.is_unlocked && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenLesson(les)}
+                                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                                    >
+                                      <PlayCircle className="w-3.5 h-3.5" />
+                                      <span>{les.is_completed ? 'Review Class' : 'Open Class'}</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-500">
+                            {selectedDay.in_residency_window
+                              ? 'Independent project practice, DSA drills, and mentor feedback day.'
+                              : `Batch 1 starts on ${summary.enrollment_date} (Mon–Fri classes).`}
+                          </div>
                         )}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-500">
-                      {selectedDay.in_residency_window
-                        ? 'Independent project practice, DSA drills, and mentor feedback day.'
-                        : 'Outside active 90-day Mon–Fri residency dates.'}
-                    </div>
-                  )}
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 

@@ -16129,8 +16129,8 @@ function computeResidencyMetrics(enrollmentDateInput, validityDays = 90, explici
   const isTodayWeekend = isWeekendYmd(todayYmd);
   const rawElapsed = todayYmd < enrollmentYmd ? 0 : countWeekdaysInclusive(enrollmentYmd, todayYmd);
   const elapsedDays = Math.max(0, rawElapsed);
-  const nextCalendarDay = addDaysToYmd(todayYmd, 1);
-  const daysRemaining = todayYmd >= validUntilYmd ? 0 : countWeekdaysInclusive(nextCalendarDay, validUntilYmd);
+  const remainingStart = todayYmd < enrollmentYmd ? enrollmentYmd : addDaysToYmd(todayYmd, 1);
+  const daysRemaining = todayYmd >= validUntilYmd ? 0 : countWeekdaysInclusive(remainingStart, validUntilYmd);
   const isExpired = todayYmd > validUntilYmd;
   return {
     enrollment_date: enrollmentYmd,
@@ -20120,8 +20120,9 @@ function buildSmartSchedulerForStudent(params) {
     guard++;
   }
   const lessonByDayMap = /* @__PURE__ */ new Map();
-  const lessonByDateMap = /* @__PURE__ */ new Map();
+  const lessonsByDateMap = /* @__PURE__ */ new Map();
   for (const les of hydratedLessons) {
+    const lessonDate = les.scheduled_date || les.unlock_date;
     const ref = {
       id: les.id,
       module_id: les.module_id,
@@ -20134,7 +20135,7 @@ function buildSmartSchedulerForStudent(params) {
       description: les.description,
       code_starter: les.code_starter,
       language: les.language,
-      unlock_date: les.unlock_date,
+      unlock_date: les.unlock_date || lessonDate || "",
       is_unlocked: les.is_unlocked !== false,
       is_completed: completedLessonSet.has(les.id),
       is_viewed: viewedLessonSet.has(les.id),
@@ -20143,8 +20144,11 @@ function buildSmartSchedulerForStudent(params) {
     if (!lessonByDayMap.has(ref.day_number)) {
       lessonByDayMap.set(ref.day_number, ref);
     }
-    if (ref.unlock_date && !lessonByDateMap.has(ref.unlock_date)) {
-      lessonByDateMap.set(ref.unlock_date, ref);
+    if (lessonDate) {
+      const dateKey = toUtcYmd(lessonDate);
+      const bucket = lessonsByDateMap.get(dateKey) || [];
+      bucket.push(ref);
+      lessonsByDateMap.set(dateKey, bucket);
     }
   }
   const attendanceRecords = db.get("attendanceRecords") || [];
@@ -20294,7 +20298,9 @@ function buildSmartSchedulerForStudent(params) {
     const isToday = dateYmd === todayYmd;
     const studyDayNum = !isWeekend ? dateToStudyDayMap.get(dateYmd) ?? null : null;
     const inResidencyWindow = dateYmd >= metrics.enrollment_date && dateYmd <= metrics.valid_until;
-    const scheduledLesson = (studyDayNum ? lessonByDayMap.get(studyDayNum) : void 0) || (!isWeekend ? lessonByDateMap.get(dateYmd) : void 0) || null;
+    const scheduledLessonsForDay = !isWeekend ? lessonsByDateMap.get(dateYmd) || [] : [];
+    const scheduledLesson = scheduledLessonsForDay[0] || (studyDayNum ? lessonByDayMap.get(studyDayNum) : void 0) || null;
+    const effectiveLessons = scheduledLessonsForDay.length > 0 ? scheduledLessonsForDay : scheduledLesson ? [scheduledLesson] : [];
     if (isWeekend) {
       return {
         date: dateYmd,
@@ -20305,8 +20311,9 @@ function buildSmartSchedulerForStudent(params) {
         in_residency_window: false,
         study_day_number: null,
         status: "WEEKEND",
-        attendance_remark: "Saturday & Sunday are excluded \u2014 does not count toward 90-day residency or absences.",
+        attendance_remark: "Saturday & Sunday are excluded \u2014 does not count toward batch residency or absences.",
         scheduled_lesson: null,
+        scheduled_lessons: [],
         makeup_tasks: []
       };
     }
@@ -20341,6 +20348,7 @@ function buildSmartSchedulerForStudent(params) {
       status,
       attendance_remark: remark,
       scheduled_lesson: scheduledLesson,
+      scheduled_lessons: effectiveLessons,
       makeup_tasks: makeupTasks
     };
   };
@@ -23885,24 +23893,7 @@ apiRouter.post("/lessons/:id/complete", authMiddleware, (req, res) => {
   if (!student.completed_lesson_ids.includes(lessonId)) {
     student.completed_lesson_ids.push(lessonId);
     student.xp = (student.xp || 0) + 25;
-    const prevDate = student.last_lesson_streak_date;
-    if (!prevDate) {
-      student.streak = Math.max(1, student.streak || 0);
-      student.last_lesson_streak_date = todayYmd;
-      streakIncremented = true;
-    } else if (prevDate !== todayYmd) {
-      const prevUtc = Date.parse(`${prevDate}T00:00:00Z`);
-      const todayUtc = Date.parse(`${todayYmd}T00:00:00Z`);
-      const diffDays = Number.isFinite(prevUtc) && Number.isFinite(todayUtc) ? Math.round((todayUtc - prevUtc) / 864e5) : 2;
-      const missedWeekdaysInGap = diffDays > 1 ? countWeekdaysInclusive(addDaysToYmd(prevDate, 1), addDaysToYmd(todayYmd, -1)) : 0;
-      student.streak = diffDays === 1 || missedWeekdaysInGap === 0 ? (student.streak || 0) + 1 : 1;
-      student.last_lesson_streak_date = todayYmd;
-      streakIncremented = true;
-    } else if ((student.streak || 0) === 0) {
-      student.streak = 1;
-      streakIncremented = true;
-    }
-    student.longest_streak = Math.max(student.longest_streak || 0, student.streak || 0);
+    streakIncremented = advanceStudentDailyStreak(student, todayYmd);
     student.course_progress = calculateStudentCourseProgress(student);
     db.save();
     void db.flushToSupabase();
@@ -25233,7 +25224,29 @@ apiRouter.post("/student/smart-scheduler/complete-task", authMiddleware, async (
     smartScheduler
   });
 });
-var MAX_ATTENDANCE_HEARTBEAT_GAP_SECONDS = 90;
+var MAX_ATTENDANCE_HEARTBEAT_GAP_SECONDS = 600;
+function advanceStudentDailyStreak(student, todayYmd) {
+  const prevDate = student.last_lesson_streak_date;
+  let incremented = false;
+  if (!prevDate) {
+    student.streak = Math.max(1, student.streak || 0);
+    student.last_lesson_streak_date = todayYmd;
+    incremented = true;
+  } else if (prevDate !== todayYmd) {
+    const prevUtc = Date.parse(`${prevDate}T00:00:00Z`);
+    const todayUtc = Date.parse(`${todayYmd}T00:00:00Z`);
+    const diffDays = Number.isFinite(prevUtc) && Number.isFinite(todayUtc) ? Math.round((todayUtc - prevUtc) / 864e5) : 2;
+    const missedWeekdaysInGap = diffDays > 1 ? countWeekdaysInclusive(addDaysToYmd(prevDate, 1), addDaysToYmd(todayYmd, -1)) : 0;
+    student.streak = diffDays === 1 || missedWeekdaysInGap === 0 ? (student.streak || 0) + 1 : 1;
+    student.last_lesson_streak_date = todayYmd;
+    incremented = true;
+  } else if ((student.streak || 0) === 0) {
+    student.streak = 1;
+    incremented = true;
+  }
+  student.longest_streak = Math.max(student.longest_streak || 0, student.streak || 0);
+  return incremented;
+}
 function accrueAttendanceSessionTime(session, now = /* @__PURE__ */ new Date()) {
   const lastHeartbeat = new Date(session.last_heartbeat || session.start_time).getTime();
   const elapsedSeconds = Math.floor((now.getTime() - lastHeartbeat) / 1e3);
@@ -25287,8 +25300,10 @@ apiRouter.post("/attendance/session/start", authMiddleware, (req, res) => {
 apiRouter.post("/attendance/session/heartbeat", authMiddleware, async (req, res) => {
   const user = req.user;
   const sessions2 = db.get("attendanceSessions");
-  let active = sessions2.find((s) => s.student_id === user.id && s.is_active);
+  const active = sessions2.find((s) => s.student_id === user.id && s.is_active);
   let attendanceRecorded = false;
+  let streakIncremented = false;
+  let currentStreak;
   let totalSecondsToday = getStudentAttendanceSecondsToday(user.id, (/* @__PURE__ */ new Date()).toISOString().split("T")[0]);
   if (active) {
     const today = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
@@ -25297,20 +25312,41 @@ apiRouter.post("/attendance/session/heartbeat", authMiddleware, async (req, res)
     db.save();
     if (active.session_date === today && !isWeekendYmd(today) && totalSecondsToday >= MINIMUM_ATTENDANCE_SESSION_SECONDS) {
       const student = db.get("students").find((profile) => profile.user_id === user.id);
-      if (student && !isStudentPresentForDate(student, today)) {
-        const attendance = syncStudentLoginAttendance(student, user);
-        attendanceRecorded = isStudentPresentForDate(student, today);
-        if (attendanceRecorded) {
-          try {
-            await ensureNinetyDayAttendanceCertificate(student, user, attendance);
-          } catch (error) {
-            console.error("Failed to issue attendance certificate after session threshold:", error);
+      if (student) {
+        streakIncremented = advanceStudentDailyStreak(student, today);
+        currentStreak = student.streak || 0;
+        if (!isStudentPresentForDate(student, today)) {
+          const attendance = syncStudentLoginAttendance(student, user);
+          attendanceRecorded = isStudentPresentForDate(student, today);
+          if (attendanceRecorded) {
+            try {
+              await ensureNinetyDayAttendanceCertificate(student, user, attendance);
+            } catch (error) {
+              console.error("Failed to issue attendance certificate after session threshold:", error);
+            }
+            broadcastRealtimeEvent({
+              event: "attendance_updated",
+              entity: "ATTENDANCE",
+              action: "UPDATED",
+              data: { student_id: user.id, date: today }
+            });
           }
+        }
+        if (streakIncremented || attendanceRecorded) {
+          db.save();
+          await Promise.allSettled([
+            db.flushToSupabase(),
+            syncStudentToSupabase(student)
+          ]);
+        }
+        if (streakIncremented) {
           broadcastRealtimeEvent({
-            event: "attendance_updated",
-            entity: "ATTENDANCE",
+            event: "streak_updated",
+            entity: "ACADEMIC",
             action: "UPDATED",
-            data: { student_id: user.id, date: today }
+            data: { user_id: user.id, streak: student.streak, date: today },
+            target_user_id: user.id,
+            target_role: "ALL"
           });
         }
       }
@@ -25319,7 +25355,9 @@ apiRouter.post("/attendance/session/heartbeat", authMiddleware, async (req, res)
   return res.json({
     active_duration: active ? active.duration_seconds : 0,
     total_seconds_today: totalSecondsToday,
-    attendance_recorded: attendanceRecorded
+    attendance_recorded: attendanceRecorded,
+    streak_incremented: streakIncremented,
+    streak: currentStreak
   });
 });
 apiRouter.post("/attendance/session/stop", authMiddleware, async (req, res) => {
@@ -25327,6 +25365,7 @@ apiRouter.post("/attendance/session/stop", authMiddleware, async (req, res) => {
   const sessions2 = db.get("attendanceSessions");
   const active = sessions2.find((s) => s.student_id === user.id && s.is_active);
   let attendanceRecorded = false;
+  let streakIncremented = false;
   if (active) {
     const today = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
     accrueAttendanceSessionTime(active);
@@ -25335,27 +25374,51 @@ apiRouter.post("/attendance/session/stop", authMiddleware, async (req, res) => {
     const totalSecondsToday = getStudentAttendanceSecondsToday(user.id, today);
     if (active.session_date === today && !isWeekendYmd(today) && totalSecondsToday >= MINIMUM_ATTENDANCE_SESSION_SECONDS) {
       const student = db.get("students").find((s) => s.user_id === user.id);
-      if (student && !isStudentPresentForDate(student, today)) {
-        const attendance = syncStudentLoginAttendance(student, user);
-        attendanceRecorded = isStudentPresentForDate(student, today);
-        if (attendanceRecorded) {
-          try {
-            await ensureNinetyDayAttendanceCertificate(student, user, attendance);
-          } catch (error) {
-            console.error("Failed to issue attendance certificate after session stop:", error);
+      if (student) {
+        streakIncremented = advanceStudentDailyStreak(student, today);
+        if (!isStudentPresentForDate(student, today)) {
+          const attendance = syncStudentLoginAttendance(student, user);
+          attendanceRecorded = isStudentPresentForDate(student, today);
+          if (attendanceRecorded) {
+            try {
+              await ensureNinetyDayAttendanceCertificate(student, user, attendance);
+            } catch (error) {
+              console.error("Failed to issue attendance certificate after session stop:", error);
+            }
+            broadcastRealtimeEvent({
+              event: "attendance_updated",
+              entity: "ATTENDANCE",
+              action: "UPDATED",
+              data: { student_id: user.id, date: today }
+            });
           }
+        }
+        if (streakIncremented || attendanceRecorded) {
+          db.save();
+          await Promise.allSettled([
+            db.flushToSupabase(),
+            syncStudentToSupabase(student)
+          ]);
+        }
+        if (streakIncremented) {
           broadcastRealtimeEvent({
-            event: "attendance_updated",
-            entity: "ATTENDANCE",
+            event: "streak_updated",
+            entity: "ACADEMIC",
             action: "UPDATED",
-            data: { student_id: user.id, date: today }
+            data: { user_id: user.id, streak: student.streak, date: today },
+            target_user_id: user.id,
+            target_role: "ALL"
           });
         }
       }
     }
     db.save();
   }
-  return res.json({ message: "Attendance session cleanly recorded.", attendance_recorded: attendanceRecorded });
+  return res.json({
+    message: "Attendance session cleanly recorded.",
+    attendance_recorded: attendanceRecorded,
+    streak_incremented: streakIncremented
+  });
 });
 apiRouter.get("/attendance/session/active", authMiddleware, (req, res) => {
   const user = req.user;

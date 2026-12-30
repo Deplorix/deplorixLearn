@@ -122,6 +122,11 @@ export const AttendanceSessionProvider: React.FC<{ children: React.ReactNode }> 
                 }));
               }
             }
+            if (result?.streak_incremented) {
+              window.dispatchEvent(new CustomEvent('dlx:realtime', {
+                detail: { event: 'streak_updated', entity: 'ACADEMIC', data: { streak: result.streak } },
+              }));
+            }
           })
           .catch(() => {});
       }

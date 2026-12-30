@@ -457,7 +457,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               >
                 {streakCompletedToday
                   ? `Active Today · Best ${longestStreak}d`
-                  : 'Complete a lesson to ignite today'}
+                  : 'Stay 5+ min or finish a lesson to advance'}
               </span>
             </div>
           </div>
