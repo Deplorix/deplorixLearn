@@ -6043,13 +6043,14 @@ function syncAndBuildDailyGoal(user: User, persistIfCreated = true): StudentDail
 
   if (activeQuiz) {
     const quizPassed = quizAttempts.some(a => a.quiz_id === activeQuiz.id && a.passed);
+    const qCount = activeQuiz.questions?.length ?? 0;
     coreMilestones.push(
       buildCoreMilestone(
         {
           id: `ms_quiz_${activeQuiz.id}`,
           category: 'QUIZ',
           title: `Module Checkpoint: ${activeQuiz.title}`,
-          subtitle: `${activeQuiz.questions?.length || 5} questions · Pass score ${activeQuiz.passing_score || 70}%`,
+          subtitle: `${qCount} question${qCount === 1 ? '' : 's'} · Pass score ${activeQuiz.passing_score || 70}%`,
           estimated_minutes: 15,
           xp_reward: 15,
           completed: quizPassed,
@@ -6118,7 +6119,7 @@ apiRouter.get('/student/daily-goal', authMiddleware, (req: AuthenticatedRequest,
   return res.json(todayGoal);
 });
 
-apiRouter.put('/student/daily-goal', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.put('/student/daily-goal', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const fullUser = db.get('users').find(u => u.id === user.id) || ({ ...user } as User);
   const todayGoal = syncAndBuildDailyGoal(fullUser, false);
@@ -6177,12 +6178,15 @@ apiRouter.put('/student/daily-goal', authMiddleware, (req: AuthenticatedRequest,
 
   rebuilt.last_active_at = new Date().toISOString();
   db.save();
-  void db.flushToSupabase();
+  await Promise.allSettled([
+    db.flushToSupabase(),
+    student ? syncStudentToSupabase(student) : Promise.resolve(false),
+  ]);
 
   return res.json({ message: 'Daily learning goal updated.', goal: rebuilt, xp: student?.xp });
 });
 
-apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   if (user.role !== 'STUDENT') {
     return res.status(403).json({ error: 'Only students can update their daily milestones.' });
@@ -6242,6 +6246,7 @@ apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, (req: Au
       if (!student.completed_lesson_ids.includes(targetMilestone.lesson_id)) {
         student.completed_lesson_ids.push(targetMilestone.lesson_id);
         student.course_progress = calculateStudentCourseProgress(student);
+        advanceStudentDailyStreak(student, new Date().toISOString().split('T')[0]);
       }
     }
   }
@@ -6260,10 +6265,13 @@ apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, (req: Au
     bonusAwardedNow = true;
   }
 
+  todayGoal.streak_count = student.streak || 0;
   todayGoal.last_active_at = new Date().toISOString();
   db.save();
-  void db.flushToSupabase();
-  void syncStudentToSupabase(student);
+  await Promise.allSettled([
+    db.flushToSupabase(),
+    syncStudentToSupabase(student),
+  ]);
   broadcastRealtimeEvent({
     event: 'daily_goal_updated',
     entity: 'ACADEMIC',
@@ -6295,7 +6303,7 @@ apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, (req: Au
   });
 });
 
-apiRouter.post('/student/daily-goal/milestones', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/student/daily-goal/milestones', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   if (user.role !== 'STUDENT') {
     return res.status(403).json({ error: 'Only students can add custom daily milestones.' });
@@ -6337,7 +6345,7 @@ apiRouter.post('/student/daily-goal/milestones', authMiddleware, (req: Authentic
   todayGoal.last_active_at = new Date().toISOString();
 
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
 
   return res.status(201).json({
     message: 'Custom daily milestone added.',

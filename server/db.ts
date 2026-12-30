@@ -1266,7 +1266,7 @@ class DeplorixDatabase {
           { criteria: 'Documentation & Live Deployment', weight: '20%' }
         ],
         technology: ['React 19', 'TypeScript', 'Node.js', 'PostgreSQL / Relational DB', 'Tailwind CSS'],
-        deadline: '2026-03-15',
+        deadline: '2027-02-26',
         is_unlocked: true,
       },
       {
@@ -1304,7 +1304,7 @@ class DeplorixDatabase {
           { criteria: 'Automated Test Coverage', weight: '15%' }
         ],
         technology: ['TypeScript', 'Express', 'Payment Gateway Integration', 'Docker', 'Jest'],
-        deadline: '2026-04-10',
+        deadline: '2027-03-19',
         prerequisite_assessment_id: 'asm_01',
         prerequisite_assessment_title: 'Mid-Term Engineering Technical Assessment',
       },
@@ -1342,7 +1342,7 @@ class DeplorixDatabase {
           { criteria: 'Containerization & Docs', weight: '15%' }
         ],
         technology: ['Node.js', 'TypeScript', 'WebSockets', 'Tailwind CSS', 'Docker'],
-        deadline: '2026-05-20',
+        deadline: '2027-03-31',
         prerequisite_assessment_id: 'asm_02',
         prerequisite_assessment_title: 'Cloud Security & System Design Assessment',
       },
@@ -1373,7 +1373,7 @@ class DeplorixDatabase {
           { criteria: 'Docker Packaging & Swagger Documentation', weight: '15%' }
         ],
         technology: ['Java 21', 'Spring Boot 3', 'Hibernate', 'MySQL', 'Docker'],
-        deadline: '2026-05-30',
+        deadline: '2027-03-31',
         is_unlocked: true,
       },
       {
@@ -1403,7 +1403,7 @@ class DeplorixDatabase {
           { criteria: 'Pytest Suite & Clarity of Report', weight: '15%' }
         ],
         technology: ['Python 3.12', 'Pandas', 'NumPy', 'Scikit-Learn', 'FastAPI'],
-        deadline: '2026-05-30',
+        deadline: '2027-03-31',
         is_unlocked: true,
       },
       {
@@ -1430,7 +1430,7 @@ class DeplorixDatabase {
           { criteria: 'Usability Testing & Visual Craft', weight: '35%' }
         ],
         technology: ['Figma', 'Auto-Layout 5.0', 'Design Tokens', 'WCAG AA', 'Usability Testing'],
-        deadline: '2026-05-30',
+        deadline: '2027-03-31',
         is_unlocked: true,
       }
     ];
@@ -1459,7 +1459,7 @@ class DeplorixDatabase {
           { criteria: 'Error Isolation & Unsubscribe Cleanup', weight: '35%' },
           { criteria: 'Unit Test Coverage', weight: '25%' }
         ],
-        deadline: '2026-02-18',
+        deadline: '2027-01-29',
         max_score: 100,
         prerequisite_project_id: 'proj_01',
         prerequisite_project_title: 'Project 01: Multi-Tenant Task & Workflow Engine',
@@ -1483,7 +1483,7 @@ class DeplorixDatabase {
           { criteria: 'Keyboard & ARIA Accessibility', weight: '30%' },
           { criteria: 'Clean Component API', weight: '25%' }
         ],
-        deadline: '2026-03-05',
+        deadline: '2027-02-12',
         max_score: 100,
         prerequisite_project_id: 'proj_01',
         prerequisite_project_title: 'Project 01: Multi-Tenant Task & Workflow Engine',
@@ -1507,7 +1507,7 @@ class DeplorixDatabase {
           { criteria: 'Deadlock Avoidance Ordering', weight: '30%' },
           { criteria: 'Benchmark Documentation', weight: '20%' }
         ],
-        deadline: '2026-03-25',
+        deadline: '2027-02-26',
         max_score: 100,
         prerequisite_project_id: 'proj_02',
         prerequisite_project_title: 'Project 02: High-Volume E-Commerce Checkout & Payment Engine',
@@ -1531,7 +1531,7 @@ class DeplorixDatabase {
           { criteria: 'Non-Root Security & Healthcheck', weight: '40%' },
           { criteria: 'Reproducibility Notes', weight: '20%' }
         ],
-        deadline: '2026-10-05',
+        deadline: '2027-03-19',
         max_score: 100,
         prerequisite_project_id: 'proj_02',
         prerequisite_project_title: 'Project 02: High-Volume E-Commerce Checkout & Payment Engine',
@@ -1555,7 +1555,7 @@ class DeplorixDatabase {
           { criteria: 'Token Refill Precision', weight: '30%' },
           { criteria: 'Test Harness Quality', weight: '25%' }
         ],
-        deadline: '2026-05-15',
+        deadline: '2027-02-19',
         max_score: 100,
       },
       {
@@ -1577,7 +1577,7 @@ class DeplorixDatabase {
           { criteria: 'Cohort Retention Accuracy', weight: '35%' },
           { criteria: 'Memory Optimization & Clean Code', weight: '25%' }
         ],
-        deadline: '2026-05-15',
+        deadline: '2027-02-19',
         max_score: 100,
       },
       {
@@ -1599,7 +1599,7 @@ class DeplorixDatabase {
           { criteria: 'Auto-Layout Variant Craft', weight: '35%' },
           { criteria: 'WCAG AA Accessibility Compliance', weight: '30%' }
         ],
-        deadline: '2026-05-15',
+        deadline: '2027-02-19',
         max_score: 100,
       }
     ];

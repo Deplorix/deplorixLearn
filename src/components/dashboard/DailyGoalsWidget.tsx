@@ -532,15 +532,15 @@ export const DailyGoalsWidget: React.FC<DailyGoalsWidgetProps> = ({
                           {milestone.title}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
-                          <span className="font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                             {CATEGORY_LABEL[milestone.category]}
                           </span>
                           <span>·</span>
-                          <span className="truncate max-w-[260px]">{milestone.subtitle}</span>
+                          <span className="truncate max-w-[210px]">{milestone.subtitle}</span>
                           <span>·</span>
-                          <span>{milestone.estimated_minutes}m</span>
+                          <span className="whitespace-nowrap">{milestone.estimated_minutes}m</span>
                           <span>·</span>
-                          <span className="font-semibold text-purple-600 dark:text-purple-400">
+                          <span className="font-semibold text-purple-600 dark:text-purple-400 whitespace-nowrap">
                             +{milestone.xp_reward} XP
                           </span>
                         </p>
@@ -610,6 +610,7 @@ export const DailyGoalsWidget: React.FC<DailyGoalsWidgetProps> = ({
                 value={milestonePct}
                 size={84}
                 strokeWidth={7}
+                sublabel="goals"
                 color={milestonePct === 100 ? '#10B981' : '#7C3AED'}
               />
             </div>

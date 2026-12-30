@@ -11244,7 +11244,7 @@ var DeplorixDatabase = class {
           { criteria: "Documentation & Live Deployment", weight: "20%" }
         ],
         technology: ["React 19", "TypeScript", "Node.js", "PostgreSQL / Relational DB", "Tailwind CSS"],
-        deadline: "2026-03-15",
+        deadline: "2027-02-26",
         is_unlocked: true
       },
       {
@@ -11282,7 +11282,7 @@ var DeplorixDatabase = class {
           { criteria: "Automated Test Coverage", weight: "15%" }
         ],
         technology: ["TypeScript", "Express", "Payment Gateway Integration", "Docker", "Jest"],
-        deadline: "2026-04-10",
+        deadline: "2027-03-19",
         prerequisite_assessment_id: "asm_01",
         prerequisite_assessment_title: "Mid-Term Engineering Technical Assessment"
       },
@@ -11320,7 +11320,7 @@ var DeplorixDatabase = class {
           { criteria: "Containerization & Docs", weight: "15%" }
         ],
         technology: ["Node.js", "TypeScript", "WebSockets", "Tailwind CSS", "Docker"],
-        deadline: "2026-05-20",
+        deadline: "2027-03-31",
         prerequisite_assessment_id: "asm_02",
         prerequisite_assessment_title: "Cloud Security & System Design Assessment"
       },
@@ -11351,7 +11351,7 @@ var DeplorixDatabase = class {
           { criteria: "Docker Packaging & Swagger Documentation", weight: "15%" }
         ],
         technology: ["Java 21", "Spring Boot 3", "Hibernate", "MySQL", "Docker"],
-        deadline: "2026-05-30",
+        deadline: "2027-03-31",
         is_unlocked: true
       },
       {
@@ -11381,7 +11381,7 @@ var DeplorixDatabase = class {
           { criteria: "Pytest Suite & Clarity of Report", weight: "15%" }
         ],
         technology: ["Python 3.12", "Pandas", "NumPy", "Scikit-Learn", "FastAPI"],
-        deadline: "2026-05-30",
+        deadline: "2027-03-31",
         is_unlocked: true
       },
       {
@@ -11408,7 +11408,7 @@ var DeplorixDatabase = class {
           { criteria: "Usability Testing & Visual Craft", weight: "35%" }
         ],
         technology: ["Figma", "Auto-Layout 5.0", "Design Tokens", "WCAG AA", "Usability Testing"],
-        deadline: "2026-05-30",
+        deadline: "2027-03-31",
         is_unlocked: true
       }
     ];
@@ -11434,7 +11434,7 @@ var DeplorixDatabase = class {
           { criteria: "Error Isolation & Unsubscribe Cleanup", weight: "35%" },
           { criteria: "Unit Test Coverage", weight: "25%" }
         ],
-        deadline: "2026-02-18",
+        deadline: "2027-01-29",
         max_score: 100,
         prerequisite_project_id: "proj_01",
         prerequisite_project_title: "Project 01: Multi-Tenant Task & Workflow Engine"
@@ -11458,7 +11458,7 @@ var DeplorixDatabase = class {
           { criteria: "Keyboard & ARIA Accessibility", weight: "30%" },
           { criteria: "Clean Component API", weight: "25%" }
         ],
-        deadline: "2026-03-05",
+        deadline: "2027-02-12",
         max_score: 100,
         prerequisite_project_id: "proj_01",
         prerequisite_project_title: "Project 01: Multi-Tenant Task & Workflow Engine"
@@ -11482,7 +11482,7 @@ var DeplorixDatabase = class {
           { criteria: "Deadlock Avoidance Ordering", weight: "30%" },
           { criteria: "Benchmark Documentation", weight: "20%" }
         ],
-        deadline: "2026-03-25",
+        deadline: "2027-02-26",
         max_score: 100,
         prerequisite_project_id: "proj_02",
         prerequisite_project_title: "Project 02: High-Volume E-Commerce Checkout & Payment Engine"
@@ -11506,7 +11506,7 @@ var DeplorixDatabase = class {
           { criteria: "Non-Root Security & Healthcheck", weight: "40%" },
           { criteria: "Reproducibility Notes", weight: "20%" }
         ],
-        deadline: "2026-10-05",
+        deadline: "2027-03-19",
         max_score: 100,
         prerequisite_project_id: "proj_02",
         prerequisite_project_title: "Project 02: High-Volume E-Commerce Checkout & Payment Engine"
@@ -11530,7 +11530,7 @@ var DeplorixDatabase = class {
           { criteria: "Token Refill Precision", weight: "30%" },
           { criteria: "Test Harness Quality", weight: "25%" }
         ],
-        deadline: "2026-05-15",
+        deadline: "2027-02-19",
         max_score: 100
       },
       {
@@ -11552,7 +11552,7 @@ var DeplorixDatabase = class {
           { criteria: "Cohort Retention Accuracy", weight: "35%" },
           { criteria: "Memory Optimization & Clean Code", weight: "25%" }
         ],
-        deadline: "2026-05-15",
+        deadline: "2027-02-19",
         max_score: 100
       },
       {
@@ -11574,7 +11574,7 @@ var DeplorixDatabase = class {
           { criteria: "Auto-Layout Variant Craft", weight: "35%" },
           { criteria: "WCAG AA Accessibility Compliance", weight: "30%" }
         ],
-        deadline: "2026-05-15",
+        deadline: "2027-02-19",
         max_score: 100
       }
     ];
@@ -25681,13 +25681,14 @@ function syncAndBuildDailyGoal(user, persistIfCreated = true) {
   }
   if (activeQuiz) {
     const quizPassed = quizAttempts.some((a) => a.quiz_id === activeQuiz.id && a.passed);
+    const qCount = activeQuiz.questions?.length ?? 0;
     coreMilestones.push(
       buildCoreMilestone(
         {
           id: `ms_quiz_${activeQuiz.id}`,
           category: "QUIZ",
           title: `Module Checkpoint: ${activeQuiz.title}`,
-          subtitle: `${activeQuiz.questions?.length || 5} questions \xB7 Pass score ${activeQuiz.passing_score || 70}%`,
+          subtitle: `${qCount} question${qCount === 1 ? "" : "s"} \xB7 Pass score ${activeQuiz.passing_score || 70}%`,
           estimated_minutes: 15,
           xp_reward: 15,
           completed: quizPassed,
@@ -25747,7 +25748,7 @@ apiRouter.get("/student/daily-goal", authMiddleware, (req, res) => {
   const todayGoal = syncAndBuildDailyGoal(fullUser, true);
   return res.json(todayGoal);
 });
-apiRouter.put("/student/daily-goal", authMiddleware, (req, res) => {
+apiRouter.put("/student/daily-goal", authMiddleware, async (req, res) => {
   const user = req.user;
   const fullUser = db.get("users").find((u) => u.id === user.id) || { ...user };
   const todayGoal = syncAndBuildDailyGoal(fullUser, false);
@@ -25800,10 +25801,13 @@ apiRouter.put("/student/daily-goal", authMiddleware, (req, res) => {
   }
   rebuilt.last_active_at = (/* @__PURE__ */ new Date()).toISOString();
   db.save();
-  void db.flushToSupabase();
+  await Promise.allSettled([
+    db.flushToSupabase(),
+    student ? syncStudentToSupabase(student) : Promise.resolve(false)
+  ]);
   return res.json({ message: "Daily learning goal updated.", goal: rebuilt, xp: student?.xp });
 });
-apiRouter.post("/student/daily-goal/milestones/toggle", authMiddleware, (req, res) => {
+apiRouter.post("/student/daily-goal/milestones/toggle", authMiddleware, async (req, res) => {
   const user = req.user;
   if (user.role !== "STUDENT") {
     return res.status(403).json({ error: "Only students can update their daily milestones." });
@@ -25854,6 +25858,7 @@ apiRouter.post("/student/daily-goal/milestones/toggle", authMiddleware, (req, re
       if (!student.completed_lesson_ids.includes(targetMilestone.lesson_id)) {
         student.completed_lesson_ids.push(targetMilestone.lesson_id);
         student.course_progress = calculateStudentCourseProgress(student);
+        advanceStudentDailyStreak(student, (/* @__PURE__ */ new Date()).toISOString().split("T")[0]);
       }
     }
   }
@@ -25867,10 +25872,13 @@ apiRouter.post("/student/daily-goal/milestones/toggle", authMiddleware, (req, re
     xpGained += 50;
     bonusAwardedNow = true;
   }
+  todayGoal.streak_count = student.streak || 0;
   todayGoal.last_active_at = (/* @__PURE__ */ new Date()).toISOString();
   db.save();
-  void db.flushToSupabase();
-  void syncStudentToSupabase(student);
+  await Promise.allSettled([
+    db.flushToSupabase(),
+    syncStudentToSupabase(student)
+  ]);
   broadcastRealtimeEvent({
     event: "daily_goal_updated",
     entity: "ACADEMIC",
@@ -25894,7 +25902,7 @@ apiRouter.post("/student/daily-goal/milestones/toggle", authMiddleware, (req, re
     xp_gained: xpGained
   });
 });
-apiRouter.post("/student/daily-goal/milestones", authMiddleware, (req, res) => {
+apiRouter.post("/student/daily-goal/milestones", authMiddleware, async (req, res) => {
   const user = req.user;
   if (user.role !== "STUDENT") {
     return res.status(403).json({ error: "Only students can add custom daily milestones." });
@@ -25925,7 +25933,7 @@ apiRouter.post("/student/daily-goal/milestones", authMiddleware, (req, res) => {
   todayGoal.goal_met = todayGoal.milestone_progress.total_count > 0 && todayGoal.milestone_progress.completed_count === todayGoal.milestone_progress.total_count || todayGoal.completed_minutes >= todayGoal.target_minutes;
   todayGoal.last_active_at = (/* @__PURE__ */ new Date()).toISOString();
   db.save();
-  void db.flushToSupabase();
+  await db.flushToSupabase();
   return res.status(201).json({
     message: "Custom daily milestone added.",
     milestone: customMilestone,

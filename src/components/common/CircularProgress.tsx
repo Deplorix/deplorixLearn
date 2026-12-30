@@ -32,6 +32,7 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
           stroke="#EDE9FE"
           strokeWidth={strokeWidth}
           fill="transparent"
+          className="dark:stroke-slate-700"
         />
         {/* Progress arc */}
         <circle
@@ -49,11 +50,15 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
       </svg>
       {/* Center label */}
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-2xl font-bold tracking-tight text-slate-800 tabular-nums">
+        <span
+          className={`${
+            size < 100 ? 'text-base' : 'text-2xl'
+          } font-bold tracking-tight text-slate-800 dark:text-white tabular-nums leading-none`}
+        >
           {label ?? `${Math.round(value)}%`}
         </span>
         {sublabel && (
-          <span className="text-[11px] font-medium text-slate-400 mt-0.5">
+          <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 leading-none">
             {sublabel}
           </span>
         )}
