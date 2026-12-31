@@ -28,6 +28,19 @@ interface Contact {
   lastTime: string;
   unreadCount?: number;
   isOnline: boolean;
+  lastActiveAt?: string | null;
+}
+
+function formatLastSeenLabel(iso?: string | null): string {
+  if (!iso) return 'Offline';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return 'Offline';
+  const diffMins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+  if (diffMins < 60) return `Offline · Last seen ${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `Offline · Last seen ${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `Offline · Last seen ${diffDays}d ago`;
 }
 
 export const StudentChatPage: React.FC = () => {
@@ -59,7 +72,14 @@ export const StudentChatPage: React.FC = () => {
       setMessages(msgsList);
 
       const contactMap = new Map<string, Contact>();
-      const addContact = (id: string, name: string, roleLabel: string, avatar?: string) => {
+      const addContact = (
+        id: string,
+        name: string,
+        roleLabel: string,
+        avatar?: string,
+        isOnline = false,
+        lastActiveAt?: string | null
+      ) => {
         if (!id || id === user?.id || contactMap.has(id)) return;
         const threadMsgs = msgsList.filter(
           (m) => m.sender_id === id || m.receiver_id === id
@@ -75,19 +95,34 @@ export const StudentChatPage: React.FC = () => {
             ? new Date(last.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : '',
           unreadCount: threadMsgs.filter((m) => m.sender_id === id && !m.is_read).length || undefined,
-          isOnline: true,
+          isOnline: Boolean(isOnline),
+          lastActiveAt: lastActiveAt || null,
         });
       };
 
       if (Array.isArray(mentorsData)) {
         mentorsData.forEach((m: any) =>
-          addContact(m.id, m.name, m.designation || 'Faculty Mentor', m.avatar)
+          addContact(
+            m.id,
+            m.name,
+            m.designation || 'Faculty Mentor',
+            m.avatar,
+            Boolean(m.is_online),
+            m.last_active_at || null
+          )
         );
       }
 
       if (Array.isArray(studentsData)) {
         studentsData.forEach((s: any) =>
-          addContact(s.user_id || s.id, s.name, `Student · ${s.course_title || 'Enrolled Track'}`, s.avatar)
+          addContact(
+            s.user_id || s.id,
+            s.name,
+            `Student · ${s.course_title || 'Enrolled Track'}`,
+            s.avatar,
+            Boolean(s.is_online),
+            s.last_active_at || null
+          )
         );
       }
 
@@ -125,7 +160,15 @@ export const StudentChatPage: React.FC = () => {
       loadChatData(true);
     };
     window.addEventListener('dlx:realtime', onRealtime);
-    return () => window.removeEventListener('dlx:realtime', onRealtime);
+    const presenceTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadChatData(true);
+      }
+    }, 60 * 1000);
+    return () => {
+      window.removeEventListener('dlx:realtime', onRealtime);
+      window.clearInterval(presenceTimer);
+    };
   }, [user?.id]);
 
   useEffect(() => {
@@ -294,8 +337,16 @@ export const StudentChatPage: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-extrabold text-slate-900">{activeContact.name}</h3>
                   <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>{activeContact.isOnline ? 'Online · Direct Mentorship' : 'Offline'}</span>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        activeContact.isOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                      }`}
+                    />
+                    <span>
+                      {activeContact.isOnline
+                        ? 'Online · Direct Mentorship'
+                        : `${formatLastSeenLabel(activeContact.lastActiveAt)} · Direct Mentorship`}
+                    </span>
                   </p>
                 </div>
               </div>

@@ -335,6 +335,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchCurrentUser, performSilentRefresh]);
 
+  // Real online presence heartbeat (only while authenticated and tab is visible)
+  useEffect(() => {
+    if (!user?.id) return;
+    const sendPing = () => {
+      if (
+        !getAuthToken() ||
+        (typeof navigator !== 'undefined' && !navigator.onLine) ||
+        (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+      ) {
+        return;
+      }
+      api.pingPresence().catch(() => {});
+    };
+
+    sendPing();
+    const pingTimer = window.setInterval(sendPing, 90 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') sendPing();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      window.clearInterval(pingTimer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user?.id]);
+
   const login = async (deplorix_id: string, password: string, course_id?: string): Promise<User> => {
     const loginEpoch = ++authEpochRef.current;
     removeAuthToken();

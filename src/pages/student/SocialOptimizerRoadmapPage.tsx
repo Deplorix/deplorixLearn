@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import { buildPublicPortfolioUrl } from '../../utils/publicPortfolioUrl.ts';
 import {
   Linkedin,
   FolderGit2,
@@ -242,7 +243,7 @@ export const SocialOptimizerRoadmapPage: React.FC<SocialOptimizerRoadmapPageProp
     profile?.public_slug ||
     user?.name?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
     'student';
-  const liveBioUrl = optimizedData?.live_bio_url || `https://${publicSlug}.deployrextechnologies.site`;
+  const liveBioUrl = buildPublicPortfolioUrl(publicSlug, optimizedData?.live_bio_url);
 
   // Filter roadmap days
   const filteredRoadmap = (roadmapData.roadmap || []).filter((item: any) => {

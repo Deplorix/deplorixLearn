@@ -909,7 +909,18 @@ class DeplorixDatabase {
           const snapUsers = (snapshotRes?.payload as any)?.users;
           if (Array.isArray(snapUsers)) {
             for (const u of snapUsers) {
-              if (u?.id && !prevUserMap.has(String(u.id))) prevUserMap.set(String(u.id), u);
+              if (!u?.id) continue;
+              const existing = prevUserMap.get(String(u.id));
+              if (!existing) {
+                prevUserMap.set(String(u.id), u);
+              } else if (u.last_active_at) {
+                const snapTs = Date.parse(u.last_active_at);
+                const prevTs = existing.last_active_at ? Date.parse(existing.last_active_at) : 0;
+                if (Number.isFinite(snapTs) && snapTs >= (Number.isFinite(prevTs) ? prevTs : 0)) {
+                  existing.last_active_at = u.last_active_at;
+                  existing.is_online = u.is_online;
+                }
+              }
             }
           }
           this.data.users = remoteUsers.map((ru: any) => {
@@ -918,6 +929,12 @@ class DeplorixDatabase {
             const combined = { ...existing, ...ru };
             if (!ru.password_hash && existing.password_hash) {
               combined.password_hash = existing.password_hash;
+            }
+            if (ru.last_active_at == null && existing.last_active_at) {
+              combined.last_active_at = existing.last_active_at;
+            }
+            if (ru.is_online == null && existing.is_online !== undefined) {
+              combined.is_online = existing.is_online;
             }
             return combined;
           });

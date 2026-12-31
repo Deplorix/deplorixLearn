@@ -12,6 +12,12 @@ import {
   normalizeExternalUrl,
 } from '../../utils/assetUrl.ts';
 import {
+  buildPublicPortfolioPath,
+  buildPublicPortfolioUrl,
+  formatPublicPortfolioLabel,
+  toPublicPortfolioSlug,
+} from '../../utils/publicPortfolioUrl.ts';
+import {
   User,
   Camera,
   Linkedin,
@@ -290,15 +296,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
   }
 
   const { student, course, batch, mentor, leetcode_stats } = profileData || {};
-  const profileBioSlug =
-    profileData?.public_slug ||
-    student?.public_slug ||
-    (student?.name || user?.name || 'fellow')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') ||
-    'fellow';
-  const liveBioUrl = profileData?.live_bio_url || student?.portfolio_url || `https://${profileBioSlug}.deployrextechnologies.site`;
+  const profileBioSlug = toPublicPortfolioSlug(
+    profileData?.public_slug || student?.public_slug || student?.name || user?.name || 'fellow'
+  );
+  const liveBioUrl = buildPublicPortfolioUrl(profileBioSlug, profileData?.live_bio_url || student?.portfolio_url);
+  const liveBioPath = buildPublicPortfolioPath(profileBioSlug);
+  const liveBioLabel = formatPublicPortfolioLabel(profileBioSlug);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -377,12 +380,19 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                 </span>
               </div>
 
-              {/* Prominent Copyable Bio Link for LinkedIn, Instagram & Portfolio */}
+              {/* Prominent Clickable & Copyable Live Public Bio Link for LinkedIn, Instagram & Portfolio */}
               <div className="flex flex-wrap items-center gap-2 pt-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono text-emerald-800 dark:text-emerald-300 max-w-full">
+                <a
+                  href={liveBioPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open public profile page (anyone can view without login)"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono text-emerald-800 dark:text-emerald-300 max-w-full transition-colors"
+                >
                   <Globe className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span className="truncate">{liveBioUrl}</span>
-                </div>
+                  <span className="truncate underline decoration-emerald-400/60 underline-offset-2">{liveBioUrl}</span>
+                  <ExternalLink className="w-3 h-3 text-emerald-600 shrink-0" />
+                </a>
                 <button
                   type="button"
                   onClick={() => handleCopy(liveBioUrl, 'Bio URL')}
@@ -881,9 +891,14 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
               <h3 className="text-sm font-black text-slate-900 dark:text-white">
                 Shareable Bio &amp; Portfolio Link
               </h3>
-              <p className="text-xs font-mono text-emerald-700 dark:text-emerald-400 truncate mt-0.5">
-                {profileBioSlug}.deployrextechnologies.site
-              </p>
+              <a
+                href={liveBioPath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-mono text-emerald-700 dark:text-emerald-400 hover:underline truncate mt-0.5 block"
+              >
+                {liveBioLabel}
+              </a>
             </div>
 
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-[11px] space-y-1.5">
@@ -906,12 +921,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
 
             <div className="flex items-center gap-2 pt-1">
               <a
-                href={`/p/${profileBioSlug}`}
+                href={liveBioPath}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 py-2 px-3 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
               >
-                <span>Preview Bio Page</span>
+                <span>Open Public Profile</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <button
@@ -1008,9 +1023,23 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ onNaviga
                   {mentor?.experience || mentor?.specialization || '1-on-1 Individual Mentorship'}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className={`w-2 h-2 rounded-full ${mentor ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                  <span className={`text-[10px] font-semibold ${mentor ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}`}>
-                    {mentor ? 'Available for Code Reviews' : 'Awaiting Assignment'}
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      mentor?.is_online ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                    }`}
+                  />
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      mentor?.is_online
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {!mentor
+                      ? 'Awaiting Assignment'
+                      : mentor.is_online
+                      ? 'Online · Available for Code Reviews'
+                      : 'Offline'}
                   </span>
                 </div>
               </div>

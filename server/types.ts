@@ -18,6 +18,8 @@ export interface User {
   created_at: string;
   updated_at: string;
   last_login_at?: string;
+  last_active_at?: string;
+  is_online?: boolean;
   password_changed_at?: string;
   access_expires_at?: string;
   saved_job_ids?: string[];
@@ -111,6 +113,8 @@ export interface MentorProfile {
   github_url?: string;
   portfolio_url?: string;
   bio?: string;
+  is_online?: boolean;
+  last_active_at?: string | null;
 }
 
 export interface Expense {

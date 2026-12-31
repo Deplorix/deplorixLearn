@@ -1,8 +1,12 @@
 import { db } from './db.ts';
 import type { Batch, Course, MentorProfile, StudentPortfolio, StudentProfile, User } from './types.ts';
 
-export const PUBLIC_PORTFOLIO_DOMAIN = 'deployrextechnologies.site';
-const LEGACY_PORTFOLIO_DOMAIN = 'deployer.deplorix.app';
+export const PUBLIC_PORTFOLIO_DOMAIN = 'deplorixtechnologies.site';
+export const PUBLIC_PORTFOLIO_ORIGIN = (
+  process.env.PUBLIC_PORTFOLIO_ORIGIN ||
+  'https://learn.deplorixtechnologies.site'
+).replace(/\/+$/, '');
+const LEGACY_PORTFOLIO_DOMAINS = ['deployer.deplorix.app', 'deployrextechnologies.site'];
 
 export const FIRST_BATCH_START_DATE = '2027-01-04'; // Monday, Jan 4, 2027
 export const FIRST_BATCH_END_DATE = '2027-03-31';   // Wednesday, Mar 31, 2027 (63 Mon–Fri weekdays)
@@ -63,8 +67,8 @@ export function toBioSubdomainSlug(rawInput?: string | null, fallbackId?: string
 export function extractBioSlugFromUrl(url?: string | null): string | null {
   if (!url) return null;
   const trimmed = String(url).trim();
-  const subMatch = trimmed.match(/^(?:https?:\/\/)?([a-z0-9-]+)\.deployrextechnologies\.site(?:\/.*)?$/i);
-  if (subMatch && subMatch[1] && subMatch[1].toLowerCase() !== 'www') {
+  const subMatch = trimmed.match(/^(?:https?:\/\/)?([a-z0-9-]+)\.(?:deplorixtechnologies|deployrextechnologies)\.site(?:\/.*)?$/i);
+  if (subMatch && subMatch[1] && !['www', 'app', 'learn', 'api', 'admin'].includes(subMatch[1].toLowerCase())) {
     return toBioSubdomainSlug(subMatch[1]);
   }
   const pathMatch = trimmed.match(/\/(?:p|u|public\/portfolio)\/([a-z0-9-]+)\/?$/i);
@@ -76,7 +80,7 @@ export function extractBioSlugFromUrl(url?: string | null): string | null {
 
 export function buildPublicBioUrl(slug: string): string {
   const safeSlug = toBioSubdomainSlug(slug);
-  return `https://${safeSlug}.${PUBLIC_PORTFOLIO_DOMAIN}`;
+  return `${PUBLIC_PORTFOLIO_ORIGIN}/p/${safeSlug}`;
 }
 
 export function ensureUniqueBioSlug(preferredSlugOrName?: string | null, excludeStudentUserId?: string): string {
@@ -143,7 +147,10 @@ export function ensureStudentBioPortfolio(
       updated_at: new Date().toISOString(),
     };
     portfolios.push(portfolio);
-    if (!student.portfolio_url || student.portfolio_url.includes(LEGACY_PORTFOLIO_DOMAIN)) {
+    if (
+      !student.portfolio_url ||
+      LEGACY_PORTFOLIO_DOMAINS.some((d) => student.portfolio_url!.includes(d))
+    ) {
       student.portfolio_url = liveUrl;
     }
     return { slug: uniqueSlug, url: liveUrl, portfolio };
@@ -160,7 +167,7 @@ export function ensureStudentBioPortfolio(
   const liveUrl = buildPublicBioUrl(portfolio.public_slug);
   if (
     !student.portfolio_url ||
-    student.portfolio_url.includes(LEGACY_PORTFOLIO_DOMAIN) ||
+    LEGACY_PORTFOLIO_DOMAINS.some((d) => student.portfolio_url!.includes(d)) ||
     student.portfolio_url.includes(PUBLIC_PORTFOLIO_DOMAIN)
   ) {
     student.portfolio_url = liveUrl;

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../../services/api.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import { buildPublicPortfolioUrl } from '../../utils/publicPortfolioUrl.ts';
 import { LoadingProgressScreen } from '../../components/common/LoadingProgressScreen.tsx';
 import {
   Linkedin,
@@ -320,7 +321,7 @@ export const LinkedInPostGeneratorPage: React.FC<LinkedInPostGeneratorPageProps>
     snapshot.student?.public_slug ||
     user?.name?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
     'student';
-  const liveBioUrl = snapshot.student?.live_bio_url || `https://${publicSlug}.deployrextechnologies.site`;
+  const liveBioUrl = buildPublicPortfolioUrl(publicSlug, snapshot.student?.live_bio_url);
 
   const handleCopyBioUrl = () => {
     navigator.clipboard.writeText(liveBioUrl);

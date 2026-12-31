@@ -82,9 +82,19 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                 <span className="font-mono text-[10px] text-purple-700 bg-purple-100 font-bold px-2 py-0.5 rounded-md">
                   {mentorData.deplorix_id}
                 </span>
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Active Mentor
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 ${
+                    mentorData.is_online
+                      ? 'text-emerald-700 bg-emerald-100'
+                      : 'text-slate-600 bg-slate-200/80'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      mentorData.is_online ? 'bg-emerald-500' : 'bg-slate-400'
+                    }`}
+                  />
+                  {mentorData.is_online ? 'Online' : 'Offline'}
                 </span>
               </div>
               <p className="text-xs font-semibold text-purple-700">{mentorData.title || 'Senior Systems Architect & Lead Faculty'}</p>

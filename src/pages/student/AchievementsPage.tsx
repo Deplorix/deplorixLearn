@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { api } from '../../services/api.ts';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import { buildPublicPortfolioUrl } from '../../utils/publicPortfolioUrl.ts';
 import {
   Award,
   Flame,
@@ -60,7 +61,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({ onNavigate }
     student?.public_slug ||
     user?.name?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
     'student';
-  const liveBioUrl = `https://${publicSlug}.deployrextechnologies.site`;
+  const liveBioUrl = buildPublicPortfolioUrl(publicSlug);
 
   // 3-Day Consistency Post Text
   const consistencyPostText = `Learning Sprint Update at DeploriX Academy!\n\nI'm building my skills with a ${student?.streak ?? 0}-day learning streak in ${course?.title || 'my DeploriX track'}.\n\nExplore my verified portfolio:\n${liveBioUrl}\n\n#DeploriXLearn #BuildInPublic #EESP`;

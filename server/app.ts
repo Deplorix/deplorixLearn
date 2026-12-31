@@ -254,6 +254,7 @@ app.use((req, res, next) => {
   const serverlessApiPaths = [
     '/auth',
     '/profile',
+    '/presence',
     '/student',
     '/students',
     '/mentor',

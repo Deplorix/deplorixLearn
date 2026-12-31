@@ -3,6 +3,13 @@ import { api } from '../../services/api.ts';
 import { ThreeDPortfolioRenderer, ThreeDTemplateId } from '../../components/portfolio/ThreeDPortfolioRenderer.tsx';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
 import { LoadingProgressScreen } from '../../components/common/LoadingProgressScreen.tsx';
+import { Avatar } from '../../components/common/Avatar.tsx';
+import { DEFAULT_STUDENT_AVATAR } from '../../utils/assetUrl.ts';
+import {
+  buildPublicPortfolioUrl,
+  formatPublicPortfolioLabel,
+  toPublicPortfolioSlug,
+} from '../../utils/publicPortfolioUrl.ts';
 import {
   Globe,
   Github,
@@ -26,11 +33,9 @@ export const PublicPortfolioPage: React.FC<PublicPortfolioPageProps> = ({ slug, 
   const [activeTemplate, setActiveTemplate] = useState<string>('3D_HOLO_SPHERE');
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const canonicalSlug = (data?.portfolio?.public_slug || slug || 'fellow')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'fellow';
-  const liveBioUrl = data?.portfolio?.live_bio_url || `https://${canonicalSlug}.deployrextechnologies.site`;
+  const canonicalSlug = toPublicPortfolioSlug(data?.portfolio?.public_slug || slug || 'fellow');
+  const liveBioUrl = buildPublicPortfolioUrl(canonicalSlug, data?.portfolio?.live_bio_url);
+  const liveBioLabel = formatPublicPortfolioLabel(canonicalSlug);
 
   useEffect(() => {
     fetchPortfolio();
@@ -73,7 +78,7 @@ export const PublicPortfolioPage: React.FC<PublicPortfolioPageProps> = ({ slug, 
       <LoadingProgressScreen
         fullScreen
         title="Loading Verified Portfolio"
-        subtitle="Fetching live student projects & deployrextechnologies.site showcase..."
+        subtitle="Fetching live student projects & public portfolio showcase..."
       />
     );
   }
@@ -125,7 +130,7 @@ export const PublicPortfolioPage: React.FC<PublicPortfolioPageProps> = ({ slug, 
             <div className="flex items-center gap-2 bg-slate-950/90 border border-slate-800 px-3 py-1.5 rounded-xl">
               <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
               <span className="font-mono text-[11px] text-cyan-300 truncate max-w-[230px] sm:max-w-none">
-                {canonicalSlug}.deployrextechnologies.site
+                {liveBioLabel}
               </span>
               <button
                 onClick={handleCopyLink}
@@ -247,10 +252,12 @@ export const PublicPortfolioPage: React.FC<PublicPortfolioPageProps> = ({ slug, 
           <div className="space-y-6">
             {/* Hero Card */}
             <div className="bg-slate-900 rounded-3xl p-8 sm:p-12 shadow-sm border border-slate-800 space-y-4 text-center sm:text-left flex flex-col sm:flex-row items-center gap-8">
-              <img
+              <Avatar
                 src={avatar}
-                alt={user?.name}
-                className="w-28 h-28 rounded-full object-cover border-4 border-purple-500/30 shadow-md"
+                name={user?.name || portfolio.student_name || 'Student'}
+                fallbackSrc={DEFAULT_STUDENT_AVATAR}
+                className="w-28 h-28 rounded-full object-cover border-4 border-purple-500/30 shadow-md shrink-0"
+                initialsClassName="text-3xl font-black"
               />
 
               <div className="space-y-2 flex-1">
@@ -283,40 +290,50 @@ export const PublicPortfolioPage: React.FC<PublicPortfolioPageProps> = ({ slug, 
             {/* Skills */}
             <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-800 space-y-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400">Core Proficiencies</h3>
-              <div className="flex flex-wrap gap-2">
-                {(portfolio.skills || []).map((s: string) => (
-                  <span key={s} className="px-3.5 py-1.5 rounded-xl bg-purple-950/60 border border-purple-800 text-purple-300 font-bold text-xs">
-                    {s}
-                  </span>
-                ))}
-              </div>
+              {(portfolio.skills || []).length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {(portfolio.skills || []).map((s: string) => (
+                    <span key={s} className="px-3.5 py-1.5 rounded-xl bg-purple-950/60 border border-purple-800 text-purple-300 font-bold text-xs">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">Skills will appear here once added from Student Profile or Portfolio Studio.</p>
+              )}
             </div>
 
             {/* Featured Projects */}
             <div className="space-y-4">
               <h3 className="text-base font-extrabold text-white px-2">Featured Capstones</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {projects.map((proj: any, idx: number) => (
-                  <div key={idx} className="bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-800 space-y-3">
-                    {proj.imageUrl ? (
-                      <img src={proj.imageUrl} alt={proj.title} className="w-full h-44 object-cover rounded-2xl mb-2" />
-                    ) : (
-                      <div className="w-full h-36 rounded-2xl mb-2 bg-gradient-to-br from-purple-900/70 via-slate-900 to-cyan-900/60 border border-slate-700/60 flex items-center justify-center px-4 text-center">
-                        <span className="font-mono text-xs font-bold text-purple-200">{proj.title}</span>
+              {projects.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {projects.map((proj: any, idx: number) => (
+                    <div key={idx} className="bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-800 space-y-3">
+                      {proj.imageUrl ? (
+                        <img src={proj.imageUrl} alt={proj.title} className="w-full h-44 object-cover rounded-2xl mb-2" />
+                      ) : (
+                        <div className="w-full h-36 rounded-2xl mb-2 bg-gradient-to-br from-purple-900/70 via-slate-900 to-cyan-900/60 border border-slate-700/60 flex items-center justify-center px-4 text-center">
+                          <span className="font-mono text-xs font-bold text-purple-200">{proj.title}</span>
+                        </div>
+                      )}
+                      <h4 className="text-sm font-bold text-white">{proj.title}</h4>
+                      <p className="text-xs text-slate-300 leading-relaxed">{proj.desc}</p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {proj.tags.map((t: string) => (
+                          <span key={t} className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-semibold">
+                            {t}
+                          </span>
+                        ))}
                       </div>
-                    )}
-                    <h4 className="text-sm font-bold text-white">{proj.title}</h4>
-                    <p className="text-xs text-slate-300 leading-relaxed">{proj.desc}</p>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {proj.tags.map((t: string) => (
-                        <span key={t} className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-semibold">
-                          {t}
-                        </span>
-                      ))}
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-800 text-xs text-slate-400">
+                  Featured capstone projects will appear here once published from Portfolio Studio.
+                </div>
+              )}
             </div>
           </div>
         )}

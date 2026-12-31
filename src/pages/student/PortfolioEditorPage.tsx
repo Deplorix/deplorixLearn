@@ -4,6 +4,7 @@ import { StudentPortfolio } from '../../types/index.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { ThreeDPortfolioRenderer } from '../../components/portfolio/ThreeDPortfolioRenderer.tsx';
 import { LoadingProgressScreen } from '../../components/common/LoadingProgressScreen.tsx';
+import { buildPublicPortfolioUrl, formatPublicPortfolioLabel } from '../../utils/publicPortfolioUrl.ts';
 import {
   Globe,
   Save,
@@ -436,7 +437,7 @@ export const PortfolioEditorPage: React.FC<PortfolioEditorPageProps> = ({ onNavi
   };
 
   const handleCopyDeployerUrl = () => {
-    const url = `https://${deployerSlug}.deployrextechnologies.site`;
+    const url = buildPublicPortfolioUrl(deployerSlug);
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -498,14 +499,14 @@ export const PortfolioEditorPage: React.FC<PortfolioEditorPageProps> = ({ onNavi
     setLinkedInPosts(linkedInPosts.filter((p) => p.id !== id));
   };
 
-  const generatedDeployerLink = `https://${deployerSlug}.deployrextechnologies.site`;
+  const generatedDeployerLink = buildPublicPortfolioUrl(deployerSlug);
   const skillsArray = skillsString.split(',').map((s) => s.trim()).filter(Boolean);
 
   if (isLoading || !portfolio) {
     return (
       <LoadingProgressScreen
         title="Loading Deployer Portfolio Studio"
-        subtitle="Preparing website templates & deployrextechnologies.site preview..."
+        subtitle="Preparing website templates & live public portfolio preview..."
       />
     );
   }
@@ -610,7 +611,7 @@ export const PortfolioEditorPage: React.FC<PortfolioEditorPageProps> = ({ onNavi
         <div className="flex items-center gap-2 px-2 text-xs text-slate-500">
           <span className="font-semibold text-slate-700">Shareable Bio URL:</span>
           <span className="font-mono text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg font-bold border border-blue-100">
-            {deployerSlug}.deployrextechnologies.site
+            {formatPublicPortfolioLabel(deployerSlug)}
           </span>
         </div>
       </div>
@@ -995,7 +996,7 @@ export const PortfolioEditorPage: React.FC<PortfolioEditorPageProps> = ({ onNavi
                     Active Template: <span className="text-blue-600">{PORTFOLIO_TEMPLATES.find((t) => t.id === selectedTemplateId)?.name}</span>
                   </span>
                   <span className="text-[10px] font-mono text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-100 hidden sm:inline-block">
-                    {deployerSlug}.deployrextechnologies.site
+                    {formatPublicPortfolioLabel(deployerSlug)}
                   </span>
                 </div>
 
@@ -1447,17 +1448,17 @@ export const PortfolioEditorPage: React.FC<PortfolioEditorPageProps> = ({ onNavi
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Custom Bio Subdomain Slug</label>
+                <label className="block font-semibold text-slate-700 mb-1">Custom Public Portfolio Slug</label>
                 <div className="flex items-center">
+                  <span className="px-3 py-2 bg-slate-100 text-slate-500 rounded-l-xl border border-r-0 border-slate-200 font-mono text-[11px] shrink-0">
+                    learn.deplorixtechnologies.site/p/
+                  </span>
                   <input
                     type="text"
                     value={deployerSlug}
                     onChange={(e) => setDeployerSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-l-xl font-mono text-xs focus:bg-white"
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-r-xl font-mono text-xs focus:bg-white"
                   />
-                  <span className="px-3 py-2 bg-slate-100 text-slate-500 rounded-r-xl border border-l-0 border-slate-200 font-mono text-[11px] shrink-0">
-                    .deployrextechnologies.site
-                  </span>
                 </div>
               </div>
 

@@ -185,10 +185,12 @@ const MainApp: React.FC = () => {
   const resolvePublicPortfolioSlug = (): string | null => {
     if (typeof window !== 'undefined') {
       const host = (window.location.hostname || '').toLowerCase();
-      if (host.endsWith('.deployrextechnologies.site')) {
-        const sub = host.slice(0, -'.deployrextechnologies.site'.length).split('.')[0];
-        if (sub && !['www', 'app', 'learn', 'api', 'admin'].includes(sub)) {
-          return sub;
+      for (const baseDomain of ['.deplorixtechnologies.site', '.deployrextechnologies.site']) {
+        if (host.endsWith(baseDomain)) {
+          const sub = host.slice(0, -baseDomain.length).split('.')[0];
+          if (sub && !['www', 'app', 'learn', 'api', 'admin'].includes(sub)) {
+            return sub;
+          }
         }
       }
     }

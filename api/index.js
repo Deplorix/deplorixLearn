@@ -9876,8 +9876,9 @@ function sendMetaWhatsAppIfConfigured(toPhone, message) {
 }
 
 // server/mentorBindingService.ts
-var PUBLIC_PORTFOLIO_DOMAIN = "deployrextechnologies.site";
-var LEGACY_PORTFOLIO_DOMAIN = "deployer.deplorix.app";
+var PUBLIC_PORTFOLIO_DOMAIN = "deplorixtechnologies.site";
+var PUBLIC_PORTFOLIO_ORIGIN = (process.env.PUBLIC_PORTFOLIO_ORIGIN || "https://learn.deplorixtechnologies.site").replace(/\/+$/, "");
+var LEGACY_PORTFOLIO_DOMAINS = ["deployer.deplorix.app", "deployrextechnologies.site"];
 var FIRST_BATCH_START_DATE = "2027-01-04";
 var FIRST_BATCH_END_DATE = "2027-03-31";
 var STUDY_PLAN_BATCH_TEMPLATES = {
@@ -9921,8 +9922,8 @@ function toBioSubdomainSlug(rawInput, fallbackId) {
 function extractBioSlugFromUrl(url) {
   if (!url) return null;
   const trimmed = String(url).trim();
-  const subMatch = trimmed.match(/^(?:https?:\/\/)?([a-z0-9-]+)\.deployrextechnologies\.site(?:\/.*)?$/i);
-  if (subMatch && subMatch[1] && subMatch[1].toLowerCase() !== "www") {
+  const subMatch = trimmed.match(/^(?:https?:\/\/)?([a-z0-9-]+)\.(?:deplorixtechnologies|deployrextechnologies)\.site(?:\/.*)?$/i);
+  if (subMatch && subMatch[1] && !["www", "app", "learn", "api", "admin"].includes(subMatch[1].toLowerCase())) {
     return toBioSubdomainSlug(subMatch[1]);
   }
   const pathMatch = trimmed.match(/\/(?:p|u|public\/portfolio)\/([a-z0-9-]+)\/?$/i);
@@ -9933,7 +9934,7 @@ function extractBioSlugFromUrl(url) {
 }
 function buildPublicBioUrl(slug) {
   const safeSlug = toBioSubdomainSlug(slug);
-  return `https://${safeSlug}.${PUBLIC_PORTFOLIO_DOMAIN}`;
+  return `${PUBLIC_PORTFOLIO_ORIGIN}/p/${safeSlug}`;
 }
 function ensureUniqueBioSlug(preferredSlugOrName, excludeStudentUserId) {
   const baseSlug = toBioSubdomainSlug(preferredSlugOrName, excludeStudentUserId);
@@ -9987,7 +9988,7 @@ function ensureStudentBioPortfolio(student, user) {
       updated_at: (/* @__PURE__ */ new Date()).toISOString()
     };
     portfolios.push(portfolio);
-    if (!student.portfolio_url || student.portfolio_url.includes(LEGACY_PORTFOLIO_DOMAIN)) {
+    if (!student.portfolio_url || LEGACY_PORTFOLIO_DOMAINS.some((d) => student.portfolio_url.includes(d))) {
       student.portfolio_url = liveUrl2;
     }
     return { slug: uniqueSlug, url: liveUrl2, portfolio };
@@ -10001,7 +10002,7 @@ function ensureStudentBioPortfolio(student, user) {
     portfolio.student_name = displayName;
   }
   const liveUrl = buildPublicBioUrl(portfolio.public_slug);
-  if (!student.portfolio_url || student.portfolio_url.includes(LEGACY_PORTFOLIO_DOMAIN) || student.portfolio_url.includes(PUBLIC_PORTFOLIO_DOMAIN)) {
+  if (!student.portfolio_url || LEGACY_PORTFOLIO_DOMAINS.some((d) => student.portfolio_url.includes(d)) || student.portfolio_url.includes(PUBLIC_PORTFOLIO_DOMAIN)) {
     student.portfolio_url = liveUrl;
   }
   return { slug: portfolio.public_slug, url: liveUrl, portfolio };
@@ -10926,7 +10927,18 @@ var DeplorixDatabase = class {
           const snapUsers = snapshotRes?.payload?.users;
           if (Array.isArray(snapUsers)) {
             for (const u of snapUsers) {
-              if (u?.id && !prevUserMap.has(String(u.id))) prevUserMap.set(String(u.id), u);
+              if (!u?.id) continue;
+              const existing = prevUserMap.get(String(u.id));
+              if (!existing) {
+                prevUserMap.set(String(u.id), u);
+              } else if (u.last_active_at) {
+                const snapTs = Date.parse(u.last_active_at);
+                const prevTs = existing.last_active_at ? Date.parse(existing.last_active_at) : 0;
+                if (Number.isFinite(snapTs) && snapTs >= (Number.isFinite(prevTs) ? prevTs : 0)) {
+                  existing.last_active_at = u.last_active_at;
+                  existing.is_online = u.is_online;
+                }
+              }
             }
           }
           this.data.users = remoteUsers.map((ru) => {
@@ -10935,6 +10947,12 @@ var DeplorixDatabase = class {
             const combined = { ...existing, ...ru };
             if (!ru.password_hash && existing.password_hash) {
               combined.password_hash = existing.password_hash;
+            }
+            if (ru.last_active_at == null && existing.last_active_at) {
+              combined.last_active_at = existing.last_active_at;
+            }
+            if (ru.is_online == null && existing.is_online !== void 0) {
+              combined.is_online = existing.is_online;
             }
             return combined;
           });
@@ -20725,6 +20743,18 @@ ${params.code.trim().slice(0, 4e3)}
 
 // server/api.ts
 var apiRouter = express2.Router();
+var ONLINE_PRESENCE_WINDOW_MS = 3 * 60 * 1e3;
+function isUserOnline(u) {
+  if (!u || u.is_online !== true || !u.last_active_at) return false;
+  const ts = Date.parse(u.last_active_at);
+  return Number.isFinite(ts) && Date.now() - ts <= ONLINE_PRESENCE_WINDOW_MS;
+}
+function getPresenceMeta(u) {
+  return {
+    is_online: isUserOnline(u),
+    last_active_at: u?.last_active_at || null
+  };
+}
 var YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 function extractSafeYouTubeId(rawUrl) {
   if (!rawUrl || typeof rawUrl !== "string") return null;
@@ -21237,7 +21267,10 @@ apiRouter.post("/auth/login", async (req, res) => {
         }
       }
     }
-    user.last_login_at = (/* @__PURE__ */ new Date()).toISOString();
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    user.last_login_at = nowIso;
+    user.last_active_at = nowIso;
+    user.is_online = true;
     const token = createSession(user, studentProfile);
     try {
       const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production" || !!process.env.VERCEL;
@@ -21611,7 +21644,7 @@ apiRouter.post("/auth/change-password", authMiddleware, async (req, res) => {
     }
   });
 });
-apiRouter.post("/auth/logout", (req, res) => {
+apiRouter.post("/auth/logout", async (req, res) => {
   let token;
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
@@ -21626,6 +21659,17 @@ apiRouter.post("/auth/logout", (req, res) => {
   if (token) {
     const user = getSession(token);
     if (user) {
+      const dbUser = (db.get("users") || []).find((u) => u.id === user.id || u.deplorix_id === user.deplorix_id);
+      if (dbUser) {
+        dbUser.is_online = false;
+        dbUser.last_active_at = (/* @__PURE__ */ new Date()).toISOString();
+        db.save();
+        await Promise.race([
+          db.flushToSupabase(),
+          new Promise((r) => setTimeout(r, 1500))
+        ]).catch(() => {
+        });
+      }
       console.log(`[AUTH LOGOUT] Revoking session for ${user.deplorix_id} (${user.role})`);
       db.logAudit(
         { id: user.id, deplorix_id: user.deplorix_id, name: user.name, role: user.role },
@@ -22237,6 +22281,7 @@ apiRouter.get("/students", authMiddleware, (req, res) => {
       mentor_name: m?.name || b?.mentor_name || "Unassigned Mentor",
       bio_portfolio_url: bioInfo.url,
       public_slug: bioInfo.slug,
+      ...getPresenceMeta(u),
       elapsed_days: syncInfo.metrics.elapsed_days,
       days_remaining: syncInfo.metrics.days_remaining,
       present_days_count: syncInfo.present_count,
@@ -22801,9 +22846,36 @@ apiRouter.post("/students/:id/reset-password", authMiddleware, requireRole("SUPE
   );
   return res.json({ message: "Temporary password set to: TempPass@2026", temporaryPassword: tempPass });
 });
+apiRouter.post("/presence/ping", authMiddleware, async (req, res) => {
+  const dbUser = ensureSessionEntitiesInDb(req.user);
+  const now = Date.now();
+  const prevTs = dbUser.last_active_at ? Date.parse(dbUser.last_active_at) : 0;
+  const wasOnline = dbUser.is_online === true && Number.isFinite(prevTs) && now - prevTs <= ONLINE_PRESENCE_WINDOW_MS;
+  const needsWrite = !wasOnline || !Number.isFinite(prevTs) || now - prevTs >= 60 * 1e3;
+  dbUser.is_online = true;
+  dbUser.last_active_at = new Date(now).toISOString();
+  if (needsWrite) {
+    db.save();
+    await Promise.race([
+      db.flushToSupabase(),
+      new Promise((r) => setTimeout(r, 1500))
+    ]).catch(() => {
+    });
+  }
+  return res.json({ is_online: true, last_active_at: dbUser.last_active_at });
+});
 apiRouter.get("/mentors", authMiddleware, (req, res) => {
-  const mentors = db.get("mentors");
-  return res.json(mentors);
+  const mentors = db.get("mentors") || [];
+  const users = db.get("users") || [];
+  const hydrated = mentors.map((m) => {
+    const u = users.find((usr) => usr.id === m.user_id || usr.deplorix_id === m.deplorix_id);
+    return {
+      ...m,
+      avatar: u?.avatar || "",
+      ...getPresenceMeta(u)
+    };
+  });
+  return res.json(hydrated);
 });
 apiRouter.get("/mentors/:id/profile", authMiddleware, (req, res) => {
   const mentors = db.get("mentors");
@@ -22817,7 +22889,8 @@ apiRouter.get("/mentors/:id/profile", authMiddleware, (req, res) => {
       ...mentor,
       avatar: user?.avatar || "/assets/images/avatar_mentor_lead_1790700055705.jpg",
       bio: mentor.bio || user?.bio || "Senior Full-Stack Architect with hands-on production engineering experience.",
-      title: user?.title || "Lead Faculty & Staff Systems Architect"
+      title: user?.title || "Lead Faculty & Staff Systems Architect",
+      ...getPresenceMeta(user)
     }
   });
 });
@@ -28153,7 +28226,7 @@ apiRouter.get("/public/portfolio/:slug", (req, res) => {
     const matchedStudent = students.find((s) => {
       const u = users.find((usr) => usr.id === s.user_id);
       const nameSlug = toBioSubdomainSlug(u?.name || s.name || "");
-      const urlSlug = s.portfolio_url ? toBioSubdomainSlug(s.portfolio_url.replace(/^https?:\/\//i, "").split(".")[0]) : "";
+      const urlSlug = extractBioSlugFromUrl(s.portfolio_url) || "";
       return nameSlug === cleanLookup || urlSlug === cleanLookup;
     });
     if (matchedStudent) {
@@ -28162,7 +28235,7 @@ apiRouter.get("/public/portfolio/:slug", (req, res) => {
       db.save();
     }
   }
-  if (!portfolio || !portfolio.is_published) {
+  if (!portfolio || portfolio.is_published === false) {
     return res.status(404).json({ error: "Portfolio not found or set to private." });
   }
   const studentUser = db.get("users").find((u) => u.id === portfolio.student_id);
@@ -30238,7 +30311,11 @@ apiRouter.get("/student/profile", authMiddleware, async (req, res) => {
   const batch = student?.batch_id ? (db.get("batches") || []).find((b) => b.id === student.batch_id) || null : null;
   const rawMentor = db.get("mentors").find((m) => m.user_id === student?.mentor_id || m.id === student?.mentor_id);
   const mentorUser = rawMentor ? (db.get("users") || []).find((u) => u.id === rawMentor.user_id) : null;
-  const mentor = rawMentor ? { ...rawMentor, avatar: mentorUser?.avatar || "" } : null;
+  const mentor = rawMentor ? {
+    ...rawMentor,
+    avatar: mentorUser?.avatar || "",
+    ...getPresenceMeta(mentorUser)
+  } : null;
   const resume = db.get("resumes").find((r) => r.student_id === user.id);
   const portfolio = bioInfo?.portfolio || db.get("portfolios").find((p) => p.student_id === user.id);
   const lcProgress = getOrInitLeetCodeProgress(user.id);
@@ -30401,8 +30478,12 @@ apiRouter.put("/student/profile", authMiddleware, async (req, res) => {
       bioInfo.slug = nextSlug;
       student.portfolio_url = bioInfo.url;
     }
-    if (linkedin_url !== void 0) bioInfo.portfolio.socials.linkedin = student.linkedin_url;
-    if (github_url !== void 0) bioInfo.portfolio.socials.github = student.github_url;
+    if (linkedin_url !== void 0 || github_url !== void 0) {
+      bioInfo.portfolio.socials = bioInfo.portfolio.socials || {};
+      if (linkedin_url !== void 0) bioInfo.portfolio.socials.linkedin = student.linkedin_url;
+      if (github_url !== void 0) bioInfo.portfolio.socials.github = student.github_url;
+    }
+    if (avatar !== void 0) bioInfo.portfolio.avatar_url = dbUser.avatar;
     if (bio !== void 0) bioInfo.portfolio.bio = student.bio;
     if (skills !== void 0) bioInfo.portfolio.skills = student.skills || [];
   }
@@ -31913,6 +31994,7 @@ app.use((req, res, next) => {
   const serverlessApiPaths = [
     "/auth",
     "/profile",
+    "/presence",
     "/student",
     "/students",
     "/mentor",

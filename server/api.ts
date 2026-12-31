@@ -124,6 +124,7 @@ import {
   buildPublicBioUrl,
   ensureStudentBioPortfolio,
   ensureUniqueBioSlug,
+  extractBioSlugFromUrl,
   getBatchesForMentor,
   getStudentsForMentor,
   syncBatchMentorToStudents,
@@ -131,6 +132,24 @@ import {
 } from './mentorBindingService.ts';
 
 export const apiRouter = express.Router();
+
+const ONLINE_PRESENCE_WINDOW_MS = 3 * 60 * 1000;
+
+function isUserOnline(u?: { last_active_at?: string | null; is_online?: boolean } | null): boolean {
+  if (!u || u.is_online !== true || !u.last_active_at) return false;
+  const ts = Date.parse(u.last_active_at);
+  return Number.isFinite(ts) && Date.now() - ts <= ONLINE_PRESENCE_WINDOW_MS;
+}
+
+function getPresenceMeta(u?: { last_active_at?: string | null; is_online?: boolean } | null): {
+  is_online: boolean;
+  last_active_at: string | null;
+} {
+  return {
+    is_online: isUserOnline(u),
+    last_active_at: u?.last_active_at || null,
+  };
+}
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -711,8 +730,11 @@ apiRouter.post('/auth/login', async (req, res) => {
       }
     }
 
-    // Update last login in memory (synced directly to public.users below; no 419 KB snapshot write on login)
-    user.last_login_at = new Date().toISOString();
+    // Update last login & initial presence in memory (client presence ping flushes to Supabase)
+    const nowIso = new Date().toISOString();
+    user.last_login_at = nowIso;
+    user.last_active_at = nowIso;
+    user.is_online = true;
 
     const token = createSession(user, studentProfile);
 
@@ -1144,7 +1166,7 @@ apiRouter.post('/auth/change-password', authMiddleware, async (req: Authenticate
   });
 });
 
-apiRouter.post('/auth/logout', (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/auth/logout', async (req: AuthenticatedRequest, res: Response) => {
   let token: string | undefined;
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -1160,6 +1182,16 @@ apiRouter.post('/auth/logout', (req: AuthenticatedRequest, res: Response) => {
   if (token) {
     const user = getSession(token);
     if (user) {
+      const dbUser = (db.get('users') || []).find((u) => u.id === user.id || u.deplorix_id === user.deplorix_id);
+      if (dbUser) {
+        dbUser.is_online = false;
+        dbUser.last_active_at = new Date().toISOString();
+        db.save();
+        await Promise.race([
+          db.flushToSupabase(),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]).catch(() => {});
+      }
       console.log(`[AUTH LOGOUT] Revoking session for ${user.deplorix_id} (${user.role})`);
       db.logAudit(
         { id: user.id, deplorix_id: user.deplorix_id, name: user.name, role: user.role },
@@ -1896,6 +1928,7 @@ apiRouter.get('/students', authMiddleware, (req: AuthenticatedRequest, res: Resp
       mentor_name: m?.name || b?.mentor_name || 'Unassigned Mentor',
       bio_portfolio_url: bioInfo.url,
       public_slug: bioInfo.slug,
+      ...getPresenceMeta(u),
       elapsed_days: syncInfo.metrics.elapsed_days,
       days_remaining: syncInfo.metrics.days_remaining,
       present_days_count: syncInfo.present_count,
@@ -2561,9 +2594,39 @@ apiRouter.post('/students/:id/reset-password', authMiddleware, requireRole('SUPE
 // 5. MENTOR MANAGEMENT
 // ==========================================
 
+apiRouter.post('/presence/ping', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  const dbUser = ensureSessionEntitiesInDb(req.user!);
+  const now = Date.now();
+  const prevTs = dbUser.last_active_at ? Date.parse(dbUser.last_active_at) : 0;
+  const wasOnline = dbUser.is_online === true && Number.isFinite(prevTs) && now - prevTs <= ONLINE_PRESENCE_WINDOW_MS;
+  const needsWrite = !wasOnline || !Number.isFinite(prevTs) || now - prevTs >= 60 * 1000;
+
+  dbUser.is_online = true;
+  dbUser.last_active_at = new Date(now).toISOString();
+
+  if (needsWrite) {
+    db.save();
+    await Promise.race([
+      db.flushToSupabase(),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]).catch(() => {});
+  }
+
+  return res.json({ is_online: true, last_active_at: dbUser.last_active_at });
+});
+
 apiRouter.get('/mentors', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  const mentors = db.get('mentors');
-  return res.json(mentors);
+  const mentors = db.get('mentors') || [];
+  const users = db.get('users') || [];
+  const hydrated = mentors.map((m) => {
+    const u = users.find((usr) => usr.id === m.user_id || usr.deplorix_id === m.deplorix_id);
+    return {
+      ...m,
+      avatar: u?.avatar || '',
+      ...getPresenceMeta(u),
+    };
+  });
+  return res.json(hydrated);
 });
 
 apiRouter.get('/mentors/:id/profile', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
@@ -2580,6 +2643,7 @@ apiRouter.get('/mentors/:id/profile', authMiddleware, (req: AuthenticatedRequest
       avatar: user?.avatar || '/assets/images/avatar_mentor_lead_1790700055705.jpg',
       bio: mentor.bio || user?.bio || 'Senior Full-Stack Architect with hands-on production engineering experience.',
       title: user?.title || 'Lead Faculty & Staff Systems Architect',
+      ...getPresenceMeta(user),
     }
   });
 });
@@ -9015,7 +9079,7 @@ apiRouter.get('/public/portfolio/:slug', (req, res) => {
     const matchedStudent = students.find(s => {
       const u = users.find(usr => usr.id === s.user_id);
       const nameSlug = toBioSubdomainSlug(u?.name || s.name || '');
-      const urlSlug = s.portfolio_url ? toBioSubdomainSlug(s.portfolio_url.replace(/^https?:\/\//i, '').split('.')[0]) : '';
+      const urlSlug = extractBioSlugFromUrl(s.portfolio_url) || '';
       return nameSlug === cleanLookup || urlSlug === cleanLookup;
     });
     if (matchedStudent) {
@@ -9025,7 +9089,7 @@ apiRouter.get('/public/portfolio/:slug', (req, res) => {
     }
   }
 
-  if (!portfolio || !portfolio.is_published) {
+  if (!portfolio || portfolio.is_published === false) {
     return res.status(404).json({ error: 'Portfolio not found or set to private.' });
   }
 
@@ -11479,7 +11543,13 @@ apiRouter.get('/student/profile', authMiddleware, async (req: AuthenticatedReque
   const batch = student?.batch_id ? (db.get('batches') || []).find(b => b.id === student.batch_id) || null : null;
   const rawMentor = db.get('mentors').find(m => m.user_id === student?.mentor_id || m.id === student?.mentor_id);
   const mentorUser = rawMentor ? (db.get('users') || []).find(u => u.id === rawMentor.user_id) : null;
-  const mentor = rawMentor ? { ...rawMentor, avatar: mentorUser?.avatar || '' } : null;
+  const mentor = rawMentor
+    ? {
+        ...rawMentor,
+        avatar: mentorUser?.avatar || '',
+        ...getPresenceMeta(mentorUser),
+      }
+    : null;
   const resume = db.get('resumes').find(r => r.student_id === user.id);
   const portfolio = bioInfo?.portfolio || db.get('portfolios').find(p => p.student_id === user.id);
 
@@ -11655,8 +11725,12 @@ apiRouter.put('/student/profile', authMiddleware, async (req: AuthenticatedReque
       bioInfo.slug = nextSlug;
       student.portfolio_url = bioInfo.url;
     }
-    if (linkedin_url !== undefined) bioInfo.portfolio.socials.linkedin = student.linkedin_url;
-    if (github_url !== undefined) bioInfo.portfolio.socials.github = student.github_url;
+    if (linkedin_url !== undefined || github_url !== undefined) {
+      bioInfo.portfolio.socials = bioInfo.portfolio.socials || {};
+      if (linkedin_url !== undefined) bioInfo.portfolio.socials.linkedin = student.linkedin_url;
+      if (github_url !== undefined) bioInfo.portfolio.socials.github = student.github_url;
+    }
+    if (avatar !== undefined) bioInfo.portfolio.avatar_url = dbUser.avatar;
     if (bio !== undefined) bioInfo.portfolio.bio = student.bio;
     if (skills !== undefined) bioInfo.portfolio.skills = student.skills || [];
   }

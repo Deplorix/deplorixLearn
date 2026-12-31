@@ -259,7 +259,11 @@ export const api = {
       method: 'DELETE',
     }),
 
-  // Mentors
+  // Mentors & Presence
+  pingPresence: () =>
+    request<{ is_online: boolean; last_active_at: string }>('/presence/ping', {
+      method: 'POST',
+    }),
   getMentors: () => request<any[]>('/mentors'),
   getMentorProfile: (id: string) => request<any>(`/mentors/${id}/profile`),
   getStudentLifecycle: (studentId: string) => request<any>(`/mentors/students/${studentId}/lifecycle`),

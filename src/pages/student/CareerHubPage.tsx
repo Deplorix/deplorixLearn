@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { api } from '../../services/api.ts';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import { buildPublicPortfolioUrl } from '../../utils/publicPortfolioUrl.ts';
 import { CircularProgress } from '../../components/common/CircularProgress.tsx';
 import { ProgressBar } from '../../components/common/ProgressBar.tsx';
 import { StatusBadge } from '../../components/common/StatusBadge.tsx';
@@ -110,7 +111,7 @@ export const CareerHubPage: React.FC<CareerHubPageProps> = ({ onNavigate }) => {
     student?.public_slug ||
     user?.name?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
     'student';
-  const liveBioUrl = `https://${publicSlug}.deployrextechnologies.site`;
+  const liveBioUrl = buildPublicPortfolioUrl(publicSlug);
 
   // 3-Day Consistency Post Content
   const consistencyPostText = `Learning Sprint Update at DeploriX Academy!\n\nMaintaining a ${student?.streak ?? 0}-day active learning streak in ${course?.title || 'my DeploriX course'}.\n\nExplore my portfolio:\n${liveBioUrl}\n\n#DeploriXLearn #Consistency #BuildInPublic #EESP`;

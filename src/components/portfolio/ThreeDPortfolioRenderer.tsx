@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { buildPublicPortfolioUrl, formatPublicPortfolioLabel } from '../../utils/publicPortfolioUrl.ts';
 import {
   Sparkles,
   ExternalLink,
@@ -97,7 +98,7 @@ export const ThreeDPortfolioRenderer: React.FC<ThreeDPortfolioProps> = ({
   };
 
   const handleCopyLink = () => {
-    const url = `https://${deployerSlug}.deployrextechnologies.site`;
+    const url = buildPublicPortfolioUrl(deployerSlug);
     navigator.clipboard.writeText(url);
     setCopiedShare(true);
     setTimeout(() => setCopiedShare(false), 2000);
@@ -361,7 +362,7 @@ export const ThreeDPortfolioRenderer: React.FC<ThreeDPortfolioProps> = ({
             <ShieldCheck className="w-4 h-4 text-cyan-400" />
             <span>DeploriX 3D Holographic Verified Candidate Profile</span>
           </div>
-          <span>{deployerSlug}.deployrextechnologies.site · SSL TLS 1.3 SECURE</span>
+          <span>{formatPublicPortfolioLabel(deployerSlug)} · SSL TLS 1.3 SECURE</span>
         </div>
       </div>
     );
@@ -574,7 +575,7 @@ export const ThreeDPortfolioRenderer: React.FC<ThreeDPortfolioProps> = ({
         {/* Footer */}
         <div className="relative z-20 mt-8 pt-4 border-t border-emerald-500/20 flex items-center justify-between text-xs font-mono text-slate-400">
           <span>DeploriX Isometric Platform Engine</span>
-          <span>{deployerSlug}.deployrextechnologies.site</span>
+          <span>{formatPublicPortfolioLabel(deployerSlug)}</span>
         </div>
       </div>
     );
@@ -741,7 +742,7 @@ export const ThreeDPortfolioRenderer: React.FC<ThreeDPortfolioProps> = ({
         {/* Footer */}
         <div className="relative z-20 mt-8 pt-4 border-t border-amber-500/30 flex items-center justify-between text-[10px] text-stone-500">
           <span>DEPLORIX_VOXEL_ENGINE // v4.2</span>
-          <span>{deployerSlug}.deployrextechnologies.site</span>
+          <span>{formatPublicPortfolioLabel(deployerSlug)}</span>
         </div>
       </div>
     );
@@ -930,7 +931,7 @@ export const ThreeDPortfolioRenderer: React.FC<ThreeDPortfolioProps> = ({
       {/* Cockpit Footer */}
       <div className="relative z-40 mt-8 pt-4 border-t border-fuchsia-500/30 flex items-center justify-between text-xs font-mono text-slate-400">
         <span>DEPLORIX CYBER COCKPIT ARCHITECTURE</span>
-        <span>{deployerSlug}.deployrextechnologies.site</span>
+        <span>{formatPublicPortfolioLabel(deployerSlug)}</span>
       </div>
     </div>
   );

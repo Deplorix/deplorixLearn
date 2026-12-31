@@ -4,6 +4,11 @@ import { useNotification } from '../../context/NotificationContext.tsx';
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh.ts';
 import { api } from '../../services/api.ts';
 import { openExternalUrl } from '../../utils/safeLinks.ts';
+import {
+  buildPublicPortfolioUrl,
+  formatPublicPortfolioLabel,
+  toPublicPortfolioSlug,
+} from '../../utils/publicPortfolioUrl.ts';
 import { CircularProgress } from '../../components/common/CircularProgress.tsx';
 import { ProgressBar } from '../../components/common/ProgressBar.tsx';
 import { SocialMonitorWidget } from '../../components/SocialMonitorWidget.tsx';
@@ -256,14 +261,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     lectureMetrics,
   } = data;
 
-  const canonicalBioSlug =
-    public_slug ||
-    (user?.name || student?.name || 'fellow')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') ||
-    'fellow';
-  const liveBioUrl = bio_portfolio_url || `https://${canonicalBioSlug}.deployrextechnologies.site`;
+  const canonicalBioSlug = toPublicPortfolioSlug(
+    public_slug || user?.name || student?.name || 'fellow'
+  );
+  const liveBioUrl = buildPublicPortfolioUrl(canonicalBioSlug, bio_portfolio_url);
+  const liveBioLabel = formatPublicPortfolioLabel(canonicalBioSlug);
 
   const handleCopyBioLink = () => {
     navigator.clipboard.writeText(liveBioUrl);
@@ -1111,7 +1113,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 For LinkedIn &amp; Instagram Bio
               </span>
               <p className="font-mono text-[11px] font-bold text-slate-900 break-all">
-                {canonicalBioSlug}.deployrextechnologies.site
+                {liveBioLabel}
               </p>
             </div>
 

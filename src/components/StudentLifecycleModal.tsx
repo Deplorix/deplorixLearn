@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api.ts';
+import { buildPublicPortfolioUrl, formatPublicPortfolioLabel } from '../utils/publicPortfolioUrl.ts';
 import { Modal } from './common/Modal.tsx';
 import { StatusBadge } from './common/StatusBadge.tsx';
 import { ProgressBar } from './common/ProgressBar.tsx';
@@ -577,12 +578,12 @@ export const StudentLifecycleModal: React.FC<StudentLifecycleModalProps> = ({
                         <ExternalLink className="w-3 h-3" />
                       </a>
                       <a
-                        href={`https://${data.portfolio.public_slug}.deployrextechnologies.site`}
+                        href={buildPublicPortfolioUrl(data.portfolio.public_slug)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3 py-1 rounded-xl text-blue-700 bg-blue-50 font-bold hover:bg-blue-100 transition-colors flex items-center gap-1 font-mono text-[11px]"
                       >
-                        <span>{data.portfolio.public_slug}.deployrextechnologies.site</span>
+                        <span>{formatPublicPortfolioLabel(data.portfolio.public_slug)}</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
