@@ -5,7 +5,7 @@
 
 import { db, hashPassword, verifyPassword } from '../server/db.ts';
 import { hasCompletedNinetyDayAttendance } from '../server/certificateService.ts';
-import { hasMinimumAttendanceSession } from '../server/attendanceSync.ts';
+import { hasMinimumAttendanceSession, advanceStudentDailyStreak } from '../server/attendanceSync.ts';
 import { hydrateCourseForStudent } from '../server/lessonUnlockService.ts';
 import type { Course, CourseModule, Lesson, StudentProfile } from '../server/types.ts';
 import { moveLessonToTarget } from '../src/utils/lessonOrder.ts';
@@ -845,6 +845,41 @@ async function runTests() {
   assert(!dmTrack.has_leetcode && !dmTrack.has_github, 'Digital Marketing track correctly exempted from LeetCode & GitHub');
   assert(!uxTrack.has_leetcode && !uxTrack.has_github, 'UI/UX Design track correctly exempted from LeetCode & GitHub');
   assert(javaTrack.has_leetcode && javaTrack.has_github, 'Java Full Stack track includes LeetCode & GitHub');
+
+  // Test 18: Strict Once-Per-Day Streak Rule
+  console.log('\nTest 18: Strict Once-Per-Day Daily Streak Rule');
+  const streakStu: any = {
+    id: 'stu_streak_test',
+    user_id: 'usr_streak_test',
+    deplorix_id: 'DLX-STU-2026-99999',
+    streak: 0,
+    longest_streak: 0,
+    last_lesson_streak_date: undefined,
+  };
+  assert(advanceStudentDailyStreak(streakStu, '2026-12-30') === true && streakStu.streak === 1, 'First qualifying day starts streak at 1');
+  assert(advanceStudentDailyStreak(streakStu, '2026-12-30') === false && streakStu.streak === 1, 'Repeated login/activity on same day does not increment streak');
+  assert(advanceStudentDailyStreak(streakStu, '2026-12-31') === true && streakStu.streak === 2, 'Next day increments streak once to 2');
+  assert(advanceStudentDailyStreak(streakStu, '2026-12-31') === false && streakStu.streak === 2, 'Logout/login or extra activity on same day keeps streak at 2');
+  assert(advanceStudentDailyStreak(streakStu, '2026-12-30') === false && streakStu.streak === 2, 'Older/stale date never increments streak');
+  const legacyStu: any = {
+    id: 'stu_streak_legacy',
+    user_id: 'usr_streak_legacy',
+    deplorix_id: 'DLX-STU-2026-99998',
+    streak: 5,
+    longest_streak: 5,
+    last_lesson_streak_date: undefined,
+  };
+  assert(advanceStudentDailyStreak(legacyStu, '2026-12-31') === false && legacyStu.streak === 5 && legacyStu.last_lesson_streak_date === '2026-12-31', 'Missing streak date stamps today without inflating existing streak');
+  const weekendStu: any = {
+    id: 'stu_streak_wknd',
+    user_id: 'usr_streak_wknd',
+    deplorix_id: 'DLX-STU-2026-99997',
+    streak: 4,
+    longest_streak: 4,
+    last_lesson_streak_date: '2027-01-01', // Friday
+  };
+  assert(advanceStudentDailyStreak(weekendStu, '2027-01-04') === true && weekendStu.streak === 5, 'Fri -> Mon weekend gap preserves and increments streak once');
+  assert(advanceStudentDailyStreak(weekendStu, '2027-01-07') === true && weekendStu.streak === 1, 'Missed weekday resets streak to 1');
 
   // Clean up test records
   db.set('leads', db.get('leads').filter(l => l.id !== testLeadId));

@@ -948,12 +948,34 @@ class DeplorixDatabase {
           const snapStudents = (snapshotRes?.payload as any)?.students;
           if (Array.isArray(snapStudents)) {
             for (const s of snapStudents) {
-              if (s?.id && !prevStudentMap.has(String(s.id))) prevStudentMap.set(String(s.id), s);
+              if (!s?.id) continue;
+              const existing = prevStudentMap.get(String(s.id));
+              if (!existing) {
+                prevStudentMap.set(String(s.id), s);
+              } else {
+                const snapDate = s.last_lesson_streak_date ? String(s.last_lesson_streak_date).slice(0, 10) : '';
+                const prevDate = existing.last_lesson_streak_date ? String(existing.last_lesson_streak_date).slice(0, 10) : '';
+                if (snapDate && (!prevDate || snapDate >= prevDate)) {
+                  existing.last_lesson_streak_date = snapDate;
+                  if (snapDate > prevDate && typeof s.streak === 'number') {
+                    existing.streak = s.streak;
+                  }
+                }
+                existing.longest_streak = Math.max(existing.longest_streak || 0, s.longest_streak || 0);
+              }
             }
           }
           this.data.students = remoteStudents.map((rs: any) => {
             const existing = prevStudentMap.get(String(rs.id));
-            return existing ? { ...existing, ...rs } : rs;
+            if (!existing) return rs;
+            const combined = { ...existing, ...rs };
+            if (rs.last_lesson_streak_date == null && existing.last_lesson_streak_date) {
+              combined.last_lesson_streak_date = existing.last_lesson_streak_date;
+            }
+            if (rs.longest_streak == null && existing.longest_streak != null) {
+              combined.longest_streak = Math.max(existing.longest_streak || 0, combined.streak || 0);
+            }
+            return combined;
           });
           changed = true;
         }

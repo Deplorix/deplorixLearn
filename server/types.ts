@@ -1057,7 +1057,9 @@ export interface StudentPortfolio {
   socials: {
     github?: string;
     linkedin?: string;
+    leetcode?: string;
     twitter?: string;
+    website?: string;
   };
   theme: string;
   updated_at: string;

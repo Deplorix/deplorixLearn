@@ -110,6 +110,7 @@ import {
   isWeekendYmd,
   countWeekdaysInclusive,
   addDaysToYmd,
+  advanceStudentDailyStreak,
   MINIMUM_ATTENDANCE_SESSION_SECONDS,
 } from './attendanceSync.ts';
 import { buildSmartSchedulerForStudent } from './smartSchedulerService.ts';
@@ -3879,20 +3880,20 @@ function calculateStudentCourseProgress(student: StudentProfile): number {
 }
 
 // Complete a lesson
-apiRouter.post('/lessons/:id/complete', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/lessons/:id/complete', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   if (user.role !== 'STUDENT') {
     return res.status(400).json({ error: 'Only students can mark lessons complete.' });
   }
 
-  const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
+  let student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
   if (!student) return res.status(404).json({ error: 'Student record not found.' });
 
   const lessonId = req.params.id;
   const lesson = db.get('lessons').find(l => l.id === lessonId);
   if (!lesson) return res.status(404).json({ error: 'Lesson not found.' });
 
-  const course = db.get('courses').find(c => c.id === lesson.course_id) || db.get('courses').find(c => c.id === student.course_id);
+  const course = db.get('courses').find(c => c.id === lesson.course_id) || db.get('courses').find(c => c.id === student!.course_id);
   if (course) {
     const modules = db.get('modules').filter(m => m.course_id === course.id);
     const modIds = modules.map(m => m.id);
@@ -3916,20 +3917,24 @@ apiRouter.post('/lessons/:id/complete', authMiddleware, (req: AuthenticatedReque
   }
 
   let streakIncremented = false;
-  const todayYmd = new Date().toISOString().split('T')[0];
+  const todayYmd = toUtcYmd(new Date());
 
   if (!student.completed_lesson_ids.includes(lessonId)) {
     student.completed_lesson_ids.push(lessonId);
     student.xp = (student.xp || 0) + 25;
 
-    // Trigger Daily Learning Streak when a daily lesson is completed (weekends Sat & Sun do not break streak)
-    streakIncremented = advanceStudentDailyStreak(student, todayYmd);
+    // Strict once-per-day streak check against authoritative Supabase snapshot
+    const streakRes = await applyStrictDailyStreak(student, todayYmd);
+    student = streakRes.student;
+    streakIncremented = streakRes.incremented;
 
     student.course_progress = calculateStudentCourseProgress(student);
 
     db.save();
-    void db.flushToSupabase();
-    void syncStudentToSupabase(student);
+    await Promise.allSettled([
+      db.flushToSupabase(),
+      syncStudentToSupabase(student),
+    ]);
     broadcastRealtimeEvent({
       event: 'lesson_completed',
       entity: 'ACADEMIC',
@@ -5535,36 +5540,43 @@ apiRouter.post('/student/smart-scheduler/complete-task', authMiddleware, async (
 const MAX_ATTENDANCE_HEARTBEAT_GAP_SECONDS = 600;
 
 /**
- * Advances a student's daily streak once per UTC calendar day.
- * Weekends (Saturday & Sunday) never break the streak.
- * Triggered either by completing a lesson OR staying logged in for 5+ minutes on a weekday.
+ * Cross-Lambda safe strict once-per-day streak update.
+ * Forces a fresh Supabase snapshot read only when the student appears eligible today
+ * (`!last_lesson_streak_date || last_lesson_streak_date < todayYmd`), preventing
+ * logout/login cold-Lambda double increments.
  */
-function advanceStudentDailyStreak(student: StudentProfile, todayYmd: string): boolean {
-  const prevDate = student.last_lesson_streak_date;
-  let incremented = false;
-  if (!prevDate) {
-    student.streak = Math.max(1, student.streak || 0);
-    student.last_lesson_streak_date = todayYmd;
-    incremented = true;
-  } else if (prevDate !== todayYmd) {
-    const prevUtc = Date.parse(`${prevDate}T00:00:00Z`);
-    const todayUtc = Date.parse(`${todayYmd}T00:00:00Z`);
-    const diffDays = Number.isFinite(prevUtc) && Number.isFinite(todayUtc)
-      ? Math.round((todayUtc - prevUtc) / 86400000)
-      : 2;
-    const missedWeekdaysInGap =
-      diffDays > 1
-        ? countWeekdaysInclusive(addDaysToYmd(prevDate, 1), addDaysToYmd(todayYmd, -1))
-        : 0;
-    student.streak = diffDays === 1 || missedWeekdaysInGap === 0 ? (student.streak || 0) + 1 : 1;
-    student.last_lesson_streak_date = todayYmd;
-    incremented = true;
-  } else if ((student.streak || 0) === 0) {
-    student.streak = 1;
-    incremented = true;
+async function applyStrictDailyStreak(
+  studentRef: StudentProfile,
+  todayYmdInput: string
+): Promise<{ incremented: boolean; dateStamped: boolean; student: StudentProfile }> {
+  const todayYmd = toUtcYmd(todayYmdInput);
+  const localPrev = studentRef.last_lesson_streak_date ? toUtcYmd(studentRef.last_lesson_streak_date) : '';
+  if (localPrev && localPrev >= todayYmd) {
+    return { incremented: false, dateStamped: false, student: studentRef };
   }
-  student.longest_streak = Math.max(student.longest_streak || 0, student.streak || 0);
-  return incremented;
+
+  let activeStudent = studentRef;
+  if (isSupabaseConfigured()) {
+    try {
+      await Promise.race([
+        db.hydrateFromSupabase(true),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]);
+      const refreshed = (db.get('students') || []).find(
+        (s) => s.user_id === studentRef.user_id || s.id === studentRef.id
+      );
+      if (refreshed) activeStudent = refreshed;
+    } catch {}
+  }
+
+  const beforeDate = activeStudent.last_lesson_streak_date ? toUtcYmd(activeStudent.last_lesson_streak_date) : '';
+  const incremented = advanceStudentDailyStreak(activeStudent, todayYmd);
+  const afterDate = activeStudent.last_lesson_streak_date ? toUtcYmd(activeStudent.last_lesson_streak_date) : '';
+  return {
+    incremented,
+    dateStamped: beforeDate !== afterDate,
+    student: activeStudent,
+  };
 }
 
 function accrueAttendanceSessionTime(session: AttendanceSession, now = new Date()): number {
@@ -5648,9 +5660,12 @@ apiRouter.post('/attendance/session/heartbeat', authMiddleware, async (req: Auth
       !isWeekendYmd(today) &&
       totalSecondsToday >= MINIMUM_ATTENDANCE_SESSION_SECONDS
     ) {
-      const student = db.get('students').find((profile) => profile.user_id === user.id);
+      let student = db.get('students').find((profile) => profile.user_id === user.id);
       if (student) {
-        streakIncremented = advanceStudentDailyStreak(student, today);
+        const streakRes = await applyStrictDailyStreak(student, today);
+        student = streakRes.student;
+        streakIncremented = streakRes.incremented;
+        const streakDateStamped = streakRes.dateStamped;
         currentStreak = student.streak || 0;
 
         if (!isStudentPresentForDate(student, today)) {
@@ -5671,7 +5686,7 @@ apiRouter.post('/attendance/session/heartbeat', authMiddleware, async (req: Auth
           }
         }
 
-        if (streakIncremented || attendanceRecorded) {
+        if (streakIncremented || streakDateStamped || attendanceRecorded) {
           db.save();
           await Promise.allSettled([
             db.flushToSupabase(),
@@ -5721,9 +5736,12 @@ apiRouter.post('/attendance/session/stop', authMiddleware, async (req: Authentic
       !isWeekendYmd(today) &&
       totalSecondsToday >= MINIMUM_ATTENDANCE_SESSION_SECONDS
     ) {
-      const student = db.get('students').find(s => s.user_id === user.id);
+      let student = db.get('students').find(s => s.user_id === user.id);
       if (student) {
-        streakIncremented = advanceStudentDailyStreak(student, today);
+        const streakRes = await applyStrictDailyStreak(student, today);
+        student = streakRes.student;
+        streakIncremented = streakRes.incremented;
+        const streakDateStamped = streakRes.dateStamped;
 
         if (!isStudentPresentForDate(student, today)) {
           const attendance = syncStudentLoginAttendance(student, user);
@@ -5743,7 +5761,7 @@ apiRouter.post('/attendance/session/stop', authMiddleware, async (req: Authentic
           }
         }
 
-        if (streakIncremented || attendanceRecorded) {
+        if (streakIncremented || streakDateStamped || attendanceRecorded) {
           db.save();
           await Promise.allSettled([
             db.flushToSupabase(),
@@ -6310,7 +6328,12 @@ apiRouter.post('/student/daily-goal/milestones/toggle', authMiddleware, async (r
       if (!student.completed_lesson_ids.includes(targetMilestone.lesson_id)) {
         student.completed_lesson_ids.push(targetMilestone.lesson_id);
         student.course_progress = calculateStudentCourseProgress(student);
-        advanceStudentDailyStreak(student, new Date().toISOString().split('T')[0]);
+        const streakRes = await applyStrictDailyStreak(student, toUtcYmd(new Date()));
+        Object.assign(student, {
+          streak: streakRes.student.streak,
+          longest_streak: streakRes.student.longest_streak,
+          last_lesson_streak_date: streakRes.student.last_lesson_streak_date,
+        });
       }
     }
   }
@@ -9097,36 +9120,169 @@ apiRouter.get('/public/portfolio/:slug', (req, res) => {
   const studentProfile = db.get('students').find(s => s.user_id === portfolio!.student_id);
   const course = studentProfile ? db.get('courses').find(c => c.id === studentProfile.course_id) : null;
   const batch = studentProfile?.batch_id ? db.get('batches').find(b => b.id === studentProfile.batch_id) : null;
+  const resume = (db.get('resumes') || []).find(r => r.student_id === portfolio!.student_id);
   const certificates = (db.get('certificates') || []).filter(c => c.student_id === portfolio!.student_id);
+  const projSubs = (db.get('projectSubmissions') || []).filter(p => p.student_id === portfolio!.student_id);
+  const lcProgress = getOrInitLeetCodeProgress(portfolio!.student_id);
   const liveBioUrl = buildPublicBioUrl(portfolio.public_slug);
 
-  // Sanitized public user payload (strictly omits password_hash and internal tokens/notes)
+  const safePublicUrl = (raw?: string | null): string => {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    if (/^(javascript|vbscript|data):/i.test(trimmed)) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith('//')) return `https:${trimmed}`;
+    return `https://${trimmed}`;
+  };
+
+  const isExternalWebsite = (url: string): boolean => {
+    if (!url) return false;
+    return !/(?:deplorixtechnologies\.site\/p\/|deployrextechnologies\.site|deployer\.deplorix\.app)/i.test(url);
+  };
+
+  const linkedinUrl = safePublicUrl(studentProfile?.linkedin_url || portfolio.socials?.linkedin);
+  const githubUrl = safePublicUrl(studentProfile?.github_url || portfolio.socials?.github);
+  const leetcodeHandle = (studentProfile?.leetcode_handle || '').trim();
+  const leetcodeUrl = safePublicUrl(
+    studentProfile?.leetcode_url ||
+    (portfolio.socials as any)?.leetcode ||
+    (leetcodeHandle ? `https://leetcode.com/u/${leetcodeHandle}/` : '')
+  );
+  const twitterUrl = safePublicUrl(portfolio.socials?.twitter);
+  const resumeUrl = safePublicUrl(studentProfile?.resume_url || resume?.resume_url);
+  const rawWebsite = safePublicUrl(portfolio.external_url || portfolio.socials?.website || studentProfile?.portfolio_url);
+  const websiteUrl = isExternalWebsite(rawWebsite) ? rawWebsite : '';
+  const contactEmail = (portfolio.contact_email || studentUser?.email || '').trim();
+
+  const mergedSkills = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(portfolio.skills) ? portfolio.skills : []),
+        ...(Array.isArray(studentProfile?.skills) ? studentProfile.skills : []),
+        ...(Array.isArray(resume?.skills) ? resume.skills : []),
+      ]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+    )
+  );
+
+  const existingProjects = Array.isArray(portfolio.featured_projects) ? portfolio.featured_projects : [];
+  const submissionProjects = projSubs
+    .filter((sub: any) => sub && (sub.github_url || sub.live_url || sub.deployment_url))
+    .map((sub: any) => {
+      const projMeta = (db.get('projects') || []).find((pr: any) => pr.id === sub.project_id);
+      return {
+        title: projMeta?.title || sub.title || 'Capstone Project',
+        description: sub.notes || projMeta?.description || 'Verified DeploriX Academy capstone submission.',
+        github_url: safePublicUrl(sub.github_url),
+        live_url: safePublicUrl(sub.live_url || sub.deployment_url),
+        tags: Array.isArray(projMeta?.technology) && projMeta.technology.length > 0
+          ? projMeta.technology
+          : ['DeploriX Capstone'],
+      };
+    });
+  const seenProjectTitles = new Set(existingProjects.map((p: any) => String(p?.title || '').toLowerCase()));
+  const mergedProjects = [
+    ...existingProjects,
+    ...submissionProjects.filter((sp) => !seenProjectTitles.has(sp.title.toLowerCase())),
+  ];
+
+  const mergedSocials = {
+    ...(portfolio.socials || {}),
+    linkedin: linkedinUrl,
+    github: githubUrl,
+    leetcode: leetcodeUrl,
+    twitter: twitterUrl,
+    website: websiteUrl,
+  };
+
+  const mergedBio =
+    studentProfile?.bio ||
+    portfolio.bio ||
+    studentUser?.bio ||
+    '';
+
+  const mergedHeadline =
+    studentProfile?.career_goal ||
+    portfolio.headline ||
+    studentUser?.title ||
+    (course?.title ? `${course.title} Scholar` : 'DeploriX Fellow');
+
+  const safeCertificates = certificates.map((c: any) => ({
+    id: c.id,
+    certificate_id: c.certificate_id || c.id,
+    title: c.title || c.course_title || 'Verified Certificate',
+    issuer: c.issuer || 'DeploriX Academy',
+    issue_date: c.issue_date || c.issued_at || '',
+  }));
+
+  const portfolioCerts = Array.isArray((portfolio as any).certificates) ? (portfolio as any).certificates : [];
+  const allCertificates = [...safeCertificates, ...portfolioCerts];
+
+  const socialLinks = {
+    linkedin: linkedinUrl,
+    github: githubUrl,
+    leetcode: leetcodeUrl,
+    leetcode_handle: leetcodeHandle,
+    twitter: twitterUrl,
+    resume: resumeUrl,
+    website: websiteUrl,
+    email: contactEmail,
+  };
+
+  const stats = {
+    course_progress: studentProfile?.course_progress ?? 0,
+    xp: studentProfile?.xp ?? 0,
+    streak: studentProfile?.streak ?? 0,
+    completed_lessons: Array.isArray(studentProfile?.completed_lesson_ids)
+      ? studentProfile.completed_lesson_ids.length
+      : 0,
+    certificates_count: allCertificates.length,
+    projects_count: mergedProjects.length,
+    leetcode_solved: Array.isArray(lcProgress?.learnedDays) ? lcProgress.learnedDays.length : 0,
+  };
+
+  // Sanitized public user payload (strictly omits password_hash, phone, and internal tokens/notes)
   const publicUser = studentUser
     ? {
         id: studentUser.id,
         deplorix_id: studentUser.deplorix_id,
         name: studentUser.name,
         avatar: studentUser.avatar,
-        title: studentUser.title || portfolio.headline,
-        bio: studentUser.bio || portfolio.bio,
+        title: mergedHeadline,
+        bio: mergedBio,
       }
     : null;
 
   return res.json({
-    portfolio: { ...portfolio, live_bio_url: liveBioUrl },
+    portfolio: {
+      ...portfolio,
+      headline: mergedHeadline,
+      bio: mergedBio,
+      skills: mergedSkills,
+      featured_projects: mergedProjects,
+      contact_email: contactEmail,
+      socials: mergedSocials,
+      certificates: allCertificates,
+      live_bio_url: liveBioUrl,
+    },
     live_bio_url: liveBioUrl,
     user: publicUser,
-    study_plan: course
-      ? {
-          course_title: course.title,
-          batch_name: batch?.name || '',
-          batch_code: batch?.code || '',
-          college: studentProfile?.college || '',
-          degree: studentProfile?.degree || '',
-          career_readiness_score: studentProfile?.career_readiness_score || 0,
-          certificates_count: certificates.length,
-        }
-      : null,
+    social_links: socialLinks,
+    stats,
+    badges: Array.isArray(studentProfile?.badges) ? studentProfile.badges : [],
+    certificates: allCertificates,
+    study_plan: {
+      course_title: course?.title || '',
+      batch_name: batch?.name || '',
+      batch_code: batch?.code || '',
+      college: studentProfile?.college || '',
+      degree: studentProfile?.degree || '',
+      year: studentProfile?.year || '',
+      career_goal: studentProfile?.career_goal || '',
+      career_readiness_score: studentProfile?.career_readiness_score || 0,
+      certificates_count: allCertificates.length,
+    },
   });
 });
 
@@ -11268,7 +11424,7 @@ apiRouter.get('/leetcode/problems', authMiddleware, (req: AuthenticatedRequest, 
   });
 });
 
-apiRouter.post('/leetcode/learn-day', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post('/leetcode/learn-day', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const day = Number(req.body.day);
 
@@ -11313,17 +11469,26 @@ apiRouter.post('/leetcode/learn-day', authMiddleware, (req: AuthenticatedRequest
   }
   progress.updated_at = new Date().toISOString();
 
-  const student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
+  let student = db.get('students').find(s => s.user_id === user.id || s.deplorix_id === user.deplorix_id);
   let xpAwarded = 0;
+  let streakIncremented = false;
   if (student) {
     xpAwarded = 75;
     student.xp = (student.xp || 0) + xpAwarded;
-    student.streak = (student.streak || 0) + 1;
+    const streakRes = await applyStrictDailyStreak(student, toUtcYmd(new Date()));
+    student = streakRes.student;
+    streakIncremented = streakRes.incremented;
     if (!student.badges.includes('DSA 90-Day Achiever')) {
       student.badges.push('DSA 90-Day Achiever');
     }
   }
   db.save();
+  if (student) {
+    await Promise.allSettled([
+      db.flushToSupabase(),
+      syncStudentToSupabase(student),
+    ]);
+  }
 
   db.logAudit(
     { id: user.id, deplorix_id: user.deplorix_id, name: user.name, role: user.role },
@@ -11341,7 +11506,9 @@ apiRouter.post('/leetcode/learn-day', authMiddleware, (req: AuthenticatedRequest
     next_unlocked_day: day < 90 ? day + 1 : null,
     current_day: progress.currentDay,
     total_solved: learnedDays.length,
-    xp_awarded: xpAwarded
+    xp_awarded: xpAwarded,
+    streak: student?.streak || 0,
+    streak_incremented: streakIncremented,
   });
 });
 
@@ -11725,10 +11892,11 @@ apiRouter.put('/student/profile', authMiddleware, async (req: AuthenticatedReque
       bioInfo.slug = nextSlug;
       student.portfolio_url = bioInfo.url;
     }
-    if (linkedin_url !== undefined || github_url !== undefined) {
+    if (linkedin_url !== undefined || github_url !== undefined || leetcode_url !== undefined) {
       bioInfo.portfolio.socials = bioInfo.portfolio.socials || {};
       if (linkedin_url !== undefined) bioInfo.portfolio.socials.linkedin = student.linkedin_url;
       if (github_url !== undefined) bioInfo.portfolio.socials.github = student.github_url;
+      if (leetcode_url !== undefined) bioInfo.portfolio.socials.leetcode = student.leetcode_url;
     }
     if (avatar !== undefined) bioInfo.portfolio.avatar_url = dbUser.avatar;
     if (bio !== undefined) bioInfo.portfolio.bio = student.bio;

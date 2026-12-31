@@ -580,3 +580,47 @@ export function runMorningAttendanceCheckInSweep(options?: {
     absent_student_ids: absentStudentIds,
   };
 }
+
+/**
+ * Advances a student's daily streak STRICTLY at most once per UTC calendar day (`YYYY-MM-DD`).
+ * - If `last_lesson_streak_date >= todayYmd`, returns false with no change (logout/login, multiple
+ *   lessons, multiple sessions, or LeetCode completions on the same day never double-increment).
+ * - If `last_lesson_streak_date` is missing on an already non-zero streak, stamps `todayYmd`
+ *   without incrementing (prevents spurious bumps like 5 -> 6 when metadata was lost).
+ * - Weekends (Saturday & Sunday) never break the streak.
+ */
+export function advanceStudentDailyStreak(student: StudentProfile, todayYmdInput: string): boolean {
+  const todayYmd = toUtcYmd(todayYmdInput);
+  const prevRaw = student.last_lesson_streak_date;
+  const prevDate = prevRaw ? toUtcYmd(prevRaw) : '';
+
+  if (prevDate && prevDate >= todayYmd) {
+    return false;
+  }
+
+  if (!prevDate) {
+    student.last_lesson_streak_date = todayYmd;
+    if ((student.streak || 0) >= 1) {
+      student.longest_streak = Math.max(student.longest_streak || 0, student.streak || 0);
+      return false;
+    }
+    student.streak = 1;
+    student.longest_streak = Math.max(student.longest_streak || 0, 1);
+    return true;
+  }
+
+  const prevUtc = Date.parse(`${prevDate}T00:00:00Z`);
+  const todayUtc = Date.parse(`${todayYmd}T00:00:00Z`);
+  const diffDays = Number.isFinite(prevUtc) && Number.isFinite(todayUtc)
+    ? Math.round((todayUtc - prevUtc) / MS_PER_DAY)
+    : 2;
+  const missedWeekdaysInGap =
+    diffDays > 1
+      ? countWeekdaysInclusive(addDaysToYmd(prevDate, 1), addDaysToYmd(todayYmd, -1))
+      : 0;
+
+  student.streak = diffDays === 1 || missedWeekdaysInGap === 0 ? (student.streak || 0) + 1 : 1;
+  student.last_lesson_streak_date = todayYmd;
+  student.longest_streak = Math.max(student.longest_streak || 0, student.streak || 0);
+  return true;
+}
